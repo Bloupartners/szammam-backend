@@ -10,7 +10,7 @@ A device is one app install (Android, iOS) or browser (web) of a user, with its 
 | GET | `/api/v1/users/{userId}/devices` | 200 | List a user's devices |
 | GET | `/api/v1/devices/{id}` | 200 | Get one device |
 | PATCH | `/api/v1/devices/{id}` | 200 | Update push token / app version (also a heartbeat) |
-| DELETE | `/api/v1/devices/{id}` | 204 | Remove a device |
+| DELETE | `/api/v1/devices/{id}` | 204 | Remove a device and its sessions |
 
 ## Types
 
@@ -25,7 +25,6 @@ export interface DeviceResponse {
   appVersion: string | null;
   lastSeenAt: IsoDateTime | null;
   createdAt: IsoDateTime;
-  updatedAt: IsoDateTime;
 }
 
 export interface RegisterDeviceRequest {
@@ -71,8 +70,7 @@ Content-Type: application/json
   "pushToken": "fcm-token-abc",
   "appVersion": "1.2.0",
   "lastSeenAt": "2026-11-19T16:00:00.000000Z",
-  "createdAt": "2026-11-19T16:00:00.000000Z",
-  "updatedAt": "2026-11-19T16:00:00.000000Z"
+  "createdAt": "2026-11-19T16:00:00.000000Z"
 }
 ```
 
@@ -133,7 +131,7 @@ Content-Type: application/json
 
 ## DELETE `/api/v1/devices/{id}`
 
-Removes the device (e.g. on logout from that device). Sessions bound to it stay valid but lose their `deviceId`; revoke them separately if needed.
+Removes the device (e.g. on logout from that device). **Sessions bound to it are deleted too**: their refresh tokens stop working at once, so the client should clear its stored token. Sessions without a `deviceId` are not affected.
 
 **204 No Content**
 
