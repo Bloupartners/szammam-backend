@@ -1,0 +1,20 @@
+package com.szammam.identity.config;
+
+import java.time.Duration;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+
+/** {@code szammam.*} settings for the identity module (see application.yml). */
+@ConfigurationProperties("szammam")
+public record IdentityProperties(Otp otp, RefreshToken refreshToken) {
+
+    public record Otp(
+            @DefaultValue("6") int length,
+            @DefaultValue("5m") Duration ttl,
+            @DefaultValue("5") int maxAttempts) {
+    }
+
+    public record RefreshToken(@DefaultValue("30d") Duration ttl) {
+    }
+}
