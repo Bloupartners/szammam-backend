@@ -3,14 +3,19 @@
 Spring Boot 4.1 · Java 25 · Maven · PostgreSQL 18 · Flyway.
 Schema follows `Szammam_Data_Model_v0_Entities_and_Fields.md`. Tier 1 (Sprint 0) is implemented: `users`, `roles`, `user_roles`, `otp_codes`, `devices`, `refresh_tokens`, `audit_logs`.
 
-## Run locally
+The database schema is **not** created by this project. It is owned by the sibling project [`szammam-db`](../szammam-db) (bootstrap + numbered migrations, all objects in schema `app`). The API connects as `szammam_app`, which can read and write data but cannot change the schema; Hibernate only validates its mapping at startup.
+
+## Run locally (profile `dev`)
+
+1. Set up the local PostgreSQL once with `szammam-db` (see its README): `bootstrap/01_roles_and_database.sql`, then `scripts/migrate.sh`. Re-run `migrate.sh` whenever `szammam-db` gets new migrations.
+2. Start the API with the `dev` profile ([application-dev.yml](src/main/resources/application-dev.yml)): `jdbc:postgresql://localhost:5432/szammam`, user `szammam_app`.
 
 ```bash
-docker compose up -d          # PostgreSQL 18 on localhost:5433 (db/user/password: szammam)
-./mvnw spring-boot:run        # http://localhost:8080 — Flyway migrates on startup
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev   # http://localhost:8080
 ```
 
-To use another PostgreSQL instead, set `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (e.g. `DB_URL=jdbc:postgresql://localhost:5432/szammam`).
+In IntelliJ: Run configuration → Active profiles: `dev` (or env var `SPRING_PROFILES_ACTIVE=dev`).
+`DB_URL`, `DB_USERNAME`, `DB_PASSWORD` override the dev values; without the `dev` profile they are required.
 Health: `GET /actuator/health`. In development, OTP codes are written to the log (`[DEV] OTP for ...`).
 
 ## Tests
@@ -19,6 +24,8 @@ Health: `GET /actuator/health`. In development, OTP codes are written to the log
 ./mvnw test                   # needs Docker running (Testcontainers starts postgres:18)
 ```
 
+Tests build their database from `../szammam-db` exactly like a real environment (bootstrap as superuser, migrations as `szammam_owner`) and connect as `szammam_app`. Point elsewhere with `-Dszammam.db.dir=/path/to/szammam-db`.
+
 ## Layout
 
 ```
@@ -26,11 +33,10 @@ com.szammam
 ├── common/      config (Clock, PasswordEncoder), persistence (lowercase enum converters), web (errors, paging)
 ├── identity/    domain · repository · service · web (+ dto) — users, roles, OTP, devices, sessions
 └── audit/       domain · repository · service · web — append-only audit log
-src/main/resources/db/migration   Flyway: V1 schema, V2 role seed
 ```
 
-The database owns the schema (Flyway); Hibernate runs with `ddl-auto: validate`.
-Enums are stored as lowercase text with CHECK constraints; the API uses upper-case names (`PENDING`, `LOGIN`, `ANDROID`).
+Hibernate runs with `ddl-auto: validate` and `default_schema: app`.
+Enums are native PostgreSQL enum types with lowercase values (`user_status`, `otp_purpose`, `device_platform`); the API uses upper-case names (`PENDING`, `LOGIN`, `ANDROID`). The JDBC driver sends strings untyped (`stringtype=unspecified`) so PostgreSQL casts them to these types and to the `phone_e164` domain.
 
 ## REST API (`/api/v1`)
 
@@ -59,4 +65,4 @@ Errors are RFC 9457 problem responses with a `code` field (e.g. `phone_taken`, `
 ## Not yet in place
 
 - No authentication/authorization: every endpoint is open and audit `actorUserId` is only set for role grants. Next step: Spring Security + short-lived access tokens (JWT) alongside the refresh tokens.
-- `LoggingOtpSender` must be replaced by a real SMS gateway; OTP requests have no rate limit yet.
+- `LoggingOtpSender` must be replaced by a real SMS gateway (https://textbee.dev/free-sms-api); OTP requests have no rate limit yet.
