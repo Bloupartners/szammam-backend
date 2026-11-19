@@ -1,0 +1,22 @@
+# Local PostgreSQL for development: `docker compose up -d`
+# Host port 5433 so it does not clash with a locally installed PostgreSQL on 5432.
+services:
+  postgres:
+    image: 'postgres:18'
+    container_name: szammam-postgres
+    environment:
+      POSTGRES_DB: szammam
+      POSTGRES_USER: szammam
+      POSTGRES_PASSWORD: szammam
+    ports:
+      - '5433:5432'
+    volumes:
+      - szammam-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U szammam -d szammam']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  szammam-pgdata:
