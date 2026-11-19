@@ -5,7 +5,6 @@ import java.util.UUID;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.SourceType;
-import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
 
 import jakarta.persistence.Column;
@@ -33,13 +32,13 @@ public class OtpCode {
     @Column(name = "user_id")
     private UUID userId;
 
-    @Column(name = "phone_number", nullable = false, length = 20)
+    @Column(name = "phone_number", nullable = false, columnDefinition = "phone_e164")
     private String phoneNumber;
 
     @Column(name = "code_hash", nullable = false, length = 255)
     private String codeHash;
 
-    @Column(nullable = false, length = 30)
+    @Column(nullable = false, columnDefinition = "otp_purpose")
     private OtpPurpose purpose;
 
     @Column(nullable = false)
@@ -54,10 +53,6 @@ public class OtpCode {
     @CreationTimestamp(source = SourceType.DB)
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
-
-    @UpdateTimestamp(source = SourceType.DB)
-    @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
 
     public OtpCode(UUID userId, String phoneNumber, String codeHash, OtpPurpose purpose, Instant expiresAt) {
         this.userId = userId;

@@ -39,7 +39,7 @@ public class User {
     @Column(name = "full_name", nullable = false, length = 120)
     private String fullName;
 
-    @Column(name = "phone_number", nullable = false, length = 20)
+    @Column(name = "phone_number", nullable = false, columnDefinition = "phone_e164")
     private String phoneNumber;
 
     @Column(length = 255)
@@ -51,7 +51,7 @@ public class User {
     @Column(name = "password_hash", length = 255)
     private String passwordHash;
 
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, columnDefinition = "user_status")
     private UserStatus status = UserStatus.PENDING;
 
     @Column(nullable = false, length = 5)

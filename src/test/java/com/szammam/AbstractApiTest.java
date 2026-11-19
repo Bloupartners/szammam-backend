@@ -17,7 +17,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.szammam.identity.service.OtpSender;
 
 /**
- * Full application (web + services + Flyway + PostgreSQL in Testcontainers) driven over HTTP with MockMvc.
+ * Full application (web + services + szammam-db schema on PostgreSQL in Testcontainers) driven over HTTP with MockMvc.
  * All API tests share this configuration, so they share one Spring context and one database container.
  */
 @SpringBootTest

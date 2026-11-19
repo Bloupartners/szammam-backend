@@ -5,7 +5,6 @@ import java.util.UUID;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.SourceType;
-import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
 
 import jakarta.persistence.Column;
@@ -36,7 +35,7 @@ public class Device {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(nullable = false, length = 10)
+    @Column(nullable = false, columnDefinition = "device_platform")
     private DevicePlatform platform;
 
     @Column(name = "push_token", unique = true, length = 255)
@@ -51,10 +50,6 @@ public class Device {
     @CreationTimestamp(source = SourceType.DB)
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
-
-    @UpdateTimestamp(source = SourceType.DB)
-    @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
 
     public Device(User user, DevicePlatform platform) {
         this.user = user;

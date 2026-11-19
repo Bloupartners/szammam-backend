@@ -33,7 +33,7 @@ import com.szammam.identity.domain.UserStatus;
 import jakarta.persistence.EntityManager;
 
 /**
- * Maps all 7 tier-1 entities against the real Flyway schema on PostgreSQL: enum converters, DB timestamps,
+ * Maps all 7 tier-1 entities against the szammam-db schema on PostgreSQL: native enum types, DB timestamps,
  * composite keys, soft delete, unique constraints, JSONB and INET columns.
  */
 @DataJpaTest
@@ -56,7 +56,7 @@ class IdentityRepositoryTest {
     }
 
     @Test
-    void rolesAreSeededByFlyway() {
+    void rolesAreSeededBySzammamDb() {
         assertThat(roles.findAll()).extracting(Role::getCode)
                 .containsExactlyInAnyOrder("ADMIN", "VENDOR", "COURIER", "CUSTOMER");
     }

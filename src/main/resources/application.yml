@@ -2,27 +2,30 @@ spring:
   application:
     name: szammam-backend
 
+  # The schema is owned by the szammam-db project (bootstrap + numbered migrations, objects in schema "app").
+  # The API connects as szammam_app, which can read/write data but never change the schema.
+  # No defaults here: set DB_URL / DB_USERNAME / DB_PASSWORD, or run with the "dev" profile (application-dev.yml).
   datasource:
-    # Defaults match compose.yaml. Override with env vars to use another PostgreSQL instance.
-    url: ${DB_URL:jdbc:postgresql://localhost:5433/szammam}
-    username: ${DB_USERNAME:szammam}
-    password: ${DB_PASSWORD:szammam}
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:10}
+      data-source-properties:
+        # Send string parameters untyped so PostgreSQL casts them to the native enum types
+        # (user_status, otp_purpose, device_platform) and the phone_e164 domain.
+        stringtype: unspecified
 
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: validate   # Flyway owns the schema; Hibernate only checks the mapping
+      ddl-auto: validate   # szammam-db owns the schema; Hibernate only checks the mapping at startup
     properties:
       hibernate:
+        default_schema: app
         jdbc:
           time_zone: UTC
         default_batch_fetch_size: 50
-
-  flyway:
-    enabled: true
-    locations: classpath:db/migration
 
 server:
   port: ${SERVER_PORT:8080}

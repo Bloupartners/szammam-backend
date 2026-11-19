@@ -2,15 +2,13 @@ package com.szammam.identity.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** Role dictionary: ADMIN, VENDOR, COURIER, CUSTOMER. Rows, not an enum, so a new role needs no migration. */
+/** Role dictionary with fixed ids (1 ADMIN, 2 VENDOR, 3 COURIER, 4 CUSTOMER), seeded by szammam-db. Read-only here. */
 @Entity
 @Table(name = "roles")
 @Getter
@@ -23,7 +21,6 @@ public class Role {
     public static final String CUSTOMER = "CUSTOMER";
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Short id;
 
     @Column(nullable = false, unique = true, length = 30)

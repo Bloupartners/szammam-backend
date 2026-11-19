@@ -34,13 +34,11 @@ public final class DeviceDtos {
             String pushToken,
             String appVersion,
             Instant lastSeenAt,
-            Instant createdAt,
-            Instant updatedAt) {
+            Instant createdAt) {
 
         public static DeviceResponse from(Device device) {
             return new DeviceResponse(device.getId(), device.getUser().getId(), device.getPlatform(),
-                    device.getPushToken(), device.getAppVersion(), device.getLastSeenAt(), device.getCreatedAt(),
-                    device.getUpdatedAt());
+                    device.getPushToken(), device.getAppVersion(), device.getLastSeenAt(), device.getCreatedAt());
         }
     }
 }
