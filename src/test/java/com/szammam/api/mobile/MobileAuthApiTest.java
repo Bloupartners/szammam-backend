@@ -253,6 +253,7 @@ class MobileAuthApiTest extends AbstractApiTest {
         clock.advance(Duration.ofSeconds(61));
         Tokens otherDevice = mobileSignIn(phone);
         String rotated = read(refresh(first.refresh()).andExpect(status().isOk()), "$.refreshToken");
+        clock.advance(Duration.ofSeconds(11)); // past the grace window for concurrent refreshes
 
         refresh(first.refresh())
                 .andExpect(status().isUnauthorized())

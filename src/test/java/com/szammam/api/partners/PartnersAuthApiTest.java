@@ -145,8 +145,10 @@ class PartnersAuthApiTest extends AbstractApiTest {
         Tokens tokens = partnersLogin(vendor);
         jdbc.update("DELETE FROM user_roles WHERE user_id = ? AND role_id = 2", vendor.id());
 
-        refresh(tokens.refresh()).andExpect(status().isUnauthorized());
         mvc.perform(bearer(get(PARTNERS + "/users/me"), tokens.access())).andExpect(status().isForbidden());
+        refresh(tokens.refresh()).andExpect(status().isUnauthorized());
+        // the failed refresh ended the user's panel sessions, so the access token is gone too
+        mvc.perform(bearer(get(PARTNERS + "/users/me"), tokens.access())).andExpect(status().isUnauthorized());
     }
 
     @Test
