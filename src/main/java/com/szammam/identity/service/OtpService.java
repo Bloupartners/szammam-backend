@@ -60,9 +60,16 @@ public class OtpService {
      */
     @Transactional(propagation = Propagation.MANDATORY, noRollbackFor = ApiException.class)
     public OtpCode check(String phoneNumber, OtpPurpose purpose, String code) {
+        return check(phoneNumber, purpose, code, null);
+    }
+
+    /** As {@link #check(String, OtpPurpose, String)}, but the code must have been issued to {@code userId}. */
+    @Transactional(propagation = Propagation.MANDATORY, noRollbackFor = ApiException.class)
+    public OtpCode check(String phoneNumber, OtpPurpose purpose, String code, UUID userId) {
         Instant now = clock.instant();
         OtpCode otp = otpCodeRepository
                 .findFirstByPhoneNumberAndPurposeAndUsedAtIsNullOrderByCreatedAtDescIdDesc(phoneNumber, purpose)
+                .filter(candidate -> userId == null || userId.equals(candidate.getUserId()))
                 .filter(candidate -> !candidate.isExpired(now))
                 .orElseThrow(OtpService::invalid);
         if (otp.getAttempts() >= properties.otp().maxAttempts()) {

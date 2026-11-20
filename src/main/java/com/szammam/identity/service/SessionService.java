@@ -70,17 +70,21 @@ public class SessionService {
         return issue(current.getUserId(), current.getDeviceId(), current.getClientType());
     }
 
-    /** Logout: revokes the token if it exists and belongs to this surface; unknown tokens are ignored. */
+    /**
+     * Logout: ends the session if the token exists and belongs to this surface; unknown tokens are ignored.
+     * Ended sessions are deleted rather than marked revoked, so presenting their token later is a plain 401 and
+     * not mistaken for reuse of a rotated token (which signs the user out everywhere).
+     */
     public void revoke(String rawToken, ClientType client) {
         refreshTokenRepository.findByTokenHash(TokenHasher.hash(rawToken))
                 .filter(token -> token.getClientType() == client)
-                .ifPresent(token -> token.revoke(clock.instant()));
+                .ifPresent(refreshTokenRepository::delete);
     }
 
+    /** Ends one session of the user (deleted, see {@link #revoke(String, ClientType)}). */
     public void revoke(UUID userId, UUID sessionId) {
-        refreshTokenRepository.findByIdAndUserId(sessionId, userId)
-                .orElseThrow(() -> ApiException.notFound("Session", sessionId))
-                .revoke(clock.instant());
+        refreshTokenRepository.delete(refreshTokenRepository.findByIdAndUserId(sessionId, userId)
+                .orElseThrow(() -> ApiException.notFound("Session", sessionId)));
     }
 
     public void revokeAll(UUID userId) {
