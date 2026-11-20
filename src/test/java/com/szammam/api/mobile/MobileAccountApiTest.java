@@ -2,6 +2,10 @@ package com.szammam.api.mobile;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -115,13 +119,30 @@ class MobileAccountApiTest extends AbstractApiTest {
     }
 
     @Test
-    void phoneChangeToATakenNumberIsRejected() throws Exception {
+    void phoneChangeToATakenNumberLooksTheSameButSendsNothing() throws Exception {
         Tokens tokens = mobileSignIn(TestData.phone());
         TestUser other = user().create();
+        String free = TestData.phone();
+
+        String takenBody = mvc.perform(bearer(json(post(MOBILE + "/me/phone"), """
+                {"phoneNumber": "%s"}""".formatted(other.phone())), tokens.access()))
+                .andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString();
+        mvc.perform(bearer(json(post(MOBILE + "/me/phone"), """
+                {"phoneNumber": "%s"}""".formatted(free)), tokens.access()))
+                .andExpect(status().isAccepted());
+        assertThat(takenBody).contains("expiresAt").doesNotContain("taken");
+
+        verify(otpSender, never()).send(eq(other.phone()), any(), any());
+        verify(otpSender).send(eq(free), any(), eq(OtpPurpose.PHONE_CHANGE));
+
+        // the same cooldown applies to both, so it cannot tell them apart either
         mvc.perform(bearer(json(post(MOBILE + "/me/phone"), """
                 {"phoneNumber": "%s"}""".formatted(other.phone())), tokens.access()))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("phone_taken"));
+                .andExpect(status().isTooManyRequests());
+        mvc.perform(bearer(json(post(MOBILE + "/me/phone/verify"), """
+                {"phoneNumber": "%s", "code": "123456"}""".formatted(other.phone())), tokens.access()))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -339,5 +360,20 @@ class MobileAccountApiTest extends AbstractApiTest {
                 {"pushToken": "%s"}""".formatted(push)), tokens.access()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pushToken").value(push));
+    }
+
+    @Test
+    void takingOverAPushTokenDoesNotSignThePreviousOwnerOut() throws Exception {
+        String push = "push-" + TestData.email();
+        Tokens alice = mobileSignIn(TestData.phone());
+        String id = registerDevice(alice.access(), push); // links Alice's session to the device
+        Tokens bob = mobileSignIn(TestData.phone());
+
+        assertThat(registerDevice(bob.access(), push)).isEqualTo(id);
+        mvc.perform(bearer(delete(MOBILE + "/devices/" + id), bob.access())).andExpect(status().isNoContent());
+
+        mvc.perform(bearer(get(MOBILE + "/me"), alice.access())).andExpect(status().isOk());
+        mvc.perform(json(post(MOBILE + "/auth/refresh"), """
+                {"refreshToken": "%s"}""".formatted(alice.refresh()))).andExpect(status().isOk());
     }
 }

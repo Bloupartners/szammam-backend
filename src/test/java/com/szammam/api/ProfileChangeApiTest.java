@@ -163,14 +163,37 @@ class ProfileChangeApiTest extends AbstractApiTest {
     }
 
     @Test
-    void takenEmailIsRejectedOnRequestAndOnConfirm() throws Exception {
+    void takenEmailLooksAcceptedButNoLinkIsSent() throws Exception {
         TestUser vendor = user().roles("VENDOR").password(PASSWORD).create();
         Tokens tokens = partnersLogin(vendor);
         TestUser other = user().create();
         mvc.perform(bearer(json(patch(PARTNERS + "/users/me"), """
                 {"email": "%s"}""".formatted(other.email().toUpperCase())), tokens.access()))
+                .andExpect(status().isAccepted());
+        verify(emailSender, never()).send(any());
+        mvc.perform(bearer(get(PARTNERS + "/users/me"), tokens.access()))
+                .andExpect(jsonPath("$.email").value(vendor.email()));
+    }
+
+    @Test
+    void takenEmailBySmsCodeIsReportedOnlyAfterTheCode() throws Exception {
+        TestUser customer = user().create();
+        Tokens tokens = mobileSignIn(customer);
+        TestUser other = user().create();
+        mvc.perform(bearer(json(patch(MOBILE + "/me"), """
+                {"email": "%s", "emailConfirmation": "SMS_OTP"}""".formatted(other.email())), tokens.access()))
+                .andExpect(status().isAccepted());
+        String code = lastOtp(customer.phone(), OtpPurpose.EMAIL_CHANGE);
+        mvc.perform(bearer(json(post(MOBILE + "/me/email/confirm"), """
+                {"code": "%s"}""".formatted(code)), tokens.access()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("email_taken"));
+    }
+
+    @Test
+    void emailTakenAfterTheLinkWasSentIsRejectedOnConfirm() throws Exception {
+        TestUser vendor = user().roles("VENDOR").password(PASSWORD).create();
+        Tokens tokens = partnersLogin(vendor);
 
         String newEmail = TestData.email();
         mvc.perform(bearer(json(patch(PARTNERS + "/users/me"), """
