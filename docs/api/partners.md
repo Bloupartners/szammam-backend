@@ -17,6 +17,9 @@
 | POST | `/vendor/status` | 200 | Pause or resume own business |
 | GET | `/food-types` | 200 | Food types to choose from (active ones) |
 | GET / POST / … | `/vendor/locations`, `/vendor/vehicles`, `/vendor/schedules` | 200 / 201 / 204 | Own locations, vehicles and weekly schedule ([below](#locations-vehicles-and-schedule)) |
+| POST | `/vendor/couriers/invite` | 202 | Send a code to a future courier's phone |
+| GET / POST | `/vendor/couriers` | 200 / 201 | Own couriers; add one with their code |
+| GET / PATCH / DELETE | `/vendor/couriers/{id}` | 200 / 200 / 204 | Read, change, remove a courier |
 
 No or an invalid token gets `401 unauthorized`; a token from another surface (including the admin panel) too.
 
@@ -239,3 +242,42 @@ export interface ScheduleRequest {
 - `400 invalid_time_range`: `endTime` not after `startTime`. `400 invalid_date_range`: `validTo` before `validFrom`.
 - The location and vehicle must be the vendor's own (`404` otherwise) and active when chosen (`400 location_inactive` / `vehicle_inactive`). An entry may keep a location or vehicle that was deactivated later.
 - `409 schedule_overlap`: the same vehicle is already scheduled on that weekday at an overlapping time within overlapping dates. Entries without a vehicle may overlap (e.g. two carts at two stops).
+
+## Couriers
+
+A courier is a user account with the `COURIER` role that works for one vendor. You add one with the **code their phone receives**, so nobody is linked without consent and you never learn whether a number has an account.
+
+```ts
+export type CourierStatus = 'ACTIVE' | 'INACTIVE';
+
+export interface Courier {
+  id: UUID;
+  fullName: string;             // from the courier's account
+  phoneNumber: string;          // from the courier's account
+  vehicleId: UUID | null;
+  status: CourierStatus;        // INACTIVE couriers get no deliveries
+  available: boolean;           // on shift and ready
+  createdAt: IsoDateTime;
+}
+
+export interface AddCourierRequest {
+  phoneNumber: string;
+  code: string;                 // the code the courier's phone received
+  fullName?: string;            // needed only when the number has no account yet
+  vehicleId?: UUID;             // own, active vehicle
+}
+
+/** "" for vehicleId removes the vehicle. Name and phone are not here: they belong to the courier's account. */
+export interface UpdateCourierRequest { vehicleId?: UUID | ''; status?: CourierStatus; available?: boolean }
+```
+
+**Adding a courier**:
+1. `POST /vendor/couriers/invite` `{ "phoneNumber" }` → `202 { "expiresAt" }`. A code goes to that phone; the answer is the same whether or not the number has an account. SMS limits: one code per number every 60 s (`429 otp_cooldown`), 5 per hour, 10 per day (`429 otp_limit`).
+2. The courier tells you the code.
+3. `POST /vendor/couriers` `{ "phoneNumber", "code", "fullName"?, "vehicleId"? }` → `201 Courier`. An existing account is linked and keeps its own name; a new number gets an account with `fullName` (`400 full_name_required` without it: send the same code again with the name). The account gets `COURIER`.
+
+Errors: `400 otp_invalid` (wrong, expired, used, or asked for by another vendor), `429 otp_attempts_exceeded`, `409 courier_exists` (already a courier, told only after a correct code), `403 user_blocked`, `404` (vehicle not yours), `400 vehicle_inactive`.
+
+**Managing couriers**: `GET /vendor/couriers` → `Courier[]` (oldest first); `PATCH /vendor/couriers/{id}` changes `vehicleId`, `status`, `available`; `DELETE /vendor/couriers/{id}` → `204`: the courier is removed and the account loses `COURIER` (it can be added again). Another vendor's courier is `404`. A `CLOSED` vendor reads but changes nothing (`409 vendor_closed`).
+
+Couriers will sign in to the mobile app with an SMS code once the courier app exists; until then you set their availability.

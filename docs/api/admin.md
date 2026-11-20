@@ -30,6 +30,9 @@ The first OWNER is created on backend startup from configuration, never through 
 | GET / POST | `/food-types` | all | 200 / 201 | Food type dictionary (inactive included); create |
 | PATCH | `/food-types/{id}` | all | 200 | Change or deactivate a food type |
 | GET / POST / … | `/vendors/{id}/locations`, `/vendors/{id}/vehicles`, `/vendors/{id}/schedules` | all | 200 / 201 / 204 | A vendor's locations, vehicles and weekly schedule |
+| GET / POST | `/vendors/{id}/couriers` | all | 200 / 201 | A vendor's couriers; add one (no code needed) |
+| GET | `/couriers` | all | 200 | Search every courier |
+| GET / PATCH / DELETE | `/couriers/{id}` | all | 200 / 200 / 204 | Read, change, remove a courier |
 | GET | `/roles` | all | 200 | Role dictionary |
 | GET | `/audit-logs` | all | 200 | Audit trail |
 | GET | `/profile-changes/approvals` | OWNER | 200 | ADMIN e-mail changes waiting for approval |
@@ -155,7 +158,7 @@ export interface AuditLog {
                                 // change_phone, change_status, login, login_failed, sign_up, request_change,
                                 // confirm_change, reject_change, bootstrap_owner
   entityType: string;           // "users", "profile_changes", "vendors", "food_types", "vendor_locations",
-                                // "vehicles", "vendor_schedules"
+                                // "vehicles", "vendor_schedules", "couriers"
   entityId: string;
   oldValues: Record<string, unknown> | null;
   newValues: Record<string, unknown> | null;
@@ -324,6 +327,38 @@ export interface ScheduleRequest {
 - `400 invalid_time_range`: `endTime` not after `startTime`. `400 invalid_date_range`: `validTo` before `validFrom`.
 - The location and vehicle must be this vendor's (`404` otherwise) and active when chosen (`400 location_inactive` / `vehicle_inactive`). An entry may keep a location or vehicle that was deactivated later.
 - `409 schedule_overlap`: the same vehicle is already scheduled on that weekday at an overlapping time within overlapping dates. Entries without a vehicle may overlap (e.g. two carts at two stops).
+
+## Couriers
+
+```ts
+export interface AdminCourier {
+  id: UUID;
+  userId: UUID;
+  vendorId: UUID;
+  fullName: string;             // from the account
+  phoneNumber: string;          // from the account
+  vehicleId: UUID | null;
+  status: CourierStatus;
+  available: boolean;
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+}
+
+/** Exactly one of userId (an existing ACTIVE user) and account (a new one). */
+export interface AdminAddCourierRequest {
+  userId?: UUID;
+  account?: { fullName: string; phoneNumber: string };
+  vehicleId?: UUID;             // the vendor's own, active vehicle
+}
+```
+
+- **Search**: `GET /couriers?vendorId=&status=&available=&q=&page=0&size=20&sort=createdAt,desc` → `PageResponse<AdminCourier>`. `q`: part of the courier's name or phone.
+- **Add**: `POST /vendors/{vendorId}/couriers` → `201 AdminCourier`. Admins see every user, so no code is needed. The account gets `COURIER`. Errors: `400 account_required`, `409 account_not_active` (the user is not `ACTIVE`), `409 courier_exists`, `409 phone_taken` (new account), `404` (vendor, user or vehicle), `400 vehicle_inactive`.
+- **Change**: `PATCH /couriers/{id}` `{ vehicleId?, status?, available? }` (as in the partners panel; `""` removes the vehicle). Name and phone are changed on the account (`PATCH /users/{userId}`).
+- **Remove**: `DELETE /couriers/{id}` → `204`; the account loses `COURIER`.
+- `GET /vendors/{vendorId}/couriers` → `AdminCourier[]`, oldest first.
+
+The vendor's own flow (invite with an SMS code) is in [partners.md](partners.md#couriers).
 
 ## Food types
 

@@ -109,15 +109,15 @@ Validation errors add a field → message map:
 | `malformed_request` | 400 | unreadable JSON, wrong type, unknown enum value, or a field the endpoint does not accept |
 | `invalid_phone` | 400 | not an E.164 phone number |
 | `invalid_sort` | 400 | `sort` names an unknown field |
-| `otp_invalid` | 400 | wrong, expired or already used SMS code |
-| `full_name_required` | 400 | SMS sign-in of a new phone without `fullName`; the same code still works with the name |
+| `otp_invalid` | 400 | wrong, expired or already used SMS code (a courier code also only works for the vendor who asked for it) |
+| `full_name_required` | 400 | SMS sign-in, or adding a courier, for a new phone without `fullName`; the same code still works with the name |
 | `weak_password` | 400 | password shorter than 10 characters or longer than 72 bytes |
 | `invalid_current_password` | 400 | own password change with a wrong current password |
 | `unknown_role` | 400 | role code that does not exist |
 | `email_required` | 400 / 409 | `400`: own e-mail cannot be removed. `409`: a vendor's name change is confirmed by e-mail, so an e-mail is needed first |
 | `invalid_confirmation` | 400 | `emailConfirmation` other than `EMAIL_LINK` or `SMS_OTP` |
 | `invalid_confirmation_token` | 400 | e-mail link invalid, expired (24 h), already used or replaced by a newer request |
-| `account_required` | 400 | vendor create without, or with both, `userId` and `owner` |
+| `account_required` | 400 | vendor or courier create (admin) without, or with both, `userId` and the new account |
 | `fulfillment_required` | 400 | a vendor with neither pickup nor delivery |
 | `unknown_food_type` | 400 | food type code that does not exist or is inactive |
 | `coordinates_incomplete` | 400 | a location with latitude but no longitude, or the other way round |
@@ -153,6 +153,8 @@ Validation errors add a field → message map:
 | `location_in_use` | 409 | deleting a location a schedule entry, stock or order uses (deactivate it instead) |
 | `vehicle_in_use` | 409 | deleting a vehicle a schedule entry, courier or delivery uses (deactivate it instead) |
 | `schedule_overlap` | 409 | the vehicle is already scheduled elsewhere at an overlapping time |
+| `courier_exists` | 409 | the account is already a courier (vendors learn this only after a correct code) |
+| `account_not_active` | 409 | admin: only an `ACTIVE` account can become a courier |
 | `data_conflict` | 409 | two requests raced on a unique value; retry or show a generic error |
 | `otp_cooldown` | 429 | new code requested within 60 s; `Retry-After` |
 | `otp_limit` | 429 | 5 codes per hour or 10 per day for this number; `Retry-After` |
