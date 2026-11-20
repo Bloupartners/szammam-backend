@@ -67,9 +67,15 @@ szammam:
     ttl: 5m
     max-attempts: 5
     resend-cooldown: 60s
+    max-per-hour: 5      # codes per phone and purpose
+    max-per-day: 10
   refresh-token:
     ttl: 30d       # mobile
     web-ttl: 7d    # partners panel and landing (cookie)
+    reuse-grace: 10s
+  login:
+    max-failures: 5       # wrong passwords per account before partners login is locked
+    lock-window: 15m
   partners-url: ${PARTNERS_URL:https://partners.szammam.pl}
   profile-changes:
     # Pages the confirmation e-mails link to; they post the token to /profile-changes/confirm.

@@ -2,6 +2,9 @@ package com.szammam.audit.service;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -27,11 +30,13 @@ public class AuditService {
     private static final int USER_AGENT_MAX = 255;
 
     private final AuditLogRepository auditLogRepository;
+    private final Clock clock;
 
     @Transactional
     public AuditLog record(UUID actorUserId, String action, String entityType, Object entityId,
             Map<String, Object> oldValues, Map<String, Object> newValues) {
         AuditLog.AuditLogBuilder builder = AuditLog.builder()
+                .createdAt(clock.instant())
                 .actorUserId(actorUserId)
                 .action(action)
                 .entityType(entityType)
@@ -48,6 +53,13 @@ public class AuditService {
             }
         }
         return auditLogRepository.save(builder.build());
+    }
+
+    /** Entries with this action on this entity after the given moment, oldest first. */
+    @Transactional(readOnly = true)
+    public List<AuditLog> recent(String action, String entityType, Object entityId, Instant after) {
+        return auditLogRepository.findAllByActionAndEntityTypeAndEntityIdAndCreatedAtAfterOrderByCreatedAtAsc(action,
+                entityType, String.valueOf(entityId), after);
     }
 
     @Transactional(readOnly = true)

@@ -44,17 +44,22 @@ public class SessionService {
     }
 
     /**
-     * The active session for this token. Must run in a transaction that does not roll back on
-     * {@link ApiException}, so that revoking all sessions on reuse is kept.
+     * The active session for this token, locked until the transaction ends. Must run in a transaction that does
+     * not roll back on {@link ApiException}, so that ending all sessions on reuse is kept.
      */
     @Transactional(propagation = Propagation.MANDATORY, noRollbackFor = ApiException.class)
     public RefreshToken requireActive(String rawToken, ClientType client) {
         Instant now = clock.instant();
-        RefreshToken token = refreshTokenRepository.findByTokenHash(TokenHasher.hash(rawToken))
+        RefreshToken token = refreshTokenRepository.findForUpdateByTokenHash(TokenHasher.hash(rawToken))
                 .filter(candidate -> candidate.getClientType() == client)
                 .orElseThrow(SessionService::invalid);
         if (token.isRevoked()) {
-            // A token retired by rotation came back: it was copied. End every session of the user.
+            // Rotated moments ago: most likely a second tab or a retry racing the first refresh. Refuse it, but
+            // do not treat it as theft.
+            if (now.isBefore(token.getRevokedAt().plus(properties.refreshToken().reuseGrace()))) {
+                throw invalid();
+            }
+            // A token retired by rotation came back later: it was copied. End every session of the user.
             refreshTokenRepository.deleteAllForUser(token.getUserId());
             throw invalid();
         }
@@ -101,6 +106,15 @@ public class SessionService {
     @Transactional(readOnly = true)
     public List<RefreshToken> active(UUID userId) {
         return refreshTokenRepository.findActiveByUserId(userId, clock.instant());
+    }
+
+    /** Whether the session behind an access token still exists, belongs to the user and is active. */
+    @Transactional(readOnly = true)
+    public boolean isActive(UUID sessionId, UUID userId) {
+        return refreshTokenRepository.findById(sessionId)
+                .filter(token -> token.getUserId().equals(userId))
+                .filter(token -> token.isActive(clock.instant()))
+                .isPresent();
     }
 
     public void attachDevice(UUID sessionId, UUID deviceId) {

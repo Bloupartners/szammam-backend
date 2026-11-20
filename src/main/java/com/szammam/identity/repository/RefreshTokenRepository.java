@@ -6,14 +6,22 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import com.szammam.identity.domain.RefreshToken;
 
+import jakarta.persistence.LockModeType;
+
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID> {
 
     Optional<RefreshToken> findByTokenHash(String tokenHash);
+
+    /** Locked ({@code FOR UPDATE}) until the transaction ends: parallel refreshes of one token run one at a time. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select t from RefreshToken t where t.tokenHash = :tokenHash")
+    Optional<RefreshToken> findForUpdateByTokenHash(String tokenHash);
 
     Optional<RefreshToken> findByIdAndUserId(UUID id, UUID userId);
 

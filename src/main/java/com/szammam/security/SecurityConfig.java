@@ -20,6 +20,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import com.szammam.identity.domain.Role;
 import com.szammam.identity.repository.UserRepository;
+import com.szammam.identity.service.SessionService;
 
 /**
  * One stateless filter chain per API surface, each accepting only access tokens with its own audience, plus a last
@@ -37,11 +38,14 @@ class SecurityConfig {
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
+    private final SessionService sessionService;
     private final SecurityProperties properties;
 
-    SecurityConfig(JwtService jwtService, UserRepository userRepository, SecurityProperties properties) {
+    SecurityConfig(JwtService jwtService, UserRepository userRepository, SessionService sessionService,
+            SecurityProperties properties) {
         this.jwtService = jwtService;
         this.userRepository = userRepository;
+        this.sessionService = sessionService;
         this.properties = properties;
     }
 
@@ -106,7 +110,7 @@ class SecurityConfig {
                         .accessDeniedHandler(ProblemResponses.forbidden())
                         .jwt(jwt -> jwt
                                 .decoder(jwtService.decoder(surface))
-                                .jwtAuthenticationConverter(new UserJwtConverter(userRepository, surface))));
+                                .jwtAuthenticationConverter(new UserJwtConverter(userRepository, sessionService, surface))));
     }
 
     private static HttpSecurity stateless(HttpSecurity http) throws Exception {

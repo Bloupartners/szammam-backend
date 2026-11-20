@@ -12,18 +12,22 @@ import org.springframework.security.oauth2.server.resource.InvalidBearerTokenExc
 import com.szammam.identity.domain.User;
 import com.szammam.identity.domain.UserStatus;
 import com.szammam.identity.repository.UserRepository;
+import com.szammam.identity.service.SessionService;
 
 /**
- * Turns a valid access token into a {@link UserAuthentication}, loading the user on every request: a deleted, blocked
- * or pending user is rejected with 401 and roles always reflect the database.
+ * Turns a valid access token into a {@link UserAuthentication}, loading the user and the session on every request:
+ * a deleted, blocked or pending user, or a session that was ended (logout, rotation, revoked, password change), is
+ * rejected with 401 at once, and roles always reflect the database.
  */
 class UserJwtConverter implements Converter<Jwt, AbstractAuthenticationToken> {
 
     private final UserRepository userRepository;
+    private final SessionService sessionService;
     private final Surface surface;
 
-    UserJwtConverter(UserRepository userRepository, Surface surface) {
+    UserJwtConverter(UserRepository userRepository, SessionService sessionService, Surface surface) {
         this.userRepository = userRepository;
+        this.sessionService = sessionService;
         this.surface = surface;
     }
 
@@ -36,6 +40,9 @@ class UserJwtConverter implements Converter<Jwt, AbstractAuthenticationToken> {
                 .map(userRole -> userRole.getRole().getCode())
                 .collect(Collectors.toUnmodifiableSet());
         UUID sessionId = UUID.fromString(jwt.getClaimAsString(JwtService.SESSION_CLAIM));
+        if (!sessionService.isActive(sessionId, user.getId())) {
+            throw new InvalidBearerTokenException("Session has ended");
+        }
         return new UserAuthentication(new AuthUser(user.getId(), sessionId, surface, roles));
     }
 }

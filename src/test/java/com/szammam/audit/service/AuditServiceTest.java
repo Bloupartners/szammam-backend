@@ -23,7 +23,7 @@ import com.szammam.audit.web.AuditLogResponse;
 class AuditServiceTest {
 
     private final AuditLogRepository repository = mock(AuditLogRepository.class);
-    private final AuditService audit = new AuditService(repository);
+    private final AuditService audit = new AuditService(repository, java.time.Clock.systemUTC());
 
     {
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));

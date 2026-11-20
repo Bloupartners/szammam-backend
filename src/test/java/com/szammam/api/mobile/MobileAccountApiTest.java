@@ -217,7 +217,10 @@ class MobileAccountApiTest extends AbstractApiTest {
                 .andExpect(jsonPath("$.appVersion").value("1.1.0"));
 
         mvc.perform(bearer(delete(MOBILE + "/devices/" + id), tokens.access())).andExpect(status().isNoContent());
-        mvc.perform(bearer(get(MOBILE + "/devices"), tokens.access())).andExpect(jsonPath("$", hasSize(0)));
+        // this install's session belonged to the device, so deleting it signed this install out
+        mvc.perform(bearer(get(MOBILE + "/devices"), tokens.access())).andExpect(status().isUnauthorized());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM devices WHERE id = ?::uuid", Integer.class, id))
+                .isZero();
     }
 
     @Test

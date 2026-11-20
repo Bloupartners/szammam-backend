@@ -119,6 +119,7 @@ class PartnersAuthApiTest extends AbstractApiTest {
         assertThat(next).isNotBlank().isNotEqualTo(tokens.refresh());
         mvc.perform(bearer(get(PARTNERS + "/users/me"), read(rotated, "$.accessToken"))).andExpect(status().isOk());
 
+        clock.advance(Duration.ofSeconds(11)); // past the grace window: the old cookie now counts as stolen
         refresh(tokens.refresh())
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("invalid_refresh_token"));

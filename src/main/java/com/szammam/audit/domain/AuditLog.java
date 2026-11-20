@@ -5,10 +5,8 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
-import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.annotations.SourceType;
 import org.hibernate.type.SqlTypes;
 
 import jakarta.persistence.Column;
@@ -16,6 +14,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -62,13 +61,15 @@ public class AuditLog {
     @Column(name = "user_agent", length = 255)
     private String userAgent;
 
-    @CreationTimestamp(source = SourceType.DB)
+    /** Set from the application clock, so time windows over the log (failed logins) use one clock. */
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     @Builder
     private AuditLog(UUID actorUserId, String action, String entityType, String entityId,
-            Map<String, Object> oldValues, Map<String, Object> newValues, InetAddress ipAddress, String userAgent) {
+            Map<String, Object> oldValues, Map<String, Object> newValues, InetAddress ipAddress, String userAgent,
+            Instant createdAt) {
+        this.createdAt = createdAt;
         this.actorUserId = actorUserId;
         this.action = action;
         this.entityType = entityType;
@@ -77,5 +78,12 @@ public class AuditLog {
         this.newValues = newValues;
         this.ipAddress = ipAddress;
         this.userAgent = userAgent;
+    }
+
+    @PrePersist
+    void defaultCreatedAt() {
+        if (createdAt == null) {
+            createdAt = Instant.now();
+        }
     }
 }
