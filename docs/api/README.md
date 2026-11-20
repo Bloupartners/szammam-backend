@@ -1,121 +1,154 @@
 # Szammam API — Frontend Guide
 
-One file per controller:
+Three API surfaces, one file each. Who may read or write which field is defined in [../access-matrix.md](../access-matrix.md); every cell is covered by a test.
 
-| File | Controller | Paths |
-|---|---|---|
-| [users.md](users.md) | `UserController` | `/api/v1/users`, `/api/v1/users/{id}/roles` |
-| [roles.md](roles.md) | `RoleController` | `/api/v1/roles` |
-| [devices.md](devices.md) | `DeviceController` | `/api/v1/users/{userId}/devices`, `/api/v1/devices` |
-| [auth.md](auth.md) | `AuthController` | `/api/v1/auth/*`, `/api/v1/users/{userId}/sessions`, `/api/v1/sessions` |
-| [audit-logs.md](audit-logs.md) | `AuditLogController` | `/api/v1/audit-logs` |
+| File | Surface | Base path | Client | Sign-in |
+|---|---|---|---|---|
+| [mobile.md](mobile.md) | Mobile app (Android, iOS) | `/api/mobile/v1` | any active user | SMS code → access token + refresh token in the body |
+| [partners.md](partners.md) | Partners panel, `partners.szammam.pl` | `/api/partners/v1` | `ADMIN`, `VENDOR`, `OWNER` | phone or e-mail + password → access token, refresh token in a cookie |
+| [landing.md](landing.md) | Landing page, `szammam.pl` | `/api/landing/v1` | customers | SMS code → access token, refresh token in a cookie |
+
+A token issued by one surface is rejected by the other two (`401`). The same account works on every surface it is allowed on: a vendor signs in to the panel with a password and to the mobile app with an SMS code.
 
 ## Conventions
 
 | Topic | Rule |
 |---|---|
-| Base URL (local) | `http://localhost:8080` — all paths start with `/api/v1` |
-| Format | JSON in and out. Send `Content-Type: application/json` on POST / PUT / PATCH. |
-| IDs | UUID strings (UUIDv7) for users, devices, sessions, OTPs. Roles use small integers; audit logs use integers. |
-| Timestamps | ISO-8601 in UTC, e.g. `"2026-11-19T15:50:22.418734Z"`. |
-| Nulls | Optional fields are **included** with `null` (not omitted). |
-| Enums | Upper case in the API: `PENDING`, `LOGIN`, `ANDROID`. (The audit-log `oldValues` / `newValues` snapshots are the one exception — they store DB values, e.g. `"active"`.) |
-| Phone numbers | E.164 with a leading `+`: `^\+[1-9]\d{6,14}$`, e.g. `+48123456789`. |
-| Partial updates | `PATCH` bodies: send only fields you want to change; `null` / missing = unchanged. |
-| Authentication | **None yet.** Every endpoint is open. Login returns a refresh token only; access tokens (JWT) come with Spring Security later. |
-| CORS | Not configured on the backend. In development, proxy `/api` through Vite (see below). |
+| Base URL (local) | `http://localhost:8080` |
+| Format | JSON in and out. Send `Content-Type: application/json` with every body. |
+| Unknown fields | **Rejected**: a body with a field the endpoint does not accept returns `400 malformed_request`. A field your role may not write is not silently ignored. |
+| IDs | UUID strings (UUIDv7) for users, devices, sessions and pending changes. Roles use small integers; audit logs use integers. |
+| Timestamps | ISO-8601 in UTC, e.g. `"2026-11-20T09:50:22.418734Z"`. |
+| Nulls | Optional fields you may read are included with `null`. Fields your role may **not** read are **absent** from the JSON. |
+| Enums | Upper case: `ACTIVE`, `ANDROID`, `EMAIL_LINK`. (Audit `oldValues` / `newValues` snapshots store database values, e.g. `"active"`.) |
+| Phone numbers | E.164: `+48500000101`. Spaces, dashes, dots and brackets are removed before checking, so `+48 500 000 101` works. |
+| Partial updates | `PATCH`: send only the fields you change; missing or `null` = unchanged. |
+| `202 Accepted` | Returned by a `PATCH` when part of it waits for confirmation (e-mail link, SMS code or OWNER approval). The body shows the user **as it is now**. |
 
-### Vite dev proxy (szammam-frontend)
+## Authentication
+
+**Access token**: a JWT, valid for **15 minutes** (`expiresIn: 900`). Send it on every call: `Authorization: Bearer <accessToken>`. Treat it as opaque; do not read roles from it.
+
+The token stops working **at once**, not only when it expires, if:
+- its session ends (logout, a refresh that replaced it, the session or its device deleted, a password change that ended other sessions);
+- the user is blocked, deleted or set back to `PENDING`.
+
+**Refresh token**: exchange it for a new pair before the access token expires. Every refresh **replaces** it (rotation): store the new one and drop the old one.
+
+| | Mobile | Partners panel and landing page |
+|---|---|---|
+| Where the refresh token lives | response body; keep it in secure storage (Keychain / Keystore) | `szammam_refresh` cookie: httpOnly, Secure, SameSite=Strict, sent only to `<base>/auth`. JavaScript never sees it. |
+| Lifetime | 30 days | 7 days |
+| How to refresh | `POST /auth/refresh` with `{"refreshToken": "..."}` | `POST /auth/refresh` with `credentials: 'include'` and the `X-Requested-With` header |
+
+**Panel and landing: always send `X-Requested-With`** (any value, e.g. `XMLHttpRequest`) on `/auth/refresh` and `/auth/logout`. Without it they return `403 csrf_header_required`. It proves the call comes from your app and not from a form or another `*.szammam.pl` page.
 
 ```ts
-// vite.config.ts
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    proxy: { '/api': 'http://localhost:8080' },
-  },
+// Partners panel / landing page
+const res = await fetch(`${base}/auth/refresh`, {
+  method: 'POST',
+  credentials: 'include',                       // sends the httpOnly cookie
+  headers: { 'X-Requested-With': 'XMLHttpRequest' },
 });
 ```
 
-Then call relative URLs: `fetch('/api/v1/users')`.
+**Refresh rules**:
+- Run **one** refresh at a time per client. A refresh token used again within 10 seconds of being replaced (e.g. a second tab) gets `401` but nothing else happens.
+- Used again later, it counts as **stolen**: every session of the user ends and they must sign in again.
+- On `401` from any call: refresh once. If that also fails, send the user to sign-in.
+
+**CORS**: only the configured origins may call the browser surfaces with credentials: `https://partners.szammam.pl` (panel), `https://szammam.pl` and `https://www.szammam.pl` (landing). With the `dev` profile, `http://localhost:5173` (panel) and `http://localhost:5174` (landing) are allowed too. The mobile API sends no CORS headers.
+
+## SMS codes
+
+- 6 digits, valid for 5 minutes, at most **5 guesses** per code (then `429 otp_attempts_exceeded`: ask for a new code).
+- A new code for the same number and purpose: at most one per **60 seconds** (`429 otp_cooldown`), **5 per hour** and **10 per day** (`429 otp_limit`).
+- All `429` responses carry `Retry-After` (seconds): show a countdown.
+- Codes are never returned by the API. In local development (`dev` profile) they are written to the backend log: `[DEV] OTP for +48... (LOGIN): 123456`.
 
 ## Paging
 
-List endpoints that page accept Spring Data query params:
-
 | Param | Default | Notes |
 |---|---|---|
-| `page` | `0` | Zero-based |
-| `size` | per endpoint | |
-| `sort` | per endpoint | `field,asc` or `field,desc`; repeatable |
-
-Response shape:
+| `page` | `0` | zero-based |
+| `size` | per endpoint | at most `100` |
+| `sort` | per endpoint | `field,asc` or `field,desc`; an unknown field returns `400 invalid_sort` |
 
 ```json
-{
-  "content": [ ... ],
-  "page": 0,
-  "size": 20,
-  "totalElements": 42,
-  "totalPages": 3
-}
+{ "content": [ ... ], "page": 0, "size": 20, "totalElements": 42, "totalPages": 3 }
 ```
 
 ## Errors
 
-Errors use RFC 9457 problem JSON (`Content-Type: application/problem+json`). Business errors carry a stable `code` — switch on `code`, not on `detail` text.
+RFC 9457 problem JSON (`Content-Type: application/problem+json`). Switch on `code`, never on `detail` text.
 
 ```json
 {
   "title": "Conflict",
   "status": 409,
   "detail": "Phone number is already registered",
-  "instance": "/api/v1/users",
+  "instance": "/api/partners/v1/users",
   "code": "phone_taken"
 }
 ```
 
-Validation errors (`400`, `code: "validation_failed"`) add a field → message map:
+Validation errors add a field → message map:
 
 ```json
-{
-  "status": 400,
-  "title": "Bad Request",
-  "instance": "/api/v1/users",
-  "detail": "Validation failed",
-  "code": "validation_failed",
-  "errors": {
-    "phoneNumber": "must be in E.164 format, e.g. +48123456789",
-    "email": "must be a well-formed email address"
-  }
-}
+{ "status": 400, "title": "Bad Request", "detail": "Validation failed", "code": "validation_failed",
+  "errors": { "fullName": "must not be blank", "locale": "must look like pl or en-GB" } }
 ```
-
-Malformed JSON, an unknown enum value or a non-UUID path id also return `400`, but without `code`.
 
 ### All error codes
 
-| `code` | Status | Where |
+| `code` | Status | When |
 |---|---|---|
-| `validation_failed` | 400 | Any endpoint with a body |
-| `not_found` | 404 | Unknown user, role, device, session, role assignment, phone (OTP request) |
-| `phone_taken` | 409 | Create user, OTP `PHONE_CHANGE` |
-| `email_taken` | 409 | Create / update user |
-| `granted_by_unknown` | 400 | Grant role with unknown `grantedBy` |
-| `push_token_taken` | 409 | Update device |
-| `user_id_required` | 400 | OTP request for `PHONE_CHANGE` without `userId` |
-| `otp_invalid` | 400 | OTP verify: wrong, expired or already used code |
-| `otp_attempts_exceeded` | 429 | OTP verify: 5 wrong attempts on this code |
-| `user_blocked` | 403 | OTP verify for a `BLOCKED` user |
-| `device_unknown` | 400 | OTP verify with a `deviceId` not owned by the user |
-| `invalid_refresh_token` | 401 | Refresh with an invalid, expired or revoked token |
-| `data_conflict` | 409 | Database constraint hit (rare race; retry or show generic error) |
+| `validation_failed` | 400 | a field breaks a rule; see `errors` |
+| `malformed_request` | 400 | unreadable JSON, wrong type, unknown enum value, or a field the endpoint does not accept |
+| `invalid_phone` | 400 | not an E.164 phone number |
+| `invalid_sort` | 400 | `sort` names an unknown field |
+| `otp_invalid` | 400 | wrong, expired or already used SMS code |
+| `full_name_required` | 400 | SMS sign-in of a new phone without `fullName`; the same code still works with the name |
+| `weak_password` | 400 | password shorter than 10 characters or longer than 72 bytes |
+| `invalid_current_password` | 400 | own password change with a wrong current password |
+| `unknown_role` | 400 | role code that does not exist |
+| `email_required` | 400 / 409 | `400`: own e-mail cannot be removed. `409`: a vendor's name change is confirmed by e-mail, so an e-mail is needed first |
+| `invalid_confirmation` | 400 | `emailConfirmation` other than `EMAIL_LINK` or `SMS_OTP` |
+| `invalid_confirmation_token` | 400 | e-mail link invalid, expired (24 h), already used or replaced by a newer request |
+| `unauthorized` | 401 | missing, invalid or expired access token, ended session, or user no longer active |
+| `invalid_credentials` | 401 | panel login: wrong login or password (never says which) |
+| `invalid_refresh_token` | 401 | refresh token missing, invalid, expired, ended or reused |
+| `forbidden` | 403 | your role may not use this endpoint |
+| `field_read_only` | 403 | your role may not change this field (e.g. a vendor's phone) |
+| `not_a_partner` | 403 | panel login of an account without `ADMIN`, `VENDOR` or `OWNER` |
+| `user_blocked` | 403 | sign-in of a blocked account |
+| `user_not_active` | 403 | panel login of a `PENDING` account |
+| `owner_required` | 403 | only the OWNER may do this (ADMIN role, admin e-mail removal) |
+| `owner_protected` | 403 | the OWNER account can only be changed by the OWNER, and deleted by nobody |
+| `role_not_grantable` | 403 | `OWNER` is never granted or revoked through the API |
+| `cannot_change_own_account` | 403 | own status, roles or password through the admin endpoints, or deleting yourself |
+| `csrf_header_required` | 403 | panel / landing `/auth/refresh` or `/auth/logout` without `X-Requested-With` |
+| `not_found` | 404 | unknown id, or a device / session that is not yours |
+| `no_pending_change` | 404 | SMS confirmation without an e-mail change waiting for an SMS code |
+| `phone_taken` | 409 | phone already used by another account (admin create / update, phone change at confirmation) |
+| `email_taken` | 409 | e-mail already used (admin create / update, own change at confirmation) |
+| `push_token_taken` | 409 | device update with a push token of another device |
+| `data_conflict` | 409 | two requests raced on a unique value; retry or show a generic error |
+| `otp_cooldown` | 429 | new code requested within 60 s; `Retry-After` |
+| `otp_limit` | 429 | 5 codes per hour or 10 per day for this number; `Retry-After` |
+| `otp_attempts_exceeded` | 429 | 5 wrong guesses for this code; request a new one |
+| `too_many_attempts` | 429 | panel login locked after 5 wrong passwords in 15 minutes; `Retry-After` |
 
 ## Shared TypeScript types
 
 ```ts
 export type UUID = string;
 export type IsoDateTime = string;
+export type Role = 'ADMIN' | 'VENDOR' | 'COURIER' | 'CUSTOMER' | 'OWNER';
+export type UserStatus = 'PENDING' | 'ACTIVE' | 'BLOCKED';
+export type DevicePlatform = 'ANDROID' | 'IOS' | 'WEB';
+export type ClientType = 'PARTNERS' | 'MOBILE' | 'LANDING';
+export type EmailConfirmation = 'EMAIL_LINK' | 'SMS_OTP';
 
 export interface PageResponse<T> {
   content: T[];
@@ -126,7 +159,7 @@ export interface PageResponse<T> {
 }
 
 export interface ApiProblem {
-  type?: string;            // omitted when it is the default "about:blank"
+  type?: string;
   title: string;
   status: number;
   detail?: string;
@@ -134,6 +167,59 @@ export interface ApiProblem {
   code?: string;
   errors?: Record<string, string>;
 }
+
+/** Mobile and landing: the signed-in user's own record. */
+export interface CustomerUser {
+  id: UUID;
+  fullName: string;
+  phoneNumber: string;
+  email: string | null;
+  phoneVerified: boolean;
+  locale: string;               // "pl", "en", "en-GB"
+  roles: Role[];                // in role order: ADMIN, VENDOR, COURIER, CUSTOMER, OWNER
+  createdAt: IsoDateTime;
+}
+
+/** Sign-in by SMS (mobile, landing) and partners login. */
+export interface OtpRequest { phoneNumber: string }
+export interface OtpSentResponse { expiresAt: IsoDateTime }
+export interface OtpVerifyRequest {
+  phoneNumber: string;
+  code: string;                 // 4-8 digits
+  fullName?: string;            // needed only when the phone has no account yet (sign-up)
+}
+
+/** One active session; the token itself is never returned. */
+export interface Session {
+  id: UUID;
+  clientType: ClientType;
+  deviceId: UUID | null;
+  createdAt: IsoDateTime;
+  expiresAt: IsoDateTime;
+  current: boolean;             // the session of this request
+}
+
+/** A change of an own field waiting for confirmation. */
+export interface PendingChange {
+  id: UUID;
+  userId: UUID;
+  field: 'FULL_NAME' | 'EMAIL';
+  newValue: string;
+  confirmation: 'EMAIL_LINK' | 'SMS_OTP' | 'OWNER_APPROVAL';
+  status: 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'SUPERSEDED';
+  expiresAt: IsoDateTime;
+  createdAt: IsoDateTime;
+}
 ```
 
-Per-endpoint types are in each controller file.
+## Confirming own name and e-mail changes
+
+Some own changes wait for confirmation (rules in [../access-matrix.md](../access-matrix.md)). The `PATCH` answers `202` and the change appears in `GET .../pending-changes` until it is confirmed, rejected or expires.
+
+| Confirmation | Sent to | How it is confirmed | Expires |
+|---|---|---|---|
+| `EMAIL_LINK` | new address (e-mail change) or current address (vendor name change) | the link opens `https://partners.szammam.pl/confirm-change?token=...` (panel users) or `https://szammam.pl/confirm-change?token=...` (customers); that page posts the token to `POST /profile-changes/confirm` | 24 h |
+| `SMS_OTP` | the user's phone | `POST .../email/confirm` with the code | 24 h (the code itself: 5 min) |
+| `OWNER_APPROVAL` | nobody | the OWNER approves or rejects in the panel | 7 days |
+
+A new request for the same field replaces the open one, whose link stops working. Asking for an address that another account uses looks the same as any other request, but no link is sent, so it can never be confirmed. This keeps registered addresses private.
