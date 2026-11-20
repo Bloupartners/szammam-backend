@@ -167,6 +167,8 @@ class VendorLocationsApiTest extends AbstractApiTest {
         Panel own = vendorPanel(vendor);
         mvc.perform(bearer(get(own.path("/locations/" + id)), own.token())).andExpect(status().isOk());
         mvc.perform(bearer(get(admin.path("/locations")), admin.token())).andExpect(jsonPath("$[0].id").value(id));
+        mvc.perform(bearer(get(admin.path("/locations/" + id)), admin.token()))
+                .andExpect(jsonPath("$.updatedAt").isNotEmpty());
         mvc.perform(bearer(get(ADMIN + "/audit-logs").param("entityType", "vendor_locations").param("entityId", id),
                 admin.token()))
                 .andExpect(jsonPath("$.content[0].action").value("create"))
@@ -177,5 +179,6 @@ class VendorLocationsApiTest extends AbstractApiTest {
         mvc.perform(bearer(get(other.path("/locations/" + id)), other.token())).andExpect(status().isNotFound());
         mvc.perform(bearer(get(ADMIN + "/vendors/" + UUID.randomUUID() + "/locations"), admin.token()))
                 .andExpect(status().isNotFound());
+        mvc.perform(bearer(delete(admin.path("/locations/" + id)), admin.token())).andExpect(status().isNoContent());
     }
 }

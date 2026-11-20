@@ -79,6 +79,20 @@ public class VendorService {
         return loaded(vendorRepository.findByUserId(userId).orElseThrow(VendorService::noVendor));
     }
 
+    /** The account's own vendor for a change: 404 {@code no_vendor}, 409 {@code vendor_closed} when closed. */
+    @Transactional(readOnly = true)
+    public Vendor getOwnForChange(UUID userId) {
+        Vendor vendor = getOwn(userId);
+        if (vendor.getStatus() == VendorStatus.CLOSED) {
+            throw vendorClosed();
+        }
+        return vendor;
+    }
+
+    static ApiException vendorClosed() {
+        return ApiException.conflict("vendor_closed", "This vendor is closed and can no longer be changed");
+    }
+
     /** {@code q}: part of the name, legal name, NIP, contact phone or e-mail; {@code foodType}: a food type code. */
     @Transactional(readOnly = true)
     public Page<Vendor> search(String q, VendorStatus status, String foodType, Pageable pageable) {
@@ -158,7 +172,7 @@ public class VendorService {
     public Vendor updateOwn(AuthUser actor, VendorChanges changes) {
         Vendor vendor = getOwn(actor.id());
         if (vendor.getStatus() == VendorStatus.CLOSED) {
-            throw ApiException.conflict("vendor_closed", "This vendor is closed and can no longer be changed");
+            throw vendorClosed();
         }
         // the commission is not even part of the partners request type (sending it is a 400)
         if (vendor.getStatus() != VendorStatus.PENDING_REVIEW) {

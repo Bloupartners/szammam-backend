@@ -51,6 +51,21 @@ class VehiclesApiTest extends AbstractApiTest {
     }
 
     @Test
+    void adminDoesEverythingTheVendorCanOnAnyVendorsVehicles() throws Exception {
+        TestVendor owner = vendor().create();
+        Panel admin = adminPanel(owner);
+        String id = read(create(admin, "{\"type\": \"BIKE\", \"name\": \"Bike\"}"), "$.id");
+        mvc.perform(bearer(get(admin.path("/vehicles")), admin.token())).andExpect(jsonPath("$[0].updatedAt").isNotEmpty());
+        mvc.perform(bearer(get(admin.path("/vehicles/" + id)), admin.token())).andExpect(jsonPath("$.name").value("Bike"));
+        mvc.perform(bearer(json(patch(admin.path("/vehicles/" + id)), "{\"type\": \"CAR\", \"name\": \"Car\"}"),
+                admin.token())).andExpect(jsonPath("$.type").value("CAR"));
+        Panel vendor = vendorPanel(owner);
+        mvc.perform(bearer(get(vendor.path("/vehicles/" + id)), vendor.token())).andExpect(jsonPath("$.name").value("Car"));
+        mvc.perform(bearer(delete(admin.path("/vehicles/" + id)), admin.token())).andExpect(status().isNoContent());
+        mvc.perform(bearer(get(admin.path("/vehicles")), admin.token())).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
     void vehiclesAreValidated() throws Exception {
         Panel vendor = vendorPanel(vendor().create());
         create(vendor, "{\"name\": \"\", \"registrationNo\": \"WAY-TOO-LONG-123456\"}")

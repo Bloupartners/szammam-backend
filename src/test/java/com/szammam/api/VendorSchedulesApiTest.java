@@ -131,6 +131,25 @@ class VendorSchedulesApiTest extends AbstractApiTest {
         // an entry that already uses the location can still be moved to another time
         mvc.perform(bearer(json(put(vendor.path("/schedules/" + entryId)), entry(own, null, 2, "12:00", "13:00")),
                 vendor.token())).andExpect(status().isOk());
+
+        // ...but not moved to another inactive location, or given an inactive vehicle it did not have
+        String second = location(vendor);
+        String secondEntry = read(create(vendor, entry(second, null, 4, "11:00", "12:00")), "$.id");
+        mvc.perform(bearer(json(put(vendor.path("/schedules/" + secondEntry)), entry(own, null, 4, "11:00", "12:00")),
+                vendor.token()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("location_inactive"));
+        mvc.perform(bearer(json(put(vendor.path("/schedules/" + secondEntry)), entry(second, truck, 4, "11:00", "12:00")),
+                vendor.token()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("vehicle_inactive"));
+
+        // an entry keeps a vehicle that was deactivated after it was scheduled
+        String van = vehicle(vendor);
+        String withVan = read(create(vendor, entry(second, van, 5, "11:00", "12:00")), "$.id");
+        mvc.perform(bearer(json(patch(vendor.path("/vehicles/" + van)), "{\"active\": false}"), vendor.token()));
+        mvc.perform(bearer(json(put(vendor.path("/schedules/" + withVan)), entry(second, van, 5, "12:00", "13:00")),
+                vendor.token())).andExpect(status().isOk());
     }
 
     @Test
@@ -177,6 +196,11 @@ class VendorSchedulesApiTest extends AbstractApiTest {
                 .andExpect(jsonPath("$.updatedAt").isNotEmpty()), "$.id");
         mvc.perform(bearer(get(ADMIN + "/audit-logs").param("entityType", "vendor_schedules").param("entityId", id),
                 admin.token())).andExpect(jsonPath("$.content[0].newValues.weekday").value(7));
+
+        mvc.perform(bearer(get(admin.path("/schedules")), admin.token())).andExpect(jsonPath("$[0].updatedAt").isNotEmpty());
+        mvc.perform(bearer(json(put(admin.path("/schedules/" + id)), entry(rynek, null, 7, "09:00", "16:00")),
+                admin.token())).andExpect(jsonPath("$.startTime").value("09:00"));
+        mvc.perform(bearer(get(admin.path("/schedules/" + id)), admin.token())).andExpect(jsonPath("$.weekday").value(7));
 
         Panel vendor = vendorPanel(closed);
         mvc.perform(bearer(get(vendor.path("/schedules")), vendor.token())).andExpect(jsonPath("$", hasSize(1)));
