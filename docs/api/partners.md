@@ -26,6 +26,8 @@
 | POST | `/vendor/orders/{id}/status` | 200 | Move an order along |
 | POST | `/vendor/orders/{id}/pickup` | 200 | Hand over with the customer's pickup code |
 | PUT | `/vendor/orders/{id}/courier` | 200 | Assign a courier to a delivery |
+| GET | `/vendor/analytics/summary`, `/vendor/analytics/sales`, `/vendor/analytics/top-items` | 200 | Own figures ([below](#analytics-and-payouts)) |
+| GET | `/vendor/payouts` | 200 | Own payouts |
 
 No or an invalid token gets `401 unauthorized`; a token from another surface (including the admin panel) too.
 
@@ -447,3 +449,44 @@ Anything else is `409 invalid_status_transition`; `REJECTED` / `CANCELLED` witho
 Stock and offer counters do not move yet: that comes with customer ordering (next round).
 
 **Pickup code**: `POST /vendor/orders/{id}/pickup` `{ "code" }` on a `READY` pickup order checks the code the customer shows and completes the order (`200 Order`). A wrong, expired or used code is `400 invalid_pickup_code`; after 5 wrong codes the order refuses codes for 15 minutes (`429 too_many_attempts`, `Retry-After`). A delivery order: `409 not_a_pickup`. Without the code you can still complete a `READY` pickup order by hand (`status: COMPLETED`).
+
+## Analytics and payouts
+
+Your own figures, computed live (read-only). An account without a vendor gets `404 no_vendor`.
+
+**Period**: `from` / `to` are days in Warsaw (`yyyy-MM-dd`, inclusive). Default: the last 30 days up to today (only `from`: 30 days from it). At most 366 days; `to` before `from` or a longer period is `400 invalid_range`. Orders count by the day they were **placed**; money counts only `COMPLETED` orders.
+
+```ts
+export interface VendorSummary {
+  from: IsoDate;
+  to: IsoDate;
+  orders: number;                          // placed in the period
+  ordersByStatus: Record<OrderStatus, number>;   // every status, 0 included
+  completedOrders: number;
+  revenue: number;                         // totals of completed orders
+  averageOrderValue: number;               // revenue / completedOrders (0 without)
+  commission: number;                      // platform commission on them
+  netRevenue: number;                      // revenue - commission
+  cancellationRate: number;                // (CANCELLED + REJECTED + NO_SHOW) / orders, 0-1
+}
+export interface SalesPoint { period: IsoDate; completedOrders: number; revenue: number }
+export interface TopItem { menuItemId: UUID; itemName: string; quantity: number; revenue: number }
+export interface Payout {
+  id: UUID;
+  periodStart: IsoDate;
+  periodEnd: IsoDate;                      // inclusive
+  grossAmount: number;
+  commissionAmount: number;
+  cashCollected: number;                   // paid to you directly (on pickup)
+  netAmount: number;                       // transferred to you; negative = you owe the platform
+  status: 'PENDING' | 'PROCESSING' | 'PAID' | 'FAILED';
+  bankReference: string | null;
+  paidAt: IsoDateTime | null;
+  createdAt: IsoDateTime;
+}
+```
+
+- `GET /vendor/analytics/summary?from=&to=` → `VendorSummary`.
+- `GET /vendor/analytics/sales?from=&to=&groupBy=DAY|WEEK` → `SalesPoint[]`: per day, or per ISO week (`period` = its Monday; the first week starts on the Monday before `from`). Periods without orders are included with 0.
+- `GET /vendor/analytics/top-items?from=&to=&limit=10` → `TopItem[]`: by quantity in completed orders; `limit` 1–50 (`400 invalid_range` otherwise).
+- `GET /vendor/payouts` → `Payout[]`, newest period first. Payouts are made by settlement, outside this API.

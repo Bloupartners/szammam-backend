@@ -128,6 +128,7 @@ Validation errors add a field → message map:
 | `invalid_period` | 400 | offer whose `endsAt` is not after `startsAt`, or an active offer's end moved into the past |
 | `reason_required` | 400 | rejecting or cancelling an order without a `reason` |
 | `invalid_pickup_code` | 400 | wrong, expired or already used pickup code |
+| `invalid_range` | 400 | analytics period with `to` before `from` or longer than 366 days, or a `limit` outside 1–50 |
 | `unauthorized` | 401 | missing, invalid or expired access token, ended session, or user no longer active |
 | `invalid_credentials` | 401 | panel login: wrong login or password (never says which) |
 | `invalid_refresh_token` | 401 | refresh token missing, invalid, expired, ended or reused |

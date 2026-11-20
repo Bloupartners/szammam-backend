@@ -38,6 +38,8 @@ The first OWNER is created on backend startup from configuration, never through 
 | GET | `/orders`, `/orders/{id}` | all | 200 | Every order; one order |
 | POST | `/orders/{id}/status` | all | 200 | Move an order along |
 | PUT | `/orders/{id}/courier` | all | 200 | Assign a courier to a delivery |
+| GET | `/analytics/summary`, `/analytics/sales`, `/analytics/top-items`, `/analytics/top-vendors` | all | 200 | Platform (or one vendor's) figures |
+| GET | `/payouts` | all | 200 | Every payout (read-only) |
 | GET | `/roles` | all | 200 | Role dictionary |
 | GET | `/audit-logs` | all | 200 | Audit trail |
 | GET | `/profile-changes/approvals` | OWNER | 200 | ADMIN e-mail changes waiting for approval |
@@ -533,6 +535,36 @@ Anything else is `409 invalid_status_transition`; `REJECTED` / `CANCELLED` witho
 **Courier**: `PUT /orders/{id}/courier` `{ "courierId", "vehicleId"? }` on a delivery order that is `ACCEPTED`, `PREPARING` or `READY` → `200`. The courier must belong to the order's vendor (`404`) and be `ACTIVE` (`409 courier_inactive`); the vehicle defaults to the courier's (an own active one: `404` / `400 vehicle_inactive`). Pickup orders: `409 not_a_delivery`. The delivery then follows the order: `ASSIGNED` → `PICKED_UP` → `DELIVERED` / `FAILED`.
 
 Stock and offer counters do not move yet: that comes with customer ordering (next round).
+
+## Analytics and payouts
+
+Platform figures, or one vendor's with `?vendorId=`, computed live (read-only). The definitions are the vendor's ([partners.md](partners.md#analytics-and-payouts)); the platform names its revenue **GMV**.
+
+**Period**: `from` / `to` are days in Warsaw (`yyyy-MM-dd`, inclusive). Default: the last 30 days up to today (only `from`: 30 days from it). At most 366 days; `to` before `from` or a longer period is `400 invalid_range`. Orders count by the day they were **placed**; money counts only `COMPLETED` orders.
+
+```ts
+export interface AdminSummary {
+  from: IsoDate;
+  to: IsoDate;
+  orders: number;
+  ordersByStatus: Record<OrderStatus, number>;
+  completedOrders: number;
+  gmv: number;                             // totals of completed orders
+  averageOrderValue: number;
+  commission: number;
+  cancellationRate: number;
+  activeVendors: number;                   // vendors with a completed order in the period
+}
+export interface AdminSalesPoint { period: IsoDate; completedOrders: number; gmv: number }
+export interface TopVendor { vendorId: UUID; name: string; completedOrders: number; gmv: number; commission: number }
+export interface AdminPayout { /* Payout (partners.md) */ vendorId: UUID; updatedAt: IsoDateTime }
+```
+
+- `GET /analytics/summary?vendorId=&from=&to=` → `AdminSummary`.
+- `GET /analytics/sales?vendorId=&from=&to=&groupBy=DAY|WEEK` → `AdminSalesPoint[]` (empty periods as 0).
+- `GET /analytics/top-items?vendorId=&from=&to=&limit=10` → `TopItem[]`.
+- `GET /analytics/top-vendors?from=&to=&limit=10` → `TopVendor[]`, by GMV.
+- `GET /payouts?vendorId=&status=&page=0&size=20&sort=periodStart,desc` → `PageResponse<AdminPayout>` (read-only).
 
 ## Food types
 
