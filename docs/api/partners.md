@@ -20,6 +20,8 @@
 | POST | `/vendor/couriers/invite` | 202 | Send a code to a future courier's phone |
 | GET / POST | `/vendor/couriers` | 200 / 201 | Own couriers; add one with their code |
 | GET / PATCH / DELETE | `/vendor/couriers/{id}` | 200 / 200 / 204 | Read, change, remove a courier |
+| GET | `/allergens` | 200 | The 14 EU allergens |
+| GET / POST / PUT / … | `/vendor/menu/...`, `/vendor/stock`, `/vendor/offers` | 200 / 201 / 204 | Own menu, daily stock and offers ([below](#menu-stock-and-offers)) |
 
 No or an invalid token gets `401 unauthorized`; a token from another surface (including the admin panel) too.
 
@@ -281,3 +283,81 @@ Errors: `400 otp_invalid` (wrong, expired, used, or asked for by another vendor)
 **Managing couriers**: `GET /vendor/couriers` → `Courier[]` (oldest first); `PATCH /vendor/couriers/{id}` changes `vehicleId`, `status`, `available`; `DELETE /vendor/couriers/{id}` → `204`: the courier is removed and the account loses `COURIER` (it can be added again). Another vendor's courier is `404`. A `CLOSED` vendor reads but changes nothing (`409 vendor_closed`).
 
 Couriers will sign in to the mobile app with an SMS code once the courier app exists; until then you set their availability.
+
+## Menu, stock and offers
+
+What the vendor sells. Every change is audited. A `CLOSED` vendor reads them but changes nothing (`409 vendor_closed`).
+
+| Method | Path | Success | Purpose |
+|---|---|---|---|
+| GET | `/allergens` | 200 | The 14 EU allergens (read-only reference data) |
+| GET / POST | `/vendor/menu/categories` | 200 / 201 | Categories (by sortOrder, then name); add one |
+| GET / PATCH / DELETE | `/vendor/menu/categories/{id}` | 200 / 200 / 204 | Read, change, delete an empty one |
+| GET / POST | `/vendor/menu/items` | 200 / 201 | Items (by name; `?categoryId=`); add one |
+| GET / PATCH / DELETE | `/vendor/menu/items/{id}` | 200 / 200 / 204 | Read, change, delete (soft) |
+| GET / PUT | `/vendor/stock` | 200 | One day's stock (`?date=`, default today in Warsaw; `?menuItemId=`, `?locationId=`); set an item's total |
+| DELETE | `/vendor/stock/{id}` | 204 | Delete unused stock |
+| GET / POST | `/vendor/offers` | 200 / 201 | Offers (newest start first; `?status=`); add one |
+| GET / PATCH / DELETE | `/vendor/offers/{id}` | 200 / 200 / 204 | Read, change, delete a draft |
+| POST | `/vendor/offers/{id}/status` | 200 | Publish (`ACTIVE`) or cancel (`CANCELLED`) |
+
+```ts
+export type OfferStatus = 'DRAFT' | 'ACTIVE' | 'SOLD_OUT' | 'EXPIRED' | 'CANCELLED';
+
+export interface Allergen { id: number; code: string; nameEn: string; namePl: string; iconKey: string | null; sortOrder: number }
+
+export interface MenuCategory { id: UUID; name: string; sortOrder: number; active: boolean; createdAt: IsoDateTime; }
+
+export interface MenuItem {
+  id: UUID;
+  categoryId: UUID | null;
+  foodType: string | null;      // food type code
+  name: string;
+  description: string | null;
+  price: number;                // gross, VAT included, 2 decimals
+  currency: 'PLN';
+  vatRate: number;              // percent: 8 = 8 %
+  imageUrl: string | null;
+  allergens: string[];          // allergen codes, in label order
+  available: boolean;           // false = hidden from ordering
+  createdAt: IsoDateTime;
+}
+
+export interface Stock {
+  id: UUID;
+  menuItemId: UUID;
+  locationId: UUID | null;      // null = the whole vendor
+  date: IsoDate;
+  quantityTotal: number;
+  quantityReserved: number;     // in open orders
+  quantitySold: number;
+  createdAt: IsoDateTime;
+}
+
+export interface Offer {
+  id: UUID;
+  menuItemId: UUID;
+  title: string;
+  description: string | null;
+  offerPrice: number;
+  quantityLimit: number | null; // null = unlimited
+  quantitySold: number;
+  startsAt: IsoDateTime;
+  endsAt: IsoDateTime;
+  status: OfferStatus;          // as customers see it now
+  createdAt: IsoDateTime;
+}
+```
+
+**Categories**: `POST` `{ "name", "sortOrder"?, "active"? }`. Deleting one with a live item in it is `409 category_in_use`: move the items or set `active: false`.
+
+**Items**: `POST` needs `name`, `price` (≥ 0) and `vatRate` (0–99.99); optional `categoryId` (your own category, else `404`), `foodType` (an active code, else `400 unknown_food_type`), `description`, `imageUrl` (http(s)), `allergens` (codes from `/allergens`, else `400 unknown_allergen`), `available`. In a `PATCH`, `""` removes `categoryId`, `foodType`, `description` or `imageUrl`, and `allergens` replaces the list. `currency` is always `PLN` and not part of a request. `DELETE` is a soft delete: past orders keep their own copy, and the item's draft and active offers are cancelled.
+
+**Stock**: `PUT /vendor/stock` `{ "menuItemId", "locationId"?, "date", "quantityTotal" }` → `200 Stock` creates the row for that item, location and day or changes its total. The total never drops below `quantityReserved + quantitySold` (`409 stock_below_committed`); orders change those two (phase E). `DELETE` only while both are 0 (`409 stock_in_use`).
+
+**Offers**:
+- `POST` `{ "menuItemId", "title", "offerPrice", "startsAt", "endsAt", "description"?, "quantityLimit"? }` → `201`, status `DRAFT`. `endsAt` after `startsAt`, else `400 invalid_period`.
+- `PATCH`: a `DRAFT` changes everything; an `ACTIVE` offer only `title`, `description`, `quantityLimit` (`0` removes it; not below `quantitySold`: `409 limit_below_sold`) and `endsAt` (still in the future). Item, price or start of an `ACTIVE` offer: `409 offer_locked`. `SOLD_OUT`, `EXPIRED`, `CANCELLED`: `409 offer_closed`.
+- `POST .../status` `{ "status": "ACTIVE" }` publishes a `DRAFT` that has not ended; `{ "status": "CANCELLED" }` cancels a `DRAFT` or `ACTIVE` one. Anything else: `409 invalid_status_transition`.
+- An `ACTIVE` offer past its `endsAt` shows as `EXPIRED`, one that reached its `quantityLimit` as `SOLD_OUT`.
+- `DELETE` only a `DRAFT` (`409 offer_locked`: cancel it instead).

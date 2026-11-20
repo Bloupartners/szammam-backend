@@ -124,6 +124,8 @@ Validation errors add a field → message map:
 | `invalid_time_range` | 400 | schedule entry whose `endTime` is not after `startTime` |
 | `invalid_date_range` | 400 | schedule entry whose `validTo` is before `validFrom` |
 | `location_inactive` / `vehicle_inactive` | 400 | an inactive location or vehicle chosen for a schedule entry |
+| `unknown_allergen` | 400 | allergen code that is not one of the 14 EU allergens |
+| `invalid_period` | 400 | offer whose `endsAt` is not after `startsAt`, or an active offer's end moved into the past |
 | `unauthorized` | 401 | missing, invalid or expired access token, ended session, or user no longer active |
 | `invalid_credentials` | 401 | panel login: wrong login or password (never says which) |
 | `invalid_refresh_token` | 401 | refresh token missing, invalid, expired, ended or reused |
@@ -155,6 +157,12 @@ Validation errors add a field → message map:
 | `schedule_overlap` | 409 | the vehicle is already scheduled elsewhere at an overlapping time |
 | `courier_exists` | 409 | the account is already a courier (vendors learn this only after a correct code) |
 | `account_not_active` | 409 | admin: only an `ACTIVE` account can become a courier |
+| `category_in_use` | 409 | deleting a menu category with live items in it |
+| `stock_below_committed` | 409 | a stock total below what orders already hold |
+| `stock_in_use` | 409 | deleting stock that orders hold some of |
+| `offer_locked` | 409 | changing item, price or start of a published offer, or deleting one (cancel it instead) |
+| `offer_closed` | 409 | changing a sold-out, expired or cancelled offer |
+| `limit_below_sold` | 409 | an offer limit below what is already sold |
 | `data_conflict` | 409 | two requests raced on a unique value; retry or show a generic error |
 | `otp_cooldown` | 429 | new code requested within 60 s; `Retry-After` |
 | `otp_limit` | 429 | 5 codes per hour or 10 per day for this number; `Retry-After` |
