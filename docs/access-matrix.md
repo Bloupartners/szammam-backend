@@ -162,6 +162,62 @@ Rules:
 - Changing a courier's name or phone is done on the account (the courier on mobile, or an ADMIN), never by the vendor.
 - ADMIN lists every courier (filter by vendor, status, availability, text in name or phone).
 
+## Menu, stock and offers (`menu_categories`, `menu_items`, `menu_item_allergens`, `stock_levels`, `offers`)
+
+The vendor manages their own in the partners panel (`/vendor/menu/...`, `/vendor/stock`, `/vendor/offers`); an `ADMIN` manages any vendor's in the admin panel (`/vendors/{id}/...`), e.g. to hide an item. Both panels have the same rights on these tables; admins also see `updatedAt`. A `CLOSED` vendor reads but changes nothing (`409 vendor_closed`). Every change is in the audit log. Customers see the menu on mobile in the next round.
+
+**Menu categories**: `name`, `sortOrder`, `active` — RW. Delete only while no live item is in it (`409 category_in_use`); otherwise move the items or deactivate the category.
+
+**Menu items**
+
+| Field | Admin · ADMIN (any vendor) | Partners · VENDOR (own) |
+|---|---|---|
+| `id`, `createdAt` | R | R |
+| `categoryId` (the vendor's own category; `null` = none) | RW | RW |
+| `foodType` (an active food type code; `null` = none) | RW | RW |
+| `name`, `description`, `imageUrl` (http(s)) | RW | RW |
+| `price` (gross, VAT included, ≥ 0, 2 decimals) | RW | RW |
+| `currency` | R (`PLN`) | R (`PLN`) |
+| `vatRate` (percent, 0–99.99: 8 = 8 %) | RW | RW |
+| `allergens` (codes from the 14 EU allergens) | RW | RW |
+| `available` (shown as orderable) | RW | RW |
+| `updatedAt` | R | - |
+| delete (soft; orders keep their own copy of name, price and VAT; the item's draft and active offers are cancelled) | W | W |
+
+**Allergens**: the 14 allergens of EU Regulation 1169/2011, reference data from the database. Everyone reads them (`GET /allergens`); nobody edits them through the API.
+
+**Stock** (per item and day, optionally per location)
+
+| Field | Admin · ADMIN | Partners · VENDOR (own) |
+|---|---|---|
+| `id`, `menuItemId`, `locationId` (own location or `null` = whole vendor), `date` | R (set when created) | R (set when created) |
+| `quantityTotal` (≥ 0, never below `quantityReserved + quantitySold`: `409 stock_below_committed`) | RW | RW |
+| `quantityReserved`, `quantitySold` (orders change them) | R | R |
+| `createdAt` | R | R |
+| `updatedAt` | R | - |
+| delete (only while nothing is reserved or sold: `409 stock_in_use`) | W | W |
+
+Stock is set with one call per item, location and day (`PUT /vendor/stock`): it creates the row or changes its total.
+
+**Offers** (a time-limited deal on one item)
+
+| Field | Admin · ADMIN | Partners · VENDOR (own) |
+|---|---|---|
+| `id`, `createdAt` | R | R |
+| `menuItemId` (own, not deleted) | RW while `DRAFT` | RW while `DRAFT` |
+| `offerPrice` (≥ 0) | RW while `DRAFT` | RW while `DRAFT` |
+| `title`, `description` | RW while `DRAFT` or `ACTIVE` | RW while `DRAFT` or `ACTIVE` |
+| `startsAt`, `endsAt` (`endsAt` after `startsAt`: `400 invalid_period`) | RW while `DRAFT`; `endsAt` also while `ACTIVE` (still in the future) | same |
+| `quantityLimit` (`null` = unlimited, else > 0 and not below `quantitySold`) | RW while `DRAFT` or `ACTIVE` | same |
+| `quantitySold` (orders change it) | R | R |
+| `status` (`DRAFT` / `ACTIVE` / `SOLD_OUT` / `EXPIRED` / `CANCELLED`) | W: `DRAFT → ACTIVE` (publish, only if it has not ended), `DRAFT` / `ACTIVE → CANCELLED` | same |
+| `updatedAt` | R | - |
+| delete | W (only `DRAFT`; otherwise cancel) | same |
+
+Offer rules:
+- An `ACTIVE` offer whose `endsAt` has passed is shown and treated as `EXPIRED`; one that reached its `quantityLimit` as `SOLD_OUT` (orders, phase E).
+- `SOLD_OUT`, `EXPIRED` and `CANCELLED` offers are read-only (`409 offer_closed`); a change not allowed in the current status is `409 offer_locked`.
+
 ## Devices (`devices`)
 
 | Field | Admin · ADMIN | Partners · VENDOR | Mobile (own) |
@@ -201,5 +257,5 @@ An ended session's access token stops working at once.
 - Two panels: vendors manage their own business in the partners panel; `ADMIN` / `OWNER` manage the platform (all users and vendors, approvals, audit log, analytics) in the admin panel. User management, roles, the audit log and `OWNER` approvals moved from partners to admin.
 - One login per vendor (no staff accounts).
 - A vendor who is also a customer uses the mobile app with the same account. The mobile app is for customers and has no management fields; vendors use it to preview their own business.
-- Vendor business data is built in phases, each added to this matrix first: A vendor profile · B locations, schedule, vehicles · C couriers (this version) · D menu, allergens, stock, offers · E orders (vendor side; customer ordering on mobile is the next round) · F analytics (live SQL aggregates).
+- Vendor business data is built in phases, each added to this matrix first: A vendor profile · B locations, schedule, vehicles · C couriers · D menu, allergens, stock, offers (this version) · E orders (vendor side; customer ordering on mobile is the next round) · F analytics (live SQL aggregates).
 - Payments in this round: cash or card on pickup only, no payment provider. Couriers are managed by their vendor; a courier app comes later.
