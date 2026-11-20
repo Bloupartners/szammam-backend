@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.jayway.jsonpath.JsonPath;
 import com.szammam.identity.domain.OtpPurpose;
+import com.szammam.identity.service.EmailSender;
 import com.szammam.identity.service.OtpSender;
 
 /**
@@ -62,9 +63,29 @@ public abstract class AbstractApiTest {
     @MockitoBean
     protected OtpSender otpSender;
 
+    /** Replaces the logging e-mail sender so tests can capture confirmation links. */
+    @MockitoBean
+    protected EmailSender emailSender;
+
     @BeforeEach
     void resetSenders() {
-        clearInvocations(otpSender);
+        clearInvocations(otpSender, emailSender);
+    }
+
+    /** The token of the last confirmation link e-mailed to this address. */
+    protected String lastEmailedToken(String to) {
+        ArgumentCaptor<EmailSender.EmailMessage> message = ArgumentCaptor.forClass(EmailSender.EmailMessage.class);
+        verify(emailSender, atLeastOnce()).send(message.capture());
+        clearInvocations(emailSender);
+        EmailSender.EmailMessage last = message.getAllValues().reversed().stream()
+                .filter(candidate -> candidate.to().equals(to))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no e-mail to " + to));
+        java.util.regex.Matcher token = java.util.regex.Pattern.compile("token=([A-Za-z0-9_-]+)").matcher(last.text());
+        if (!token.find()) {
+            throw new AssertionError("no confirmation link in: " + last.text());
+        }
+        return token.group(1);
     }
 
     @AfterEach
