@@ -222,6 +222,77 @@ public abstract class AbstractApiTest {
     protected record TestUser(UUID id, String phone, String email) {
     }
 
+    protected record TestVendor(UUID id, TestUser owner) {
+    }
+
+    protected VendorBuilder vendor() {
+        return new VendorBuilder();
+    }
+
+    /** Inserts a food type with a unique code (tests share one database) and returns the code. */
+    protected String foodType(boolean active) {
+        String code = "ft_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        jdbc.update("INSERT INTO food_types (code, name_en, name_pl, sort_order, is_active) VALUES (?, ?, ?, 5, ?)",
+                code, "EN " + code, "PL " + code, active);
+        return code;
+    }
+
+    /** Inserts a vendor (and, unless given, its VENDOR account with {@link #PASSWORD}) straight into the database. */
+    protected final class VendorBuilder {
+
+        private TestUser owner;
+        private String name = "Test Vendor";
+        private String status = "pending_review";
+        private String taxId;
+        private final List<String> foodTypes = new ArrayList<>();
+
+        public VendorBuilder owner(TestUser value) {
+            owner = value;
+            return this;
+        }
+
+        public VendorBuilder name(String value) {
+            name = value;
+            return this;
+        }
+
+        /** Database value: pending_review, active, paused, suspended, closed. */
+        public VendorBuilder status(String value) {
+            status = value;
+            return this;
+        }
+
+        public VendorBuilder taxId(String value) {
+            taxId = value;
+            return this;
+        }
+
+        public VendorBuilder foodTypes(String... codes) {
+            foodTypes.addAll(List.of(codes));
+            return this;
+        }
+
+        public TestVendor create() {
+            TestUser account = owner != null ? owner : user().roles("VENDOR").password(PASSWORD).create();
+            UUID id = jdbc.queryForObject("""
+                    INSERT INTO vendors (user_id, name, tax_id, contact_phone, contact_email, status, commission_rate,
+                                         approved_at)
+                    VALUES (?, ?, ?, ?, ?, ?::vendor_status, 10.00, CASE WHEN ? <> 'pending_review' THEN now() END)
+                    RETURNING id""", UUID.class,
+                    account.id(), name, taxId, account.phone(), account.email(), status, status);
+            for (String code : foodTypes) {
+                jdbc.update("INSERT INTO vendor_food_types (vendor_id, food_type_id) SELECT ?, id FROM food_types WHERE code = ?",
+                        id, code);
+            }
+            return new TestVendor(id, account);
+        }
+    }
+
+    /** A random but format-valid Polish NIP (10 digits). */
+    protected static String taxId() {
+        return String.format("%010d", java.util.concurrent.ThreadLocalRandom.current().nextLong(1_000_000_000L, 9_999_999_999L));
+    }
+
     /** Inserts a user straight into the database, the way szammam-db's seed would. */
     protected final class UserBuilder {
 
