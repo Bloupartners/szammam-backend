@@ -1,22 +1,43 @@
-# Local PostgreSQL for development: `docker compose up -d`
-# Host port 5433 so it does not clash with a locally installed PostgreSQL on 5432.
+# The API in Docker with the dev profile, on http://localhost:8080.
+#
+# The database is the szammam-db project (Flyway), not this file. Start and migrate it there first:
+#   cd <szammam-db>;  docker compose run --rm flyway migrate
+# then here:
+#   docker compose up --build        (add -d to run in the background; docker compose logs -f app for the log)
+#
+# The app joins szammam-db's Docker network and reaches the database as db:5432.
+# Optional settings come from a .env file next to this one (git-ignored), for example:
+#   SZAMMAM_OWNER_PHONE_NUMBER=+48500000101   # first OWNER, created on startup while none exists
+#   SZAMMAM_OWNER_PASSWORD=owner-password-1
+#   DB_PASSWORD=...                          # szammam-db's SZAMMAM_APP_PASSWORD, if not the dev default
+name: szammam-backend
+
 services:
-  postgres:
-    image: 'postgres:18'
-    container_name: szammam-postgres
+  app:
+    build: .
+    image: szammam-backend:dev
+    # Everything in .env is passed to the app; what it leaves out keeps the dev profile default.
+    env_file:
+      - path: .env
+        required: false
     environment:
-      POSTGRES_DB: szammam
-      POSTGRES_USER: szammam
-      POSTGRES_PASSWORD: szammam
+      SPRING_PROFILES_ACTIVE: dev
+      DB_URL: jdbc:postgresql://db:5432/szammam
+      TZ: UTC
     ports:
-      - '5433:5432'
-    volumes:
-      - szammam-pgdata:/var/lib/postgresql
+      - "127.0.0.1:8080:8080"   # reachable from this computer only
+    networks:
+      - szammam-db
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U szammam -d szammam']
+      # The JRE image has no curl/wget: bash's /dev/tcp sends the request.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
 
-volumes:
-  szammam-pgdata:
+networks:
+  szammam-db:
+    external: true
+    name: szammam_default   # created by szammam-db's docker compose (project "szammam")

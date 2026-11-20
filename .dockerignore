@@ -1,0 +1,9 @@
+.git
+.idea
+*.iml
+target
+docs
+postman
+.env
+README.md
+Szammam_Data_Model_v0_Entities_and_Fields.md
