@@ -117,6 +117,11 @@ public class SessionService {
                 .isPresent();
     }
 
+    /** A device moved to {@code newOwnerId}: sessions of anyone else stop being linked to it. */
+    public void detachDeviceFromOtherUsers(UUID deviceId, UUID newOwnerId) {
+        refreshTokenRepository.detachDeviceFromOtherUsers(deviceId, newOwnerId);
+    }
+
     public void attachDevice(UUID sessionId, UUID deviceId) {
         refreshTokenRepository.findById(sessionId).ifPresent(token -> token.attachDevice(deviceId));
     }

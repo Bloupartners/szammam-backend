@@ -408,4 +408,14 @@ class ProfileChangeApiTest extends AbstractApiTest {
         mvc.perform(bearer(get(PARTNERS + "/users/me/pending-changes"), partnersLogin(adminUser).access()))
                 .andExpect(jsonPath("$", hasSize(0)));
     }
+
+    @Test
+    void adminsAreToldAtOnceThatAnEmailIsTaken() throws Exception {
+        Tokens admin = panelUser("ADMIN");
+        TestUser other = user().create();
+        mvc.perform(bearer(json(patch(PARTNERS + "/users/me"), """
+                {"email": "%s"}""".formatted(other.email())), admin.access()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("email_taken"));
+    }
 }

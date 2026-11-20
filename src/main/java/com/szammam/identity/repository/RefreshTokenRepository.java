@@ -31,6 +31,11 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
             order by t.createdAt desc, t.id desc""")
     List<RefreshToken> findActiveByUserId(UUID userId, Instant now);
 
+    /** Unlinks other users' sessions from a device that changed hands. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update RefreshToken t set t.deviceId = null where t.deviceId = :deviceId and t.userId <> :userId")
+    int detachDeviceFromOtherUsers(UUID deviceId, UUID userId);
+
     /** Rotation keeps revoked rows (for reuse detection); a sign-out of everything deletes the sessions. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from RefreshToken t where t.userId = :userId")

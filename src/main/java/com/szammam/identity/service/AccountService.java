@@ -126,8 +126,14 @@ public class AccountService {
         if (value.equalsIgnoreCase(user.getEmail())) {
             return false;
         }
-        userService.requireEmailFree(value);
-        profileChangeService.request(user, ProfileField.EMAIL, value, confirmation, surface);
+        // An address someone else uses gets the same answer, but no link is sent to it, so the request cannot be
+        // confirmed and does not reveal who is registered. With an SMS code the clash shows only after the code.
+        // Admins (OWNER approval) see every user anyway, so they are told at once.
+        boolean taken = userService.isEmailTaken(value);
+        if (taken && confirmation == ConfirmationType.OWNER_APPROVAL) {
+            userService.requireEmailFree(value);
+        }
+        profileChangeService.request(user, ProfileField.EMAIL, value, confirmation, surface, !taken);
         return true;
     }
 
@@ -168,15 +174,16 @@ public class AccountService {
         return ApiException.forbidden("field_read_only", "Your role cannot change " + field);
     }
 
-    /** Sends a code to the new number; the change happens when the code comes back. */
+    /**
+     * Sends a code to the new number; the change happens when the code comes back. A number that is already
+     * registered gets the same answer, but no SMS, so this cannot be used to find out who is registered.
+     */
     @Transactional
     public Instant requestPhoneChange(UUID userId, String phoneNumber) {
         userService.get(userId);
         String phone = PhoneNumbers.normalize(phoneNumber);
-        if (userRepository.existsByPhoneNumber(phone)) {
-            throw ApiException.conflict("phone_taken", "Phone number is already registered");
-        }
-        return otpService.send(phone, OtpPurpose.PHONE_CHANGE, userId);
+        boolean taken = userRepository.existsByPhoneNumber(phone);
+        return otpService.send(phone, OtpPurpose.PHONE_CHANGE, userId, !taken);
     }
 
     @Transactional(noRollbackFor = ApiException.class)

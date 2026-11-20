@@ -43,6 +43,16 @@ public class OtpService {
     /** Generates, stores and sends a code; returns when it expires. */
     @Transactional(propagation = Propagation.MANDATORY)
     public Instant send(String phoneNumber, OtpPurpose purpose, UUID userId) {
+        return send(phoneNumber, purpose, userId, true);
+    }
+
+    /**
+     * As {@link #send(String, OtpPurpose, UUID)}; with {@code deliver=false} the code is generated and stored (same
+     * work, cooldown and limits) but no SMS goes out. Used where the response must not reveal that a number is
+     * already registered: nobody receives a code that could confirm it.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Instant send(String phoneNumber, OtpPurpose purpose, UUID userId, boolean deliver) {
         IdentityProperties.Otp config = properties.otp();
         locks.lock("otp:" + purpose.dbValue() + ":" + phoneNumber);
         Instant now = clock.instant();
@@ -59,7 +69,9 @@ public class OtpService {
         String code = TokenHasher.numericCode(config.length());
         Instant expiresAt = now.plus(config.ttl());
         otpCodeRepository.save(new OtpCode(userId, phoneNumber, passwordEncoder.encode(code), purpose, expiresAt));
-        otpSender.send(phoneNumber, code, purpose);
+        if (deliver) {
+            otpSender.send(phoneNumber, code, purpose);
+        }
         return expiresAt;
     }
 

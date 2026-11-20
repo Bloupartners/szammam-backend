@@ -239,8 +239,12 @@ public class UserService {
         }
     }
 
+    boolean isEmailTaken(String email) {
+        return userRepository.existsByEmailIgnoreCase(email);
+    }
+
     void requireEmailFree(String email) {
-        if (userRepository.existsByEmailIgnoreCase(email)) {
+        if (isEmailTaken(email)) {
             throw ApiException.conflict("email_taken", "E-mail is already registered");
         }
     }

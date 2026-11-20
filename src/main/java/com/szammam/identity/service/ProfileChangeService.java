@@ -47,9 +47,18 @@ public class ProfileChangeService {
     private final ProfileChangeProperties properties;
     private final Clock clock;
 
-    /** Opens a change. The caller has validated the value (format, uniqueness, not equal to the current one). */
+    /** Opens a change. The caller has validated the value (format, not equal to the current one). */
     public ProfileChange request(User user, ProfileField field, String newValue, ConfirmationType confirmation,
             Surface surface) {
+        return request(user, field, newValue, confirmation, surface, true);
+    }
+
+    /**
+     * As above; with {@code deliverLink=false} an e-mail link change is recorded but no e-mail is sent (the address
+     * belongs to someone else), so it can never be confirmed. SMS codes always go to the user's own phone.
+     */
+    public ProfileChange request(User user, ProfileField field, String newValue, ConfirmationType confirmation,
+            Surface surface, boolean deliverLink) {
         Instant now = clock.instant();
         profileChangeRepository.findByUserIdAndFieldAndStatus(user.getId(), field, ProfileChangeStatus.PENDING)
                 .ifPresent(open -> open.decide(ProfileChangeStatus.SUPERSEDED, user.getId(), now));
@@ -63,7 +72,11 @@ public class ProfileChangeService {
                 confirmation, token == null ? null : TokenHasher.hash(token), expiresAt));
 
         switch (confirmation) {
-            case EMAIL_LINK -> sendLink(user, field, newValue, token, surface);
+            case EMAIL_LINK -> {
+                if (deliverLink) {
+                    sendLink(user, field, newValue, token, surface);
+                }
+            }
             case SMS_OTP -> otpService.send(user.getPhoneNumber(), OtpPurpose.EMAIL_CHANGE, user.getId());
             case OWNER_APPROVAL -> {
                 // listed for the OWNER in the partners panel
@@ -95,6 +108,11 @@ public class ProfileChangeService {
         User user = userService.get(userId);
         OtpCode otp = otpService.check(user.getPhoneNumber(), OtpPurpose.EMAIL_CHANGE, code, userId);
         otpService.markUsed(otp);
+        // Checked here, after the code: the clash is reported only to whoever holds the code, and the used code is
+        // kept (raising it inside UserService would mark this transaction for rollback).
+        if (userService.isEmailTaken(change.getNewValue())) {
+            throw ApiException.conflict("email_taken", "E-mail is already registered");
+        }
         apply(change, userId);
         return userService.get(userId);
     }

@@ -26,7 +26,8 @@ public class DeviceService {
 
     /**
      * Registers this install and links the current session to it (so deleting the device signs it out). A push token
-     * identifies one physical install: if it is already known, that row is moved to this user and updated.
+     * identifies one physical install: if it is already known, that row is moved to this user and updated, and the
+     * previous owner's sessions are unlinked from it.
      */
     public Device register(UUID userId, UUID sessionId, DevicePlatform platform, String pushToken, String appVersion) {
         Device device = pushToken == null ? null : deviceRepository.findByPushToken(pushToken).orElse(null);
@@ -34,6 +35,11 @@ public class DeviceService {
             device = new Device(userId, platform);
             device.setPushToken(pushToken);
         } else {
+            if (!device.getUserId().equals(userId)) {
+                // The install changed hands (or someone presented a known push token): the previous owner's
+                // sessions are unlinked, so deleting the device later cannot sign them out.
+                sessionService.detachDeviceFromOtherUsers(device.getId(), userId);
+            }
             device.setUserId(userId);
             device.setPlatform(platform);
         }
