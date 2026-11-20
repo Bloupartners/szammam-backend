@@ -233,7 +233,7 @@ public abstract class AbstractApiTest {
      * Where a vendor's sub-resources (locations, vehicles, schedules) live for one caller: the vendor's own
      * {@code /api/partners/v1/vendor} or an admin's {@code /api/admin/v1/vendors/{id}}.
      */
-    protected record Panel(String base, String token) {
+    public record Panel(String base, String token) {
 
         public String path(String suffix) {
             return base + suffix;
