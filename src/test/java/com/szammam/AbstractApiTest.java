@@ -183,13 +183,4 @@ public abstract class AbstractApiTest {
             return new TestUser(id, phone, email);
         }
     }
-
-    // ------------------------------------------------------------------ legacy /api/v1 helper (removed with it)
-
-    protected String createUser(String phone) throws Exception {
-        ResultActions result = mvc.perform(json(post("/api/v1/users"), """
-                {"fullName": "Test User", "phoneNumber": "%s"}""".formatted(phone)))
-                .andExpect(status().isCreated());
-        return read(result, "$.id");
-    }
 }

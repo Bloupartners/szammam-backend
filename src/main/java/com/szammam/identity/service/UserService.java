@@ -84,7 +84,7 @@ public class UserService {
     public Page<User> list(UserStatus status, Pageable pageable) {
         Page<User> page = status == null
                 ? userRepository.findAll(pageable)
-                : userRepository.findAllByStatus(status, pageable);
+                : userRepository.findAll((root, query, cb) -> cb.equal(root.get("status"), status), pageable);
         page.forEach(UserService::withRoles);
         return page;
     }

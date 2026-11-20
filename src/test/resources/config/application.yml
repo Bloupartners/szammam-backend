@@ -1,0 +1,5 @@
+# Test-only overrides (classpath:/config/ wins over classpath:/application.yml).
+szammam:
+  security:
+    jwt:
+      secret: dGVzdC1vbmx5LWp3dC1zZWNyZXQtdGhhdC1pcy1sb25nLWVub3VnaC0xMjM0NTY3OA==

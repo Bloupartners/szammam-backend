@@ -9,17 +9,14 @@ import org.hibernate.annotations.UuidGenerator;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Mobile or web device of a user, with its push token. */
+/** Mobile or web install of a user, with its push token. The user is referenced by id (FK cascades deletes). */
 @Entity
 @Table(name = "devices")
 @Getter
@@ -31,9 +28,8 @@ public class Device {
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
 
     @Column(nullable = false, columnDefinition = "device_platform")
     private DevicePlatform platform;
@@ -51,8 +47,8 @@ public class Device {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    public Device(User user, DevicePlatform platform) {
-        this.user = user;
+    public Device(UUID userId, DevicePlatform platform) {
+        this.userId = userId;
         this.platform = platform;
     }
 }

@@ -9,16 +9,16 @@ import org.hibernate.annotations.UuidGenerator;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** A session (refresh token). Only the SHA-256 hash of the token is stored; revocable. */
+/**
+ * A session (refresh token) of one API surface. Only the SHA-256 hash of the token is stored. Users and devices are
+ * referenced by id so a soft-deleted user never breaks loading; the database cascades deletes.
+ */
 @Entity
 @Table(name = "refresh_tokens")
 @Getter
@@ -29,15 +29,13 @@ public class RefreshToken {
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @Column(name = "user_id", nullable = false, updatable = false)
+    private UUID userId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "device_id")
-    private Device device;
+    @Column(name = "device_id")
+    private UUID deviceId;
 
-    @Column(name = "client_type", nullable = false, columnDefinition = "client_type")
+    @Column(name = "client_type", nullable = false, updatable = false, columnDefinition = "client_type")
     private ClientType clientType;
 
     @Column(name = "token_hash", nullable = false, unique = true, length = 64)
@@ -53,21 +51,29 @@ public class RefreshToken {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    public RefreshToken(User user, Device device, ClientType clientType, String tokenHash, Instant expiresAt) {
-        this.user = user;
-        this.device = device;
+    public RefreshToken(UUID userId, UUID deviceId, ClientType clientType, String tokenHash, Instant expiresAt) {
+        this.userId = userId;
+        this.deviceId = deviceId;
         this.clientType = clientType;
         this.tokenHash = tokenHash;
         this.expiresAt = expiresAt;
     }
 
+    public boolean isRevoked() {
+        return revokedAt != null;
+    }
+
     public boolean isActive(Instant now) {
-        return revokedAt == null && now.isBefore(expiresAt);
+        return !isRevoked() && now.isBefore(expiresAt);
     }
 
     public void revoke(Instant now) {
         if (revokedAt == null) {
             revokedAt = now;
         }
+    }
+
+    public void attachDevice(UUID deviceId) {
+        this.deviceId = deviceId;
     }
 }

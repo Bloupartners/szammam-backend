@@ -12,9 +12,11 @@ public record IdentityProperties(Otp otp, RefreshToken refreshToken) {
     public record Otp(
             @DefaultValue("6") int length,
             @DefaultValue("5m") Duration ttl,
-            @DefaultValue("5") int maxAttempts) {
+            @DefaultValue("5") int maxAttempts,
+            @DefaultValue("60s") Duration resendCooldown) {
     }
 
-    public record RefreshToken(@DefaultValue("30d") Duration ttl) {
+    /** {@code ttl} for mobile sessions, {@code webTtl} for cookie sessions (partners panel, landing). */
+    public record RefreshToken(@DefaultValue("30d") Duration ttl, @DefaultValue("7d") Duration webTtl) {
     }
 }

@@ -1,0 +1,106 @@
+package com.szammam.identity.service;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.szammam.common.web.ApiException;
+import com.szammam.identity.config.IdentityProperties;
+import com.szammam.identity.domain.ClientType;
+import com.szammam.identity.domain.RefreshToken;
+import com.szammam.identity.repository.RefreshTokenRepository;
+
+import lombok.RequiredArgsConstructor;
+
+/**
+ * Sessions (refresh tokens). Tokens are opaque, rotated on every refresh, accepted only by the surface that issued
+ * them, and a revoked token presented again (theft or a replayed old token) revokes every session of its user.
+ */
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class SessionService {
+
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final IdentityProperties properties;
+    private final Clock clock;
+
+    /** The raw token is returned exactly once; only its hash is stored. */
+    public record IssuedSession(UUID sessionId, String refreshToken, Duration ttl) {
+    }
+
+    public IssuedSession issue(UUID userId, UUID deviceId, ClientType client) {
+        Duration ttl = client == ClientType.MOBILE ? properties.refreshToken().ttl() : properties.refreshToken().webTtl();
+        String raw = TokenHasher.newToken();
+        RefreshToken token = refreshTokenRepository.save(
+                new RefreshToken(userId, deviceId, client, TokenHasher.hash(raw), clock.instant().plus(ttl)));
+        return new IssuedSession(token.getId(), raw, ttl);
+    }
+
+    /**
+     * The active session for this token. Must run in a transaction that does not roll back on
+     * {@link ApiException}, so that revoking all sessions on reuse is kept.
+     */
+    @Transactional(propagation = Propagation.MANDATORY, noRollbackFor = ApiException.class)
+    public RefreshToken requireActive(String rawToken, ClientType client) {
+        Instant now = clock.instant();
+        RefreshToken token = refreshTokenRepository.findByTokenHash(TokenHasher.hash(rawToken))
+                .filter(candidate -> candidate.getClientType() == client)
+                .orElseThrow(SessionService::invalid);
+        if (token.isRevoked()) {
+            refreshTokenRepository.revokeAllForUser(token.getUserId(), now);
+            throw invalid();
+        }
+        if (!token.isActive(now)) {
+            throw invalid();
+        }
+        return token;
+    }
+
+    /** Revokes the given (active) session and issues its successor for the same user, device and surface. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public IssuedSession rotate(RefreshToken current) {
+        current.revoke(clock.instant());
+        return issue(current.getUserId(), current.getDeviceId(), current.getClientType());
+    }
+
+    /** Logout: revokes the token if it exists and belongs to this surface; unknown tokens are ignored. */
+    public void revoke(String rawToken, ClientType client) {
+        refreshTokenRepository.findByTokenHash(TokenHasher.hash(rawToken))
+                .filter(token -> token.getClientType() == client)
+                .ifPresent(token -> token.revoke(clock.instant()));
+    }
+
+    public void revoke(UUID userId, UUID sessionId) {
+        refreshTokenRepository.findByIdAndUserId(sessionId, userId)
+                .orElseThrow(() -> ApiException.notFound("Session", sessionId))
+                .revoke(clock.instant());
+    }
+
+    public void revokeAll(UUID userId) {
+        refreshTokenRepository.revokeAllForUser(userId, clock.instant());
+    }
+
+    public void revokeAllExcept(UUID userId, UUID keepSessionId) {
+        refreshTokenRepository.revokeAllForUserExcept(userId, keepSessionId, clock.instant());
+    }
+
+    @Transactional(readOnly = true)
+    public List<RefreshToken> active(UUID userId) {
+        return refreshTokenRepository.findActiveByUserId(userId, clock.instant());
+    }
+
+    public void attachDevice(UUID sessionId, UUID deviceId) {
+        refreshTokenRepository.findById(sessionId).ifPresent(token -> token.attachDevice(deviceId));
+    }
+
+    private static ApiException invalid() {
+        return ApiException.unauthorized("invalid_refresh_token", "Refresh token is invalid, expired or revoked");
+    }
+}

@@ -13,6 +13,15 @@ spring:
     username: ${DB_USERNAME:szammam_app}
     password: ${DB_PASSWORD:app-local}
 
+szammam:
+  security:
+    jwt:
+      # Dev-only secret. Production sets JWT_SECRET.
+      secret: ${JWT_SECRET:ZGV2LW9ubHktand0LXNlY3JldC1kby1ub3QtdXNlLWluLXByb2R1Y3Rpb24tMTIzNA==}
+    cors:
+      partners-origins: ${PARTNERS_ORIGINS:http://localhost:5173,https://partners.szammam.pl}
+      landing-origins: ${LANDING_ORIGINS:http://localhost:5174,https://szammam.pl}
+
 logging:
   level:
     com.szammam: debug

@@ -2,7 +2,7 @@ spring:
   application:
     name: szammam-backend
 
-  # The schema is owned by the szammam-db project (bootstrap + numbered migrations, objects in schema "app").
+  # The schema is owned by the szammam-db project (Flyway migrations, objects in schema "app").
   # The API connects as szammam_app, which can read/write data but never change the schema.
   # No defaults here: set DB_URL / DB_USERNAME / DB_PASSWORD, or run with the "dev" profile (application-dev.yml).
   datasource:
@@ -13,7 +13,7 @@ spring:
       maximum-pool-size: ${DB_POOL_SIZE:10}
       data-source-properties:
         # Send string parameters untyped so PostgreSQL casts them to the native enum types
-        # (user_status, otp_purpose, device_platform) and the phone_e164 domain.
+        # (user_status, otp_purpose, ...) and the phone_e164 domain.
         stringtype: unspecified
 
   jpa:
@@ -27,6 +27,11 @@ spring:
           time_zone: UTC
         default_batch_fetch_size: 50
 
+  jackson:
+    deserialization:
+      # A request with a field the endpoint does not accept (e.g. "status" from a VENDOR) is rejected, not ignored.
+      fail-on-unknown-properties: true
+
 server:
   port: ${SERVER_PORT:8080}
 
@@ -37,12 +42,27 @@ management:
         include: health,info
   endpoint:
     health:
-      show-details: always
+      show-details: never   # health is public; details would leak infrastructure
 
 szammam:
+  security:
+    jwt:
+      # Base64 of at least 32 random bytes (HS256). No default: the app refuses to start without it.
+      #   openssl rand -base64 48
+      secret: ${JWT_SECRET}
+      issuer: szammam
+      access-token-ttl: 15m
+    cors:
+      partners-origins: ${PARTNERS_ORIGINS:https://partners.szammam.pl}
+      landing-origins: ${LANDING_ORIGINS:https://szammam.pl,https://www.szammam.pl}
+    refresh-cookie:
+      secure: true
   otp:
     length: 6
     ttl: 5m
     max-attempts: 5
+    resend-cooldown: 60s
   refresh-token:
-    ttl: 30d
+    ttl: 30d       # mobile
+    web-ttl: 7d    # partners panel and landing (cookie)
+  partners-url: ${PARTNERS_URL:https://partners.szammam.pl}

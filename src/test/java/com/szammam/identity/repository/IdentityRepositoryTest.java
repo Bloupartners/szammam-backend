@@ -149,14 +149,14 @@ class IdentityRepositoryTest {
     @Test
     void devicePushTokenIsUnique() {
         User user = newUser();
-        Device device = new Device(user, DevicePlatform.ANDROID);
+        Device device = new Device(user.getId(), DevicePlatform.ANDROID);
         device.setPushToken("token-" + UUID.randomUUID());
         devices.saveAndFlush(device);
 
         assertThat(devices.findByPushToken(device.getPushToken())).isPresent();
         assertThat(devices.findAllByUserIdOrderByCreatedAtDesc(user.getId())).hasSize(1);
 
-        Device duplicate = new Device(user, DevicePlatform.IOS);
+        Device duplicate = new Device(user.getId(), DevicePlatform.IOS);
         duplicate.setPushToken(device.getPushToken());
         assertThatThrownBy(() -> devices.saveAndFlush(duplicate)).isInstanceOf(DataIntegrityViolationException.class);
     }
@@ -164,12 +164,12 @@ class IdentityRepositoryTest {
     @Test
     void refreshTokensCanBeListedAndRevokedForAUser() {
         User user = newUser();
-        Device device = devices.saveAndFlush(new Device(user, DevicePlatform.WEB));
+        Device device = devices.saveAndFlush(new Device(user.getId(), DevicePlatform.WEB));
         Instant now = Instant.now();
-        refreshTokens.saveAndFlush(new RefreshToken(user, device, ClientType.MOBILE, "hash-" + UUID.randomUUID(), now.plusSeconds(3600)));
-        refreshTokens.saveAndFlush(new RefreshToken(user, null, ClientType.MOBILE, "hash-" + UUID.randomUUID(), now.plusSeconds(3600)));
+        refreshTokens.saveAndFlush(new RefreshToken(user.getId(), device.getId(), ClientType.MOBILE, "hash-" + UUID.randomUUID(), now.plusSeconds(3600)));
+        refreshTokens.saveAndFlush(new RefreshToken(user.getId(), null, ClientType.MOBILE, "hash-" + UUID.randomUUID(), now.plusSeconds(3600)));
         RefreshToken expired = refreshTokens.saveAndFlush(
-                new RefreshToken(user, null, ClientType.MOBILE, "hash-" + UUID.randomUUID(), now.plusSeconds(60)));
+                new RefreshToken(user.getId(), null, ClientType.MOBILE, "hash-" + UUID.randomUUID(), now.plusSeconds(60)));
 
         assertThat(refreshTokens.findActiveByUserId(user.getId(), now.plusSeconds(120))).hasSize(2)
                 .doesNotContain(expired);
