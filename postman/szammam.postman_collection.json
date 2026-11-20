@@ -3844,6 +3844,308 @@
           "description": "Orders. Customers place them on mobile in the next round; the dev seed has two (one completed delivery, one pickup order that is READY)."
         },
         {
+          "name": "Analytics and payouts",
+          "item": [
+            {
+              "name": "Summary",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/v1/analytics/summary?from=2026-01-01&to=2026-01-31",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "v1",
+                    "analytics",
+                    "summary"
+                  ],
+                  "query": [
+                    {
+                      "key": "vendorId",
+                      "value": "{{sellerVendorId}}",
+                      "disabled": true,
+                      "description": "Leave off for the whole platform"
+                    },
+                    {
+                      "key": "from",
+                      "value": "2026-01-01",
+                      "description": "Warsaw day; default the last 30 days"
+                    },
+                    {
+                      "key": "to",
+                      "value": "2026-01-31"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Sales by day",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/v1/analytics/sales?from=2026-01-01&to=2026-01-31&groupBy=DAY",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "v1",
+                    "analytics",
+                    "sales"
+                  ],
+                  "query": [
+                    {
+                      "key": "vendorId",
+                      "value": "{{sellerVendorId}}",
+                      "disabled": true,
+                      "description": "Leave off for the whole platform"
+                    },
+                    {
+                      "key": "from",
+                      "value": "2026-01-01",
+                      "description": "Warsaw day; default the last 30 days"
+                    },
+                    {
+                      "key": "to",
+                      "value": "2026-01-31"
+                    },
+                    {
+                      "key": "groupBy",
+                      "value": "DAY"
+                    }
+                  ]
+                },
+                "description": "Periods without orders are 0."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Sales by week",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/v1/analytics/sales?from=2026-01-01&to=2026-01-31&groupBy=WEEK",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "v1",
+                    "analytics",
+                    "sales"
+                  ],
+                  "query": [
+                    {
+                      "key": "vendorId",
+                      "value": "{{sellerVendorId}}",
+                      "disabled": true,
+                      "description": "Leave off for the whole platform"
+                    },
+                    {
+                      "key": "from",
+                      "value": "2026-01-01",
+                      "description": "Warsaw day; default the last 30 days"
+                    },
+                    {
+                      "key": "to",
+                      "value": "2026-01-31"
+                    },
+                    {
+                      "key": "groupBy",
+                      "value": "WEEK"
+                    }
+                  ]
+                },
+                "description": "ISO weeks; period = the Monday."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Top items",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/v1/analytics/top-items?from=2026-01-01&to=2026-01-31&limit=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "v1",
+                    "analytics",
+                    "top-items"
+                  ],
+                  "query": [
+                    {
+                      "key": "vendorId",
+                      "value": "{{sellerVendorId}}",
+                      "disabled": true,
+                      "description": "Leave off for the whole platform"
+                    },
+                    {
+                      "key": "from",
+                      "value": "2026-01-01",
+                      "description": "Warsaw day; default the last 30 days"
+                    },
+                    {
+                      "key": "to",
+                      "value": "2026-01-31"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10",
+                      "description": "1-50"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Top vendors",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/v1/analytics/top-vendors?from=2026-01-01&to=2026-01-31&limit=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "v1",
+                    "analytics",
+                    "top-vendors"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "2026-01-01",
+                      "description": "Warsaw day; default the last 30 days"
+                    },
+                    {
+                      "key": "to",
+                      "value": "2026-01-31"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Payouts",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/v1/payouts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "v1",
+                    "payouts"
+                  ],
+                  "query": [
+                    {
+                      "key": "vendorId",
+                      "value": "{{sellerVendorId}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "PAID",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Read-only; created by settlement."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "description": "Figures computed live from orders: money from completed orders only, orders counted by the Warsaw day they were placed."
+        },
+        {
           "name": "Profile changes",
           "item": [
             {
@@ -7183,6 +7485,231 @@
             }
           ],
           "description": "Orders. Customers place them on mobile in the next round; the dev seed has two (one completed delivery, one pickup order that is READY)."
+        },
+        {
+          "name": "Analytics and payouts",
+          "item": [
+            {
+              "name": "Summary",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/partners/v1/vendor/analytics/summary?from=2026-01-01&to=2026-01-31",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partners",
+                    "v1",
+                    "vendor",
+                    "analytics",
+                    "summary"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "2026-01-01",
+                      "description": "Warsaw day; default the last 30 days"
+                    },
+                    {
+                      "key": "to",
+                      "value": "2026-01-31"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Sales by day",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/partners/v1/vendor/analytics/sales?from=2026-01-01&to=2026-01-31&groupBy=DAY",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partners",
+                    "v1",
+                    "vendor",
+                    "analytics",
+                    "sales"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "2026-01-01",
+                      "description": "Warsaw day; default the last 30 days"
+                    },
+                    {
+                      "key": "to",
+                      "value": "2026-01-31"
+                    },
+                    {
+                      "key": "groupBy",
+                      "value": "DAY"
+                    }
+                  ]
+                },
+                "description": "Periods without orders are 0."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Sales by week",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/partners/v1/vendor/analytics/sales?from=2026-01-01&to=2026-01-31&groupBy=WEEK",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partners",
+                    "v1",
+                    "vendor",
+                    "analytics",
+                    "sales"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "2026-01-01",
+                      "description": "Warsaw day; default the last 30 days"
+                    },
+                    {
+                      "key": "to",
+                      "value": "2026-01-31"
+                    },
+                    {
+                      "key": "groupBy",
+                      "value": "WEEK"
+                    }
+                  ]
+                },
+                "description": "ISO weeks; period = the Monday."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Top items",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/partners/v1/vendor/analytics/top-items?from=2026-01-01&to=2026-01-31&limit=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partners",
+                    "v1",
+                    "vendor",
+                    "analytics",
+                    "top-items"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "2026-01-01",
+                      "description": "Warsaw day; default the last 30 days"
+                    },
+                    {
+                      "key": "to",
+                      "value": "2026-01-31"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10",
+                      "description": "1-50"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Payouts",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/partners/v1/vendor/payouts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partners",
+                    "v1",
+                    "vendor",
+                    "payouts"
+                  ]
+                },
+                "description": "Read-only; created by settlement."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "description": "Figures computed live from orders: money from completed orders only, orders counted by the Warsaw day they were placed."
         },
         {
           "name": "Profile changes",
