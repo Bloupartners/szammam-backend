@@ -29,6 +29,7 @@ The first OWNER is created on backend startup from configuration, never through 
 | POST | `/vendors/{id}/status` | all | 200 | Approve, pause, suspend, reinstate, close |
 | GET / POST | `/food-types` | all | 200 / 201 | Food type dictionary (inactive included); create |
 | PATCH | `/food-types/{id}` | all | 200 | Change or deactivate a food type |
+| GET / POST / … | `/vendors/{id}/locations`, `/vendors/{id}/vehicles`, `/vendors/{id}/schedules` | all | 200 / 201 / 204 | A vendor's locations, vehicles and weekly schedule |
 | GET | `/roles` | all | 200 | Role dictionary |
 | GET | `/audit-logs` | all | 200 | Audit trail |
 | GET | `/profile-changes/approvals` | OWNER | 200 | ADMIN e-mail changes waiting for approval |
@@ -153,7 +154,8 @@ export interface AuditLog {
   action: string;               // create, update, delete, grant_role, revoke_role, set_password, change_password,
                                 // change_phone, change_status, login, login_failed, sign_up, request_change,
                                 // confirm_change, reject_change, bootstrap_owner
-  entityType: string;           // "users", "profile_changes", "vendors", "food_types"
+  entityType: string;           // "users", "profile_changes", "vendors", "food_types", "vendor_locations",
+                                // "vehicles", "vendor_schedules"
   entityId: string;
   oldValues: Record<string, unknown> | null;
   newValues: Record<string, unknown> | null;
@@ -245,6 +247,83 @@ Every refresh checks again that the account still has `ADMIN` or `OWNER`.
 Anything else is `409 invalid_status_transition`. The vendor can only pause and resume ([partners.md](partners.md#own-business-vendor)).
 
 **Delete**: `DELETE /vendors/{id}` → `204`. Only `CLOSED` vendors (`409 vendor_not_closed`). A soft delete: the vendor disappears everywhere; the account keeps its `VENDOR` role and may get a new vendor.
+
+## Locations, vehicles and schedule
+
+Where and when a vendor sells. Every change is audited. Admins may change them in any vendor status; an unknown vendor is `404`.
+
+| Method | Path | Success | Purpose |
+|---|---|---|---|
+| GET / POST | `/vendors/{vendorId}/locations` | 200 / 201 | Locations (by name, inactive included); add one |
+| GET / PATCH / DELETE | `/vendors/{vendorId}/locations/{id}` | 200 / 200 / 204 | Read, change, delete an unused one |
+| GET / POST | `/vendors/{vendorId}/vehicles` | 200 / 201 | Vehicles (by name, inactive included); add one |
+| GET / PATCH / DELETE | `/vendors/{vendorId}/vehicles/{id}` | 200 / 200 / 204 | Read, change, delete an unused one |
+| GET / POST | `/vendors/{vendorId}/schedules` | 200 / 201 | Weekly schedule (by weekday, then start time); add an entry |
+| GET / PUT / DELETE | `/vendors/{vendorId}/schedules/{id}` | 200 / 200 / 204 | Read, replace, delete an entry |
+
+```ts
+export type LocationKind = 'FIXED_POINT' | 'ROUTE_STOP';
+export type VehicleType = 'CART' | 'BIKE' | 'CAR' | 'VAN' | 'FOOD_TRUCK';
+
+export interface AdminLocation {
+  id: UUID;
+  name: string;
+  kind: LocationKind;
+  addressLine: string;
+  city: string;
+  postalCode: string;
+  latitude: number | null;      // both or neither
+  longitude: number | null;
+  active: boolean;
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+}
+
+export interface AdminVehicle {
+  id: UUID;
+  type: VehicleType;
+  name: string;
+  registrationNo: string | null;
+  active: boolean;
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+}
+
+export interface AdminScheduleEntry {
+  id: UUID;
+  locationId: UUID;
+  vehicleId: UUID | null;
+  weekday: number;              // 1 = Monday ... 7 = Sunday
+  startTime: string;            // "11:00", local Warsaw time
+  endTime: string;              // after startTime
+  validFrom: IsoDate | null;    // "2026-12-01"; null = since always
+  validTo: IsoDate | null;      // null = until further notice
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+}
+
+/** POST and PUT: the whole entry. PUT removes what it leaves out (vehicleId, validFrom, validTo). */
+export interface ScheduleRequest {
+  locationId: UUID;
+  vehicleId?: UUID;
+  weekday: number;
+  startTime: string;            // "HH:mm"
+  endTime: string;
+  validFrom?: IsoDate;
+  validTo?: IsoDate;
+}
+```
+
+**Locations**: `POST` needs `name`, `kind`, `addressLine`, `city`, `postalCode`; `latitude` and `longitude` are optional but go together (`400 coordinates_incomplete`). `PATCH` changes any of them, including `active`.
+
+**Vehicles**: `POST` needs `type` and `name`; `registrationNo` is optional (`""` in a `PATCH` removes it).
+
+**Delete or deactivate**: a location is deleted only while no schedule entry, stock or order uses it (`409 location_in_use`), a vehicle only while no schedule entry, courier or delivery uses it (`409 vehicle_in_use`). Otherwise set `active: false`: it cannot be chosen for new entries, and the entries that use it stay.
+
+**Schedule entries**:
+- `400 invalid_time_range`: `endTime` not after `startTime`. `400 invalid_date_range`: `validTo` before `validFrom`.
+- The location and vehicle must be this vendor's (`404` otherwise) and active when chosen (`400 location_inactive` / `vehicle_inactive`). An entry may keep a location or vehicle that was deactivated later.
+- `409 schedule_overlap`: the same vehicle is already scheduled on that weekday at an overlapping time within overlapping dates. Entries without a vehicle may overlap (e.g. two carts at two stops).
 
 ## Food types
 

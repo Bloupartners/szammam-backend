@@ -18,8 +18,8 @@ A token issued by one surface is rejected by the other three (`401`). The same a
 | Base URL (local) | `http://localhost:8080` |
 | Format | JSON in and out. Send `Content-Type: application/json` with every body. |
 | Unknown fields | **Rejected**: a body with a field the endpoint does not accept returns `400 malformed_request`. A field your role may not write is not silently ignored. |
-| IDs | UUID strings (UUIDv7) for users, vendors, devices, sessions and pending changes. Roles and food types use small integers; audit logs use integers. |
-| Timestamps | ISO-8601 in UTC, e.g. `"2026-11-20T09:50:22.418734Z"`. |
+| IDs | UUID strings (UUIDv7) for users, vendors, locations, vehicles, schedule entries, devices, sessions and pending changes. Roles and food types use small integers; audit logs use integers. |
+| Timestamps | ISO-8601 in UTC, e.g. `"2026-11-20T09:50:22.418734Z"`. Dates are `"2026-12-01"`; times of day (schedules) are local Warsaw time, `"11:00"`. |
 | Nulls | Optional fields you may read are included with `null`. Fields your role may **not** read are **absent** from the JSON. |
 | Enums | Upper case: `ACTIVE`, `ANDROID`, `EMAIL_LINK`. (Audit `oldValues` / `newValues` snapshots store database values, e.g. `"active"`.) |
 | Phone numbers | E.164: `+48500000101`. Spaces, dashes, dots and brackets are removed before checking, so `+48 500 000 101` works. |
@@ -120,6 +120,10 @@ Validation errors add a field → message map:
 | `account_required` | 400 | vendor create without, or with both, `userId` and `owner` |
 | `fulfillment_required` | 400 | a vendor with neither pickup nor delivery |
 | `unknown_food_type` | 400 | food type code that does not exist or is inactive |
+| `coordinates_incomplete` | 400 | a location with latitude but no longitude, or the other way round |
+| `invalid_time_range` | 400 | schedule entry whose `endTime` is not after `startTime` |
+| `invalid_date_range` | 400 | schedule entry whose `validTo` is before `validFrom` |
+| `location_inactive` / `vehicle_inactive` | 400 | an inactive location or vehicle chosen for a schedule entry |
 | `unauthorized` | 401 | missing, invalid or expired access token, ended session, or user no longer active |
 | `invalid_credentials` | 401 | panel login: wrong login or password (never says which) |
 | `invalid_refresh_token` | 401 | refresh token missing, invalid, expired, ended or reused |
@@ -146,6 +150,9 @@ Validation errors add a field → message map:
 | `invalid_status_transition` | 409 | vendor status change the workflow does not allow |
 | `tax_id_taken` | 409 | NIP already used by another live vendor |
 | `code_taken` | 409 | food type code already exists |
+| `location_in_use` | 409 | deleting a location a schedule entry, stock or order uses (deactivate it instead) |
+| `vehicle_in_use` | 409 | deleting a vehicle a schedule entry, courier or delivery uses (deactivate it instead) |
+| `schedule_overlap` | 409 | the vehicle is already scheduled elsewhere at an overlapping time |
 | `data_conflict` | 409 | two requests raced on a unique value; retry or show a generic error |
 | `otp_cooldown` | 429 | new code requested within 60 s; `Retry-After` |
 | `otp_limit` | 429 | 5 codes per hour or 10 per day for this number; `Retry-After` |
@@ -157,6 +164,7 @@ Validation errors add a field → message map:
 ```ts
 export type UUID = string;
 export type IsoDateTime = string;
+export type IsoDate = string;                // "2026-12-01"
 export type Role = 'ADMIN' | 'VENDOR' | 'COURIER' | 'CUSTOMER' | 'OWNER';
 export type UserStatus = 'PENDING' | 'ACTIVE' | 'BLOCKED';
 export type DevicePlatform = 'ANDROID' | 'IOS' | 'WEB';

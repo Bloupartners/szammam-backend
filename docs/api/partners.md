@@ -16,6 +16,7 @@
 | GET / PATCH | `/vendor` | 200 | Own business |
 | POST | `/vendor/status` | 200 | Pause or resume own business |
 | GET | `/food-types` | 200 | Food types to choose from (active ones) |
+| GET / POST / … | `/vendor/locations`, `/vendor/vehicles`, `/vendor/schedules` | 200 / 201 / 204 | Own locations, vehicles and weekly schedule ([below](#locations-vehicles-and-schedule)) |
 
 No or an invalid token gets `401 unauthorized`; a token from another surface (including the admin panel) too.
 
@@ -164,3 +165,77 @@ Errors: `400 fulfillment_required` (pickup and delivery both off), `400 unknown_
 | `CLOSED` | final; read-only |
 
 **Food types**: `GET /food-types` → `FoodType[]` (active entries, by `sortOrder`, then `code`). Send their `code`s in `foodTypes`.
+
+## Locations, vehicles and schedule
+
+Where and when the vendor sells. Every change is audited. A `CLOSED` vendor reads them but changes nothing (`409 vendor_closed`); an account without a vendor gets `404 no_vendor`.
+
+| Method | Path | Success | Purpose |
+|---|---|---|---|
+| GET / POST | `/vendor/locations` | 200 / 201 | Locations (by name, inactive included); add one |
+| GET / PATCH / DELETE | `/vendor/locations/{id}` | 200 / 200 / 204 | Read, change, delete an unused one |
+| GET / POST | `/vendor/vehicles` | 200 / 201 | Vehicles (by name, inactive included); add one |
+| GET / PATCH / DELETE | `/vendor/vehicles/{id}` | 200 / 200 / 204 | Read, change, delete an unused one |
+| GET / POST | `/vendor/schedules` | 200 / 201 | Weekly schedule (by weekday, then start time); add an entry |
+| GET / PUT / DELETE | `/vendor/schedules/{id}` | 200 / 200 / 204 | Read, replace, delete an entry |
+
+```ts
+export type LocationKind = 'FIXED_POINT' | 'ROUTE_STOP';
+export type VehicleType = 'CART' | 'BIKE' | 'CAR' | 'VAN' | 'FOOD_TRUCK';
+
+export interface Location {
+  id: UUID;
+  name: string;
+  kind: LocationKind;
+  addressLine: string;
+  city: string;
+  postalCode: string;
+  latitude: number | null;      // both or neither
+  longitude: number | null;
+  active: boolean;
+  createdAt: IsoDateTime;
+}
+
+export interface Vehicle {
+  id: UUID;
+  type: VehicleType;
+  name: string;
+  registrationNo: string | null;
+  active: boolean;
+  createdAt: IsoDateTime;
+}
+
+export interface ScheduleEntry {
+  id: UUID;
+  locationId: UUID;
+  vehicleId: UUID | null;
+  weekday: number;              // 1 = Monday ... 7 = Sunday
+  startTime: string;            // "11:00", local Warsaw time
+  endTime: string;              // after startTime
+  validFrom: IsoDate | null;    // "2026-12-01"; null = since always
+  validTo: IsoDate | null;      // null = until further notice
+  createdAt: IsoDateTime;
+}
+
+/** POST and PUT: the whole entry. PUT removes what it leaves out (vehicleId, validFrom, validTo). */
+export interface ScheduleRequest {
+  locationId: UUID;
+  vehicleId?: UUID;
+  weekday: number;
+  startTime: string;            // "HH:mm"
+  endTime: string;
+  validFrom?: IsoDate;
+  validTo?: IsoDate;
+}
+```
+
+**Locations**: `POST` needs `name`, `kind`, `addressLine`, `city`, `postalCode`; `latitude` and `longitude` are optional but go together (`400 coordinates_incomplete`). `PATCH` changes any of them, including `active`.
+
+**Vehicles**: `POST` needs `type` and `name`; `registrationNo` is optional (`""` in a `PATCH` removes it).
+
+**Delete or deactivate**: a location is deleted only while no schedule entry, stock or order uses it (`409 location_in_use`), a vehicle only while no schedule entry, courier or delivery uses it (`409 vehicle_in_use`). Otherwise set `active: false`: it cannot be chosen for new entries, and the entries that use it stay.
+
+**Schedule entries**:
+- `400 invalid_time_range`: `endTime` not after `startTime`. `400 invalid_date_range`: `validTo` before `validFrom`.
+- The location and vehicle must be the vendor's own (`404` otherwise) and active when chosen (`400 location_inactive` / `vehicle_inactive`). An entry may keep a location or vehicle that was deactivated later.
+- `409 schedule_overlap`: the same vehicle is already scheduled on that weekday at an overlapping time within overlapping dates. Entries without a vehicle may overlap (e.g. two carts at two stops).
