@@ -24,7 +24,7 @@ class JwtServiceTest {
 
     private static JwtService service(String secret, String issuer, Clock clock) {
         return new JwtService(new SecurityProperties(new SecurityProperties.Jwt(secret, issuer, Duration.ofMinutes(15)),
-                new SecurityProperties.Cors(List.of(), List.of()), new SecurityProperties.RefreshCookie(true)), clock);
+                new SecurityProperties.Cors(List.of(), List.of(), List.of()), new SecurityProperties.RefreshCookie(true)), clock);
     }
 
     private static JwtService service(Clock clock) {

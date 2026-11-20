@@ -18,12 +18,12 @@ import com.szammam.security.Surface;
 
 import lombok.RequiredArgsConstructor;
 
-/** Refresh and logout for every surface. The partners panel additionally requires a panel role on every refresh. */
+/** Refresh and logout for every surface. The two panels also check the panel's role again on every refresh. */
 @Service
 @RequiredArgsConstructor
 public class TokenRefreshService {
 
-    private static final Set<String> PANEL_ROLES = Set.of(Role.ADMIN, Role.VENDOR, Role.OWNER);
+    private static final Set<String> ADMIN_ROLES = Set.of(Role.ADMIN, Role.OWNER);
 
     private final SessionService sessionService;
     private final JwtService jwtService;
@@ -55,10 +55,12 @@ public class TokenRefreshService {
         }
     }
 
+    /** Who may hold a session on the surface: VENDOR on the partners panel, ADMIN / OWNER on the admin panel. */
     static Predicate<User> allowedOn(Surface surface) {
-        if (surface != Surface.PARTNERS) {
-            return user -> true;
-        }
-        return user -> PANEL_ROLES.stream().anyMatch(user::hasRole);
+        return switch (surface) {
+            case PARTNERS -> user -> user.hasRole(Role.VENDOR);
+            case ADMIN -> user -> ADMIN_ROLES.stream().anyMatch(user::hasRole);
+            case MOBILE, LANDING -> user -> true;
+        };
     }
 }

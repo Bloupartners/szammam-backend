@@ -24,7 +24,7 @@ import com.szammam.security.JwtService;
 import com.szammam.security.Surface;
 
 /**
- * Partners-panel sign-in with phone or e-mail + password. Unknown login, wrong password and "no password set" all
+ * Panel sign-in (partners and admin) with phone or e-mail + password. Unknown login, wrong password and "no password set" all
  * give the same 401 and take the same time (a dummy hash is checked), so logins cannot be enumerated. Role and
  * status are reported only after a correct password.
  *
@@ -66,7 +66,7 @@ public class PasswordAuthService {
 
     /** Does not roll back on {@link ApiException}: failed attempts must be recorded. */
     @Transactional(noRollbackFor = ApiException.class)
-    public PanelSignIn login(String login, String password) {
+    public PanelSignIn login(Surface surface, String login, String password) {
         User user = findByLogin(login).orElse(null);
         if (user != null) {
             locks.lock("login:" + user.getId());
@@ -77,12 +77,14 @@ public class PasswordAuthService {
         if (hash == null || !matches) {
             if (user != null) {
                 auditService.record(null, LOGIN_FAILED, UserService.ENTITY, user.getId(), null,
-                        Map.of("surface", Surface.PARTNERS.audience()));
+                        Map.of("surface", surface.audience()));
             }
             throw ApiException.unauthorized("invalid_credentials", "Login or password is incorrect");
         }
-        if (!TokenRefreshService.allowedOn(Surface.PARTNERS).test(user)) {
-            throw ApiException.forbidden("not_a_partner", "This account has no access to the partners panel");
+        if (!TokenRefreshService.allowedOn(surface).test(user)) {
+            throw surface == Surface.ADMIN
+                    ? ApiException.forbidden("not_an_admin", "This account has no access to the admin panel")
+                    : ApiException.forbidden("not_a_partner", "This account has no access to the partners panel");
         }
         if (user.getStatus() == UserStatus.BLOCKED) {
             throw ApiException.forbidden("user_blocked", "Account is blocked");
@@ -92,10 +94,10 @@ public class PasswordAuthService {
         }
         Instant now = clock.instant();
         user.setLastLoginAt(now);
-        SessionService.IssuedSession session = sessionService.issue(user.getId(), null, Surface.PARTNERS.clientType());
+        SessionService.IssuedSession session = sessionService.issue(user.getId(), null, surface.clientType());
         auditService.record(user.getId(), "login", UserService.ENTITY, user.getId(), null,
-                Map.of("method", "password", "surface", Surface.PARTNERS.audience()));
-        return new PanelSignIn(user.getId(), jwtService.issue(user.getId(), session.sessionId(), Surface.PARTNERS),
+                Map.of("method", "password", "surface", surface.audience()));
+        return new PanelSignIn(user.getId(), jwtService.issue(user.getId(), session.sessionId(), surface),
                 session);
     }
 

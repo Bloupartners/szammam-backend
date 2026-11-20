@@ -15,8 +15,9 @@ public record SecurityProperties(Jwt jwt, Cors cors, RefreshCookie refreshCookie
             @DefaultValue("15m") Duration accessTokenTtl) {
     }
 
-    /** Browser origins allowed to call the partners panel and landing APIs (with credentials). */
-    public record Cors(@DefaultValue List<String> partnersOrigins, @DefaultValue List<String> landingOrigins) {
+    /** Browser origins allowed to call the partners panel, admin panel and landing APIs (with credentials). */
+    public record Cors(@DefaultValue List<String> partnersOrigins, @DefaultValue List<String> landingOrigins,
+            @DefaultValue List<String> adminOrigins) {
     }
 
     /** {@code secure=false} only for local http development. */

@@ -12,12 +12,16 @@ public record AuthUser(UUID id, UUID sessionId, Surface surface, Set<String> rol
         return roles.contains(role);
     }
 
+    /** OWNER rights; like every admin right, they apply only on the admin panel. */
     public boolean isOwner() {
-        return hasRole(Role.OWNER);
+        return surface == Surface.ADMIN && hasRole(Role.OWNER);
     }
 
-    /** ADMIN or OWNER: full user management in the partners panel. */
+    /**
+     * ADMIN or OWNER acting on the admin panel. The same account on the partners panel acts as a vendor only, so
+     * admin rules never leak into the vendor panel.
+     */
     public boolean isAdmin() {
-        return hasRole(Role.ADMIN) || isOwner();
+        return surface == Surface.ADMIN && (hasRole(Role.ADMIN) || hasRole(Role.OWNER));
     }
 }

@@ -24,7 +24,7 @@ import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * OpenAPI 3.1 documentation: one spec per surface at {@code /v3/api-docs/{mobile|partners|landing}}, Swagger UI at
+ * OpenAPI 3.1 documentation: one spec per surface at {@code /v3/api-docs/{mobile|partners|admin|landing}}, Swagger UI at
  * {@code /swagger-ui.html}, and the same specs committed in {@code docs/openapi/} for Postman. A change to the API
  * that is not reflected in the committed files fails here; regenerate them with {@code -Dopenapi.update=true}.
  */
@@ -37,7 +37,7 @@ class OpenApiDocsTest extends AbstractApiTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "mobile", "partners", "landing" })
+    @ValueSource(strings = { "mobile", "partners", "admin", "landing" })
     void eachSurfaceHasItsOwnSpecWithOnlyItsOwnPaths(String group) throws Exception {
         String base = "/api/" + group + "/v1/";
         spec(group)
@@ -70,7 +70,7 @@ class OpenApiDocsTest extends AbstractApiTest {
     }
 
     @Test
-    void partnersSpecDescribesCookieRefreshAndRoleDependentViews() throws Exception {
+    void partnersSpecDescribesCookieRefreshAndTheVendorView() throws Exception {
         spec("partners")
                 .andExpect(jsonPath("$.paths['/api/partners/v1/auth/refresh'].post.parameters[*].name",
                         containsInAnyOrder("szammam_refresh", "X-Requested-With")))
@@ -78,13 +78,28 @@ class OpenApiDocsTest extends AbstractApiTest {
                         .value(hasItem("header")))
                 .andExpect(jsonPath("$.paths['/api/partners/v1/auth/refresh'].post.parameters[?(@.name == 'szammam_refresh')].in")
                         .value(hasItem("cookie")))
-                .andExpect(jsonPath("$.paths['/api/partners/v1/users/me'].get.responses['200'].content['application/json'].schema.oneOf[*]['$ref']",
-                        containsInAnyOrder("#/components/schemas/AdminUserView", "#/components/schemas/VendorUserView")))
-                .andExpect(jsonPath("$.paths['/api/partners/v1/users'].get.parameters[*].name", hasItem("q")))
-                .andExpect(jsonPath("$.paths['/api/partners/v1/users'].get.responses['403']").exists())
-                .andExpect(jsonPath("$.paths['/api/partners/v1/profile-changes/approvals'].get.description")
-                        .value(org.hamcrest.Matchers.containsString("OWNER")))
+                .andExpect(jsonPath("$.paths['/api/partners/v1/users/me'].get.responses['200'].content['application/json'].schema['$ref']")
+                        .value("#/components/schemas/VendorUserView"))
+                .andExpect(jsonPath("$.paths['/api/partners/v1/users']").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/partners/v1/profile-changes/approvals']").doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.VendorUserView.properties.status").doesNotExist())
+                .andExpect(jsonPath("$.components.schemas.AdminUserView").doesNotExist());
+    }
+
+    @Test
+    void adminSpecDescribesUserManagementAndTheOwnerQueue() throws Exception {
+        spec("admin")
+                .andExpect(jsonPath("$.paths['/api/admin/v1/auth/login'].post.security").isEmpty())
+                .andExpect(jsonPath("$.paths['/api/admin/v1/auth/login'].post.responses['403']").exists())
+                .andExpect(jsonPath("$.paths['/api/admin/v1/auth/refresh'].post.parameters[*].name",
+                        containsInAnyOrder("szammam_refresh", "X-Requested-With")))
+                .andExpect(jsonPath("$.paths['/api/admin/v1/users/me'].get.responses['200'].content['application/json'].schema['$ref']")
+                        .value("#/components/schemas/AdminUserView"))
+                .andExpect(jsonPath("$.paths['/api/admin/v1/users'].get.parameters[*].name", hasItem("q")))
+                .andExpect(jsonPath("$.paths['/api/admin/v1/users'].get.responses['403']").exists())
+                .andExpect(jsonPath("$.paths['/api/admin/v1/profile-changes/approvals'].get.description")
+                        .value(org.hamcrest.Matchers.containsString("OWNER")))
+                .andExpect(jsonPath("$.paths['/api/admin/v1/profile-changes/confirm']").doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.AdminUserView.properties.status").exists());
     }
 
@@ -100,12 +115,12 @@ class OpenApiDocsTest extends AbstractApiTest {
         mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
         mvc.perform(get("/v3/api-docs/swagger-config"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.urls[*].name", containsInAnyOrder("mobile", "partners", "landing")));
+                .andExpect(jsonPath("$.urls[*].name", containsInAnyOrder("mobile", "partners", "admin", "landing")));
     }
 
     /** The files Postman imports must match the running API. */
     @ParameterizedTest
-    @ValueSource(strings = { "mobile", "partners", "landing" })
+    @ValueSource(strings = { "mobile", "partners", "admin", "landing" })
     void committedSpecMatchesTheApi(String group) throws Exception {
         JsonNode generated = JSON.readTree(spec(group).andReturn().getResponse().getContentAsString());
         Path file = Path.of("docs", "openapi", group + ".json");

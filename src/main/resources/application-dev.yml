@@ -25,6 +25,7 @@ szammam:
     cors:
       partners-origins: ${PARTNERS_ORIGINS:http://localhost:5173,https://partners.szammam.pl}
       landing-origins: ${LANDING_ORIGINS:http://localhost:5174,https://szammam.pl}
+      admin-origins: ${ADMIN_ORIGINS:http://localhost:5175,https://admin.szammam.pl}
 
 springdoc:
   api-docs:

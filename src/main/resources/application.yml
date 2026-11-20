@@ -40,7 +40,7 @@ spring:
 server:
   port: ${SERVER_PORT:8080}
 
-# OpenAPI specs (/v3/api-docs/{mobile,partners,landing}) and Swagger UI (/swagger-ui.html).
+# OpenAPI specs (/v3/api-docs/{mobile,partners,admin,landing}) and Swagger UI (/swagger-ui.html).
 # Off unless OPENAPI_ENABLED=true; the dev profile turns them on.
 springdoc:
   api-docs:
@@ -50,6 +50,8 @@ springdoc:
     operations-sorter: alpha
     tags-sorter: alpha
   writer-with-order-by-keys: true   # stable output, so docs/openapi/*.json diffs stay readable
+  default-produces-media-type: application/json   # the API only answers JSON (errors: application/problem+json)
+  default-consumes-media-type: application/json
 
 management:
   endpoints:
@@ -75,6 +77,7 @@ szammam:
     cors:
       partners-origins: ${PARTNERS_ORIGINS:https://partners.szammam.pl}
       landing-origins: ${LANDING_ORIGINS:https://szammam.pl,https://www.szammam.pl}
+      admin-origins: ${ADMIN_ORIGINS:https://admin.szammam.pl}
     refresh-cookie:
       secure: true
   otp:
@@ -86,10 +89,10 @@ szammam:
     max-per-day: 10
   refresh-token:
     ttl: 30d       # mobile
-    web-ttl: 7d    # partners panel and landing (cookie)
+    web-ttl: 7d    # partners panel, admin panel and landing (cookie)
     reuse-grace: 10s
   login:
-    max-failures: 5       # wrong passwords per account before partners login is locked
+    max-failures: 5       # wrong passwords per account before panel login is locked
     lock-window: 15m
   partners-url: ${PARTNERS_URL:https://partners.szammam.pl}
   openapi:

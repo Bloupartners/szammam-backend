@@ -1,4 +1,4 @@
-package com.szammam.api.partners;
+package com.szammam.api.admin;
 
 import java.net.URI;
 import java.util.List;
@@ -54,12 +54,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springdoc.core.annotations.ParameterObject;
 import com.szammam.api.docs.ApiErrors;
 
-/** ADMIN and OWNER: every user (the "Partners · ADMIN (any user)" column). Secured to those roles in SecurityConfig. */
+/** ADMIN and OWNER: every user (the "Admin · ADMIN (any user)" column). Secured to those roles in SecurityConfig. */
 @Tag(name = "Users", description = "ADMIN and OWNER: every user")
 @RestController
-@RequestMapping("/api/partners/v1/users")
+@RequestMapping("/api/admin/v1/users")
 @RequiredArgsConstructor
-class PartnersUsersController {
+class AdminUsersController {
 
     private final UserService userService;
     private final AccountService accountService;
@@ -116,7 +116,7 @@ class PartnersUsersController {
         User user = userService.create(me, new UserService.CreateUserCommand(request.fullName(),
                 request.phoneNumber(), request.email(), request.password(), request.locale(), request.status(),
                 request.roles()));
-        return ResponseEntity.created(URI.create("/api/partners/v1/users/" + user.getId()))
+        return ResponseEntity.created(URI.create("/api/admin/v1/users/" + user.getId()))
                 .body(AdminUserView.from(user));
     }
 

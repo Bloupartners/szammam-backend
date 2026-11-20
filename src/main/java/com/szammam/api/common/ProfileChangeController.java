@@ -64,21 +64,21 @@ public class ProfileChangeController {
     }
 
     @Operation(summary = "ADMIN e-mail changes waiting for approval", description = "OWNER only. Oldest first.")
-    @GetMapping("/api/partners/v1/profile-changes/approvals")
+    @GetMapping("/api/admin/v1/profile-changes/approvals")
     List<ProfileChangeView> approvals() {
         return ProfileChangeView.from(profileChangeService.awaitingOwner());
     }
 
     @Operation(summary = "Approve an ADMIN e-mail change", description = "OWNER only.")
     @ApiErrors({"not_found", "email_taken"})
-    @PostMapping("/api/partners/v1/profile-changes/approvals/{id}/approve")
+    @PostMapping("/api/admin/v1/profile-changes/approvals/{id}/approve")
     ProfileChangeView approve(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
         return ProfileChangeView.from(profileChangeService.approve(me, id));
     }
 
     @Operation(summary = "Reject an ADMIN e-mail change", description = "OWNER only.")
     @ApiErrors({"not_found"})
-    @PostMapping("/api/partners/v1/profile-changes/approvals/{id}/reject")
+    @PostMapping("/api/admin/v1/profile-changes/approvals/{id}/reject")
     ProfileChangeView reject(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
         return ProfileChangeView.from(profileChangeService.reject(me, id));
     }

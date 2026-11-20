@@ -115,13 +115,13 @@ class AdminUsersApiTest extends AbstractApiTest {
                 {"fullName": "Nowy Vendor", "phoneNumber": "%s", "email": "%s", "password": "vendor-password-1",
                  "roles": ["VENDOR", "CUSTOMER"]}""".formatted(phone, email)))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", containsString("/api/partners/v1/users/")))
+                .andExpect(header().string("Location", containsString("/api/admin/v1/users/")))
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.phoneVerified").value(false))
                 .andExpect(jsonPath("$.roles[0]").value("VENDOR"))
                 .andExpect(jsonPath("$.roles[1]").value("CUSTOMER"));
 
-        adminLoginRequest(email, "vendor-password-1").andExpect(status().isOk());
+        partnersLoginRequest(email, "vendor-password-1").andExpect(status().isOk());
         as(admin, get(ADMIN + "/audit-logs").param("entityId", read(created, "$.id")).param("action", "create"))
                 .andExpect(jsonPath("$.content[0].newValues.fullName").value("Nowy Vendor"))
                 .andExpect(jsonPath("$.content[0].newValues.passwordHash").doesNotExist());

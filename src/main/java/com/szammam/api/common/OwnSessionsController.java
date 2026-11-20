@@ -21,10 +21,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.szammam.api.docs.ApiErrors;
 
-/** Own active sessions (all surfaces), on the mobile app and the partners panel. Token values are never returned. */
+/** Own active sessions (all surfaces), on the mobile app and both panels. Token values are never returned. */
 @Tag(name = "Sessions", description = "Own active sessions on every surface")
 @RestController
-@RequestMapping({ "/api/mobile/v1/sessions", "/api/partners/v1/sessions" })
+@RequestMapping({ "/api/mobile/v1/sessions", "/api/partners/v1/sessions", "/api/admin/v1/sessions" })
 @RequiredArgsConstructor
 class OwnSessionsController {
 

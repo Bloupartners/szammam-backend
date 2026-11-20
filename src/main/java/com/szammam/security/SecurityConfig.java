@@ -34,7 +34,6 @@ import com.szammam.identity.service.SessionService;
 @EnableWebSecurity
 class SecurityConfig {
 
-    private static final String[] PANEL_ROLES = { Role.ADMIN, Role.VENDOR, Role.OWNER };
     private static final String[] ADMIN_ROLES = { Role.ADMIN, Role.OWNER };
 
     private final JwtService jwtService;
@@ -50,6 +49,7 @@ class SecurityConfig {
         this.properties = properties;
     }
 
+    /** Partners panel: VENDOR only, each vendor on their own business. */
     @Bean
     @Order(1)
     SecurityFilterChain partnersChain(HttpSecurity http) throws Exception {
@@ -60,8 +60,22 @@ class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, base + "/auth/login", base + "/auth/refresh",
                                 base + "/auth/logout", base + "/profile-changes/confirm").permitAll()
+                        .anyRequest().hasRole(Role.VENDOR));
+        return http.build();
+    }
+
+    /** Admin panel: ADMIN and OWNER; the approval queue is OWNER only. */
+    @Bean
+    @Order(4)
+    SecurityFilterChain adminChain(HttpSecurity http) throws Exception {
+        String base = Surface.ADMIN.basePath();
+        common(http, Surface.ADMIN)
+                .securityMatcher(base + "/**")
+                .cors(cors -> cors.configurationSource(cors(properties.cors().adminOrigins())))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.POST, base + "/auth/login", base + "/auth/refresh",
+                                base + "/auth/logout").permitAll()
                         .requestMatchers(base + "/profile-changes/approvals/**").hasRole(Role.OWNER)
-                        .requestMatchers(base + "/users/me/**", base + "/sessions/**").hasAnyRole(PANEL_ROLES)
                         .anyRequest().hasAnyRole(ADMIN_ROLES));
         return http.build();
     }
@@ -93,7 +107,7 @@ class SecurityConfig {
         return http.build();
     }
 
-    /** Everything that is not one of the three APIs. */
+    /** Everything that is not one of the four APIs. */
     @Bean
     @Order(Ordered.LOWEST_PRECEDENCE)
     SecurityFilterChain fallbackChain(HttpSecurity http) throws Exception {

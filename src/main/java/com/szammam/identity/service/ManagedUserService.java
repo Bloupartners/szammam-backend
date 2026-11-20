@@ -16,7 +16,7 @@ import com.szammam.security.Surface;
 import lombok.RequiredArgsConstructor;
 
 /**
- * An ADMIN or OWNER editing another user in the partners panel. Like an ADMIN's own e-mail, the e-mail of an ADMIN
+ * An ADMIN or OWNER editing another user in the admin panel. Like an ADMIN's own e-mail, the e-mail of an ADMIN
  * changed by another ADMIN needs OWNER approval; every other field, and every other user's e-mail, changes at once.
  * (Separate from {@link UserService} because {@link ProfileChangeService} depends on it.)
  */
@@ -49,7 +49,7 @@ public class ManagedUserService {
         }
         userService.requireEmailFree(email);
         profileChangeService.request(updated, ProfileField.EMAIL, email, ConfirmationType.OWNER_APPROVAL,
-                Surface.PARTNERS, true, actor.id());
+                Surface.ADMIN, true, actor.id());
         return new Result(userService.get(id), true);
     }
 }

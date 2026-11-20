@@ -31,7 +31,7 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 
 /**
- * One OpenAPI document per API surface ({@code /v3/api-docs/mobile|partners|landing}), so each client team (and
+ * One OpenAPI document per API surface ({@code /v3/api-docs/mobile|partners|admin|landing}), so each client team (and
  * Postman) imports only its own API. Every operation needs the bearer token unless it is marked
  * {@code @SecurityRequirements()}; error responses are problem+json with the codes from {@link ApiErrors}.
  */
@@ -61,6 +61,7 @@ class OpenApiConfig {
             Map.entry("forbidden", HttpStatus.FORBIDDEN),
             Map.entry("field_read_only", HttpStatus.FORBIDDEN),
             Map.entry("not_a_partner", HttpStatus.FORBIDDEN),
+            Map.entry("not_an_admin", HttpStatus.FORBIDDEN),
             Map.entry("user_blocked", HttpStatus.FORBIDDEN),
             Map.entry("user_not_active", HttpStatus.FORBIDDEN),
             Map.entry("owner_required", HttpStatus.FORBIDDEN),
@@ -105,10 +106,19 @@ class OpenApiConfig {
     @Bean
     GroupedOpenApi partnersApi() {
         return group("partners", "Szammam Partners Panel API", """
-                partners.szammam.pl for ADMIN, VENDOR and OWNER. Sign in with `POST /auth/login` (phone or e-mail + \
-                password). The refresh token is the httpOnly `szammam_refresh` cookie; `/auth/refresh` and \
-                `/auth/logout` also need the `X-Requested-With` header. Endpoints outside `/users/me` and \
-                `/sessions` are for ADMIN and OWNER.
+                partners.szammam.pl for vendors (VENDOR): each vendor manages their own business. Sign in with \
+                `POST /auth/login` (phone or e-mail + password). The refresh token is the httpOnly `szammam_refresh` \
+                cookie; `/auth/refresh` and `/auth/logout` also need the `X-Requested-With` header.
+                """);
+    }
+
+    @Bean
+    GroupedOpenApi adminApi() {
+        return group("admin", "Szammam Admin Panel API", """
+                admin.szammam.pl for ADMIN and OWNER: every user and vendor, roles, the audit log and approvals. \
+                Sign in with `POST /auth/login` (phone or e-mail + password). The refresh token is the httpOnly \
+                `szammam_refresh` cookie (path `/api/admin/v1/auth`); `/auth/refresh` and `/auth/logout` also need \
+                the `X-Requested-With` header. `/profile-changes/approvals` is for the OWNER only.
                 """);
     }
 

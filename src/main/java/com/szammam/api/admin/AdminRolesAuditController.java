@@ -1,4 +1,4 @@
-package com.szammam.api.partners;
+package com.szammam.api.admin;
 
 import java.util.List;
 import java.util.UUID;
@@ -27,9 +27,9 @@ import com.szammam.api.docs.ApiErrors;
 /** ADMIN and OWNER: role dictionary and audit log (every field). */
 @Tag(name = "Roles and audit", description = "ADMIN and OWNER")
 @RestController
-@RequestMapping("/api/partners/v1")
+@RequestMapping("/api/admin/v1")
 @RequiredArgsConstructor
-class PartnersAdminController {
+class AdminRolesAuditController {
 
     private final RoleService roleService;
     private final AuditService auditService;
