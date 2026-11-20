@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import com.szammam.AbstractApiTest;
 import com.szammam.TestData;
 
-/** Partners panel, own record: the "Partners · VENDOR (own)" column, and ADMIN/OWNER on their own record. */
+/** Partners panel, own record: the "Partners · VENDOR (own)" column. */
 class PartnersSelfApiTest extends AbstractApiTest {
 
     // ------------------------------------------------------------------ VENDOR (own): read
@@ -47,12 +47,14 @@ class PartnersSelfApiTest extends AbstractApiTest {
     void vendorSeesNoOtherUsers() throws Exception {
         Tokens vendor = panelUser("VENDOR");
         TestUser other = user().create();
-        mvc.perform(bearer(get(PARTNERS + "/users"), vendor.access())).andExpect(status().isForbidden());
-        mvc.perform(bearer(get(PARTNERS + "/users/" + other.id()), vendor.access())).andExpect(status().isForbidden());
-        mvc.perform(bearer(get(PARTNERS + "/users/" + other.id() + "/devices"), vendor.access()))
-                .andExpect(status().isForbidden());
-        mvc.perform(bearer(get(PARTNERS + "/audit-logs"), vendor.access())).andExpect(status().isForbidden());
-        mvc.perform(bearer(get(PARTNERS + "/roles"), vendor.access())).andExpect(status().isForbidden());
+        // the partners panel has no user directory at all...
+        mvc.perform(bearer(get(PARTNERS + "/users"), vendor.access())).andExpect(status().isNotFound());
+        mvc.perform(bearer(get(PARTNERS + "/users/" + other.id()), vendor.access())).andExpect(status().isNotFound());
+        mvc.perform(bearer(get(PARTNERS + "/roles"), vendor.access())).andExpect(status().isNotFound());
+        // ...and a partners token does not open the admin panel
+        mvc.perform(bearer(get(ADMIN + "/users"), vendor.access())).andExpect(status().isUnauthorized());
+        mvc.perform(bearer(get(ADMIN + "/users/" + other.id() + "/devices"), vendor.access()))
+                .andExpect(status().isUnauthorized());
     }
 
     // ------------------------------------------------------------------ VENDOR (own): write
@@ -125,42 +127,6 @@ class PartnersSelfApiTest extends AbstractApiTest {
                 .delete(PARTNERS + "/sessions/" + id), second.access())).andExpect(status().isNoContent());
         mvc.perform(withRefreshCookie(post(PARTNERS + "/auth/refresh"), first.refresh()))
                 .andExpect(status().isUnauthorized());
-    }
-
-    // ------------------------------------------------------------------ ADMIN / OWNER (own)
-
-    @Test
-    void adminChangesOwnNamePhoneAndLocaleDirectly() throws Exception {
-        Tokens admin = panelUser("ADMIN");
-        String phone = TestData.phone();
-        mvc.perform(bearer(json(patch(PARTNERS + "/users/me"), """
-                {"fullName": "Anna A.", "phoneNumber": "%s", "locale": "en"}""".formatted(phone)), admin.access()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.fullName").value("Anna A."))
-                .andExpect(jsonPath("$.phoneNumber").value(phone))
-                .andExpect(jsonPath("$.phoneVerified").value(false))
-                .andExpect(jsonPath("$.status").value("ACTIVE"))
-                .andExpect(jsonPath("$.updatedAt").isNotEmpty());
-    }
-
-    @Test
-    void adminChangingOwnPhoneToATakenNumberIsRejected() throws Exception {
-        Tokens admin = panelUser("ADMIN");
-        TestUser other = user().create();
-        mvc.perform(bearer(json(patch(PARTNERS + "/users/me"), """
-                {"phoneNumber": "%s"}""".formatted(other.phone())), admin.access()))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("phone_taken"));
-    }
-
-    @Test
-    void ownerCanSignInAndSeesAdminFields() throws Exception {
-        Tokens owner = panelUser("OWNER");
-        mvc.perform(bearer(get(PARTNERS + "/users/me"), owner.access()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("ACTIVE"))
-                .andExpect(jsonPath("$.roles[0]").value("OWNER"));
-        mvc.perform(bearer(get(PARTNERS + "/users"), owner.access())).andExpect(status().isOk());
     }
 
     @Test

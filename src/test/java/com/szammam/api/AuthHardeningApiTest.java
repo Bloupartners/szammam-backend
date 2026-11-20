@@ -225,19 +225,19 @@ class AuthHardeningApiTest extends AbstractApiTest {
     void fiveWrongPasswordsLockTheAccountForFifteenMinutes() throws Exception {
         TestUser admin = user().roles("ADMIN").password(PASSWORD).create();
         for (int i = 0; i < 5; i++) {
-            partnersLoginRequest(admin.phone(), "wrong-password-" + i)
+            adminLoginRequest(admin.phone(), "wrong-password-" + i)
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.code").value("invalid_credentials"));
         }
 
-        partnersLoginRequest(admin.phone(), PASSWORD)
+        adminLoginRequest(admin.phone(), PASSWORD)
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("too_many_attempts"))
                 .andExpect(header().exists(HttpHeaders.RETRY_AFTER));
-        partnersLoginRequest(admin.email(), "another-wrong-1").andExpect(status().isTooManyRequests());
+        adminLoginRequest(admin.email(), "another-wrong-1").andExpect(status().isTooManyRequests());
 
         clock.advance(Duration.ofMinutes(16));
-        partnersLoginRequest(admin.phone(), PASSWORD).andExpect(status().isOk());
+        adminLoginRequest(admin.phone(), PASSWORD).andExpect(status().isOk());
     }
 
     @Test

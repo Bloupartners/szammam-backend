@@ -1,4 +1,4 @@
-package com.szammam.api.partners;
+package com.szammam.api.admin;
 
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -10,16 +10,16 @@ import org.junit.jupiter.api.Test;
 
 import com.szammam.AbstractApiTest;
 
-/** Audit log: ADMIN reads every field; VENDOR and mobile have no access. */
-class PartnersAuditApiTest extends AbstractApiTest {
+/** Audit log (admin panel): ADMIN reads every field; the partners panel and mobile have no audit log. */
+class AdminAuditApiTest extends AbstractApiTest {
 
     @Test
     void adminChangesAreAuditedWithActorOldAndNewValuesAndClient() throws Exception {
         TestUser adminUser = user().roles("ADMIN").password(PASSWORD).create();
-        Tokens admin = partnersLogin(adminUser);
+        Tokens admin = adminLogin(adminUser);
         TestUser target = user().name("Before").create();
 
-        mvc.perform(bearer(json(patch(PARTNERS + "/users/" + target.id()), """
+        mvc.perform(bearer(json(patch(ADMIN + "/users/" + target.id()), """
                 {"fullName": "After"}"""), admin.access())
                         .header("User-Agent", "panel-test/1.0")
                         .with(request -> {
@@ -28,7 +28,7 @@ class PartnersAuditApiTest extends AbstractApiTest {
                         }))
                 .andExpect(status().isOk());
 
-        mvc.perform(bearer(get(PARTNERS + "/audit-logs")
+        mvc.perform(bearer(get(ADMIN + "/audit-logs")
                         .param("entityType", "users")
                         .param("entityId", target.id().toString())
                         .param("actorUserId", adminUser.id().toString())
@@ -50,8 +50,8 @@ class PartnersAuditApiTest extends AbstractApiTest {
     @Test
     void signInsAreAudited() throws Exception {
         TestUser adminUser = user().roles("ADMIN").password(PASSWORD).create();
-        Tokens admin = partnersLogin(adminUser);
-        mvc.perform(bearer(get(PARTNERS + "/audit-logs")
+        Tokens admin = adminLogin(adminUser);
+        mvc.perform(bearer(get(ADMIN + "/audit-logs")
                         .param("actorUserId", adminUser.id().toString())
                         .param("action", "login"), admin.access()))
                 .andExpect(jsonPath("$.totalElements", greaterThanOrEqualTo(1)))
@@ -61,7 +61,7 @@ class PartnersAuditApiTest extends AbstractApiTest {
     @Test
     void auditIsPagedNewestFirst() throws Exception {
         Tokens admin = panelUser("ADMIN");
-        mvc.perform(bearer(get(PARTNERS + "/audit-logs").param("size", "1"), admin.access()))
+        mvc.perform(bearer(get(ADMIN + "/audit-logs").param("size", "1"), admin.access()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.size").value(1))
                 .andExpect(jsonPath("$.totalElements", greaterThanOrEqualTo(1)));
@@ -69,8 +69,11 @@ class PartnersAuditApiTest extends AbstractApiTest {
 
     @Test
     void onlyAdminsReadTheAuditLog() throws Exception {
+        // a partners (vendor) token is not an admin-panel token at all
+        mvc.perform(bearer(get(ADMIN + "/audit-logs"), panelUser("VENDOR").access()))
+                .andExpect(status().isUnauthorized());
         mvc.perform(bearer(get(PARTNERS + "/audit-logs"), panelUser("VENDOR").access()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
         mvc.perform(bearer(get(MOBILE + "/audit-logs"), mobileSignIn(com.szammam.TestData.phone()).access()))
                 .andExpect(status().isNotFound());
     }

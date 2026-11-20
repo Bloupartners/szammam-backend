@@ -1,4 +1,4 @@
-package com.szammam.api.partners;
+package com.szammam.api.admin;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.everyItem;
@@ -23,14 +23,14 @@ import com.szammam.AbstractApiTest;
 import com.szammam.TestData;
 
 /** Partners panel: the "Partners · ADMIN (any user)" column, plus the OWNER-only rules. */
-class PartnersAdminUsersApiTest extends AbstractApiTest {
+class AdminUsersApiTest extends AbstractApiTest {
 
     private ResultActions as(Tokens tokens, MockHttpServletRequestBuilder request) throws Exception {
         return mvc.perform(bearer(request, tokens.access()));
     }
 
     private ResultActions patchUser(Tokens actor, UUID id, String body) throws Exception {
-        return as(actor, json(patch(PARTNERS + "/users/" + id), body));
+        return as(actor, json(patch(ADMIN + "/users/" + id), body));
     }
 
     // ------------------------------------------------------------------ read
@@ -40,7 +40,7 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
         Tokens admin = panelUser("ADMIN");
         TestUser customer = user().name("Celina").create();
 
-        as(admin, get(PARTNERS + "/users/" + customer.id()))
+        as(admin, get(ADMIN + "/users/" + customer.id()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(customer.id().toString()))
                 .andExpect(jsonPath("$.fullName").value("Celina"))
@@ -61,7 +61,7 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
     @Test
     void unknownUserIsNotFound() throws Exception {
         Tokens admin = panelUser("ADMIN");
-        as(admin, get(PARTNERS + "/users/" + UUID.randomUUID()))
+        as(admin, get(ADMIN + "/users/" + UUID.randomUUID()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("not_found"));
     }
@@ -74,33 +74,33 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
         user().name(marker + " Blocked").status("blocked").create();
         user().name(marker + " Customer").create();
 
-        as(admin, get(PARTNERS + "/users").param("q", marker.toLowerCase()))
+        as(admin, get(ADMIN + "/users").param("q", marker.toLowerCase()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(3))
                 .andExpect(jsonPath("$.content[*].fullName", everyItem(containsString(marker))));
-        as(admin, get(PARTNERS + "/users").param("q", marker).param("status", "BLOCKED"))
+        as(admin, get(ADMIN + "/users").param("q", marker).param("status", "BLOCKED"))
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].status").value("BLOCKED"));
-        as(admin, get(PARTNERS + "/users").param("q", marker).param("role", "VENDOR"))
+        as(admin, get(ADMIN + "/users").param("q", marker).param("role", "VENDOR"))
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].id").value(vendor.id().toString()));
-        as(admin, get(PARTNERS + "/users").param("q", vendor.email().toUpperCase()))
+        as(admin, get(ADMIN + "/users").param("q", vendor.email().toUpperCase()))
                 .andExpect(jsonPath("$.totalElements").value(1));
-        as(admin, get(PARTNERS + "/users").param("q", vendor.phone().substring(3)))
+        as(admin, get(ADMIN + "/users").param("q", vendor.phone().substring(3)))
                 .andExpect(jsonPath("$.totalElements").value(1));
-        as(admin, get(PARTNERS + "/users").param("q", marker).param("size", "2").param("page", "1"))
+        as(admin, get(ADMIN + "/users").param("q", marker).param("size", "2").param("page", "1"))
                 .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.page").value(1))
                 .andExpect(jsonPath("$.size").value(2))
                 .andExpect(jsonPath("$.totalPages").value(2));
-        as(admin, get(PARTNERS + "/users").param("size", "1000"))
+        as(admin, get(ADMIN + "/users").param("size", "1000"))
                 .andExpect(jsonPath("$.size").value(100));
     }
 
     @Test
     void listRejectsUnknownFilterValues() throws Exception {
         Tokens admin = panelUser("ADMIN");
-        as(admin, get(PARTNERS + "/users").param("status", "DELETED")).andExpect(status().isBadRequest());
+        as(admin, get(ADMIN + "/users").param("status", "DELETED")).andExpect(status().isBadRequest());
     }
 
     // ------------------------------------------------------------------ create
@@ -111,7 +111,7 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
         String phone = TestData.phone();
         String email = TestData.email();
 
-        ResultActions created = as(admin, json(post(PARTNERS + "/users"), """
+        ResultActions created = as(admin, json(post(ADMIN + "/users"), """
                 {"fullName": "Nowy Vendor", "phoneNumber": "%s", "email": "%s", "password": "vendor-password-1",
                  "roles": ["VENDOR", "CUSTOMER"]}""".formatted(phone, email)))
                 .andExpect(status().isCreated())
@@ -121,8 +121,8 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
                 .andExpect(jsonPath("$.roles[0]").value("VENDOR"))
                 .andExpect(jsonPath("$.roles[1]").value("CUSTOMER"));
 
-        partnersLoginRequest(email, "vendor-password-1").andExpect(status().isOk());
-        as(admin, get(PARTNERS + "/audit-logs").param("entityId", read(created, "$.id")).param("action", "create"))
+        adminLoginRequest(email, "vendor-password-1").andExpect(status().isOk());
+        as(admin, get(ADMIN + "/audit-logs").param("entityId", read(created, "$.id")).param("action", "create"))
                 .andExpect(jsonPath("$.content[0].newValues.fullName").value("Nowy Vendor"))
                 .andExpect(jsonPath("$.content[0].newValues.passwordHash").doesNotExist());
     }
@@ -130,7 +130,7 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
     @Test
     void createDefaultsToAnActiveCustomer() throws Exception {
         Tokens admin = panelUser("ADMIN");
-        as(admin, json(post(PARTNERS + "/users"), """
+        as(admin, json(post(ADMIN + "/users"), """
                 {"fullName": "Klient", "phoneNumber": "%s"}""".formatted(TestData.phone())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.roles", hasSize(1)))
@@ -142,26 +142,26 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
     void createRejectsDuplicatesAndInvalidValues() throws Exception {
         Tokens admin = panelUser("ADMIN");
         TestUser existing = user().create();
-        as(admin, json(post(PARTNERS + "/users"), """
+        as(admin, json(post(ADMIN + "/users"), """
                 {"fullName": "X", "phoneNumber": "%s"}""".formatted(existing.phone())))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("phone_taken"));
-        as(admin, json(post(PARTNERS + "/users"), """
+        as(admin, json(post(ADMIN + "/users"), """
                 {"fullName": "X", "phoneNumber": "%s", "email": "%s"}""".formatted(TestData.phone(),
                 existing.email().toUpperCase())))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("email_taken"));
-        as(admin, json(post(PARTNERS + "/users"), """
+        as(admin, json(post(ADMIN + "/users"), """
                 {"fullName": "X", "phoneNumber": "12"}"""))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("invalid_phone"));
-        as(admin, json(post(PARTNERS + "/users"), """
+        as(admin, json(post(ADMIN + "/users"), """
                 {"fullName": "X", "phoneNumber": "%s", "password": "short"}""".formatted(TestData.phone())))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("weak_password"));
-        as(admin, json(post(PARTNERS + "/users"), """
+        as(admin, json(post(ADMIN + "/users"), """
                 {"fullName": "X", "phoneNumber": "%s", "email": "not-an-email"}""".formatted(TestData.phone())))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.email").isNotEmpty());
-        as(admin, json(post(PARTNERS + "/users"), """
+        as(admin, json(post(ADMIN + "/users"), """
                 {"fullName": "X", "phoneNumber": "%s", "roles": ["PILOT"]}""".formatted(TestData.phone())))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("unknown_role"));
-        as(admin, json(post(PARTNERS + "/users"), "{}"))
+        as(admin, json(post(ADMIN + "/users"), "{}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.fullName").isNotEmpty());
     }
 
@@ -172,11 +172,11 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
         String body = """
                 {"fullName": "Admin 2", "phoneNumber": "%s", "password": "admin-password-1", "roles": ["ADMIN"]}""";
 
-        as(admin, json(post(PARTNERS + "/users"), body.formatted(TestData.phone())))
+        as(admin, json(post(ADMIN + "/users"), body.formatted(TestData.phone())))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("owner_required"));
-        as(owner, json(post(PARTNERS + "/users"), body.formatted(TestData.phone())))
+        as(owner, json(post(ADMIN + "/users"), body.formatted(TestData.phone())))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.roles[0]").value("ADMIN"));
-        as(owner, json(post(PARTNERS + "/users"), """
+        as(owner, json(post(ADMIN + "/users"), """
                 {"fullName": "O2", "phoneNumber": "%s", "roles": ["OWNER"]}""".formatted(TestData.phone())))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("role_not_grantable"));
     }
@@ -241,7 +241,7 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
     @Test
     void adminCannotChangeOwnStatusThroughTheUserEndpoint() throws Exception {
         TestUser adminUser = user().roles("ADMIN").password(PASSWORD).create();
-        Tokens admin = partnersLogin(adminUser);
+        Tokens admin = adminLogin(adminUser);
         patchUser(admin, adminUser.id(), "{\"status\": \"BLOCKED\"}")
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("cannot_change_own_account"));
         patchUser(admin, adminUser.id(), "{\"locale\": \"en\"}")
@@ -256,26 +256,26 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
         TestUser user = user().create();
         Tokens userTokens = mobileSignIn(user);
 
-        as(admin, delete(PARTNERS + "/users/" + user.id())).andExpect(status().isNoContent());
-        as(admin, get(PARTNERS + "/users/" + user.id())).andExpect(status().isNotFound());
+        as(admin, delete(ADMIN + "/users/" + user.id())).andExpect(status().isNoContent());
+        as(admin, get(ADMIN + "/users/" + user.id())).andExpect(status().isNotFound());
         mvc.perform(bearer(get(MOBILE + "/me"), userTokens.access())).andExpect(status().isUnauthorized());
-        as(admin, delete(PARTNERS + "/users/" + user.id())).andExpect(status().isNotFound());
+        as(admin, delete(ADMIN + "/users/" + user.id())).andExpect(status().isNotFound());
     }
 
     @Test
     void nobodyDeletesThemselvesOrTheOwnerHere() throws Exception {
         TestUser adminUser = user().roles("ADMIN").password(PASSWORD).create();
-        Tokens admin = partnersLogin(adminUser);
+        Tokens admin = adminLogin(adminUser);
         TestUser ownerUser = user().roles("OWNER").password(PASSWORD).create();
-        Tokens owner = partnersLogin(ownerUser);
+        Tokens owner = adminLogin(ownerUser);
 
-        as(admin, delete(PARTNERS + "/users/" + adminUser.id()))
+        as(admin, delete(ADMIN + "/users/" + adminUser.id()))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("cannot_change_own_account"));
-        as(admin, delete(PARTNERS + "/users/" + ownerUser.id()))
+        as(admin, delete(ADMIN + "/users/" + ownerUser.id()))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("owner_protected"));
-        as(owner, delete(PARTNERS + "/users/" + ownerUser.id()))
+        as(owner, delete(ADMIN + "/users/" + ownerUser.id()))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("cannot_change_own_account"));
-        as(owner, delete(PARTNERS + "/users/" + adminUser.id())).andExpect(status().isNoContent());
+        as(owner, delete(ADMIN + "/users/" + adminUser.id())).andExpect(status().isNoContent());
     }
 
     // ------------------------------------------------------------------ password
@@ -286,10 +286,10 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
         TestUser vendor = user().roles("VENDOR").password(PASSWORD).create();
         Tokens vendorTokens = partnersLogin(vendor);
 
-        as(admin, json(put(PARTNERS + "/users/" + vendor.id() + "/password"), """
+        as(admin, json(put(ADMIN + "/users/" + vendor.id() + "/password"), """
                 {"password": "short"}"""))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("weak_password"));
-        as(admin, json(put(PARTNERS + "/users/" + vendor.id() + "/password"), """
+        as(admin, json(put(ADMIN + "/users/" + vendor.id() + "/password"), """
                 {"password": "reset-by-admin-1"}"""))
                 .andExpect(status().isNoContent());
 
@@ -305,21 +305,21 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
         Tokens admin = panelUser("ADMIN");
         TestUser user = user().create();
 
-        as(admin, json(post(PARTNERS + "/users/" + user.id() + "/roles"), "{\"role\": \"VENDOR\"}"))
+        as(admin, json(post(ADMIN + "/users/" + user.id() + "/roles"), "{\"role\": \"VENDOR\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.roles", hasItem("VENDOR")));
-        as(admin, json(post(PARTNERS + "/users/" + user.id() + "/roles"), "{\"role\": \"VENDOR\"}"))
+        as(admin, json(post(ADMIN + "/users/" + user.id() + "/roles"), "{\"role\": \"VENDOR\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.roles", hasSize(2)));
-        as(admin, delete(PARTNERS + "/users/" + user.id() + "/roles/CUSTOMER"))
+        as(admin, delete(ADMIN + "/users/" + user.id() + "/roles/CUSTOMER"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.roles", hasSize(1)))
                 .andExpect(jsonPath("$.roles[0]").value("VENDOR"));
-        as(admin, delete(PARTNERS + "/users/" + user.id() + "/roles/CUSTOMER"))
+        as(admin, delete(ADMIN + "/users/" + user.id() + "/roles/CUSTOMER"))
                 .andExpect(status().isNotFound());
-        as(admin, json(post(PARTNERS + "/users/" + user.id() + "/roles"), "{\"role\": \"PILOT\"}"))
+        as(admin, json(post(ADMIN + "/users/" + user.id() + "/roles"), "{\"role\": \"PILOT\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("unknown_role"));
-        as(admin, json(post(PARTNERS + "/users/" + user.id() + "/roles"), "{}"))
+        as(admin, json(post(ADMIN + "/users/" + user.id() + "/roles"), "{}"))
                 .andExpect(status().isBadRequest());
     }
 
@@ -330,24 +330,24 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
         TestUser user = user().create();
         TestUser otherAdmin = user().roles("ADMIN").create();
 
-        as(admin, json(post(PARTNERS + "/users/" + user.id() + "/roles"), "{\"role\": \"ADMIN\"}"))
+        as(admin, json(post(ADMIN + "/users/" + user.id() + "/roles"), "{\"role\": \"ADMIN\"}"))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("owner_required"));
-        as(admin, delete(PARTNERS + "/users/" + otherAdmin.id() + "/roles/ADMIN"))
+        as(admin, delete(ADMIN + "/users/" + otherAdmin.id() + "/roles/ADMIN"))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("owner_required"));
-        as(owner, json(post(PARTNERS + "/users/" + user.id() + "/roles"), "{\"role\": \"ADMIN\"}"))
+        as(owner, json(post(ADMIN + "/users/" + user.id() + "/roles"), "{\"role\": \"ADMIN\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.roles", hasItem("ADMIN")));
-        as(owner, delete(PARTNERS + "/users/" + otherAdmin.id() + "/roles/ADMIN")).andExpect(status().isOk());
-        as(owner, json(post(PARTNERS + "/users/" + user.id() + "/roles"), "{\"role\": \"OWNER\"}"))
+        as(owner, delete(ADMIN + "/users/" + otherAdmin.id() + "/roles/ADMIN")).andExpect(status().isOk());
+        as(owner, json(post(ADMIN + "/users/" + user.id() + "/roles"), "{\"role\": \"OWNER\"}"))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("role_not_grantable"));
     }
 
     @Test
     void nobodyChangesTheirOwnRoles() throws Exception {
         TestUser ownerUser = user().roles("OWNER").password(PASSWORD).create();
-        Tokens owner = partnersLogin(ownerUser);
-        as(owner, json(post(PARTNERS + "/users/" + ownerUser.id() + "/roles"), "{\"role\": \"VENDOR\"}"))
+        Tokens owner = adminLogin(ownerUser);
+        as(owner, json(post(ADMIN + "/users/" + ownerUser.id() + "/roles"), "{\"role\": \"VENDOR\"}"))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("cannot_change_own_account"));
-        as(owner, delete(PARTNERS + "/users/" + ownerUser.id() + "/roles/OWNER"))
+        as(owner, delete(ADMIN + "/users/" + ownerUser.id() + "/roles/OWNER"))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("cannot_change_own_account"));
     }
 
@@ -358,12 +358,12 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
 
         patchUser(admin, ownerUser.id(), "{\"status\": \"BLOCKED\"}")
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("owner_protected"));
-        as(admin, json(put(PARTNERS + "/users/" + ownerUser.id() + "/password"), """
+        as(admin, json(put(ADMIN + "/users/" + ownerUser.id() + "/password"), """
                 {"password": "taken-over-pass"}"""))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("owner_protected"));
-        as(admin, json(post(PARTNERS + "/users/" + ownerUser.id() + "/roles"), "{\"role\": \"VENDOR\"}"))
+        as(admin, json(post(ADMIN + "/users/" + ownerUser.id() + "/roles"), "{\"role\": \"VENDOR\"}"))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("owner_protected"));
-        as(admin, get(PARTNERS + "/users/" + ownerUser.id())).andExpect(status().isOk());
+        as(admin, get(ADMIN + "/users/" + ownerUser.id())).andExpect(status().isOk());
     }
 
     @Test
@@ -377,7 +377,7 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
     @Test
     void rolesDictionaryIsListed() throws Exception {
         Tokens admin = panelUser("ADMIN");
-        as(admin, get(PARTNERS + "/roles"))
+        as(admin, get(ADMIN + "/roles"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].code", org.hamcrest.Matchers.contains("ADMIN", "VENDOR", "COURIER",
                         "CUSTOMER", "OWNER")))
@@ -395,7 +395,7 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
                 {"platform": "IOS", "pushToken": "secret-push-%s", "appVersion": "2.0"}""".formatted(UUID.randomUUID())),
                 userTokens.access())).andExpect(status().isCreated());
 
-        as(admin, get(PARTNERS + "/users/" + user.id() + "/devices"))
+        as(admin, get(ADMIN + "/users/" + user.id() + "/devices"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].platform").value("IOS"))
@@ -403,7 +403,7 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
                 .andExpect(jsonPath("$[0].lastSeenAt").isNotEmpty())
                 .andExpect(jsonPath("$[0].createdAt").isNotEmpty())
                 .andExpect(jsonPath("$[0].pushToken").doesNotExist());
-        as(admin, get(PARTNERS + "/users/" + UUID.randomUUID() + "/devices")).andExpect(status().isNotFound());
+        as(admin, get(ADMIN + "/users/" + UUID.randomUUID() + "/devices")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -412,19 +412,19 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
         TestUser user = user().create();
         Tokens userTokens = mobileSignIn(user);
 
-        String sessionId = read(as(admin, get(PARTNERS + "/users/" + user.id() + "/sessions"))
+        String sessionId = read(as(admin, get(ADMIN + "/users/" + user.id() + "/sessions"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].clientType").value("MOBILE"))
                 .andExpect(jsonPath("$[0].current").value(false)), "$[0].id");
 
-        as(admin, delete(PARTNERS + "/users/" + user.id() + "/sessions/" + UUID.randomUUID()))
+        as(admin, delete(ADMIN + "/users/" + user.id() + "/sessions/" + UUID.randomUUID()))
                 .andExpect(status().isNotFound());
-        as(admin, delete(PARTNERS + "/users/" + user.id() + "/sessions/" + sessionId))
+        as(admin, delete(ADMIN + "/users/" + user.id() + "/sessions/" + sessionId))
                 .andExpect(status().isNoContent());
         mvc.perform(json(post(MOBILE + "/auth/refresh"), """
                 {"refreshToken": "%s"}""".formatted(userTokens.refresh()))).andExpect(status().isUnauthorized());
-        as(admin, get(PARTNERS + "/users/" + UUID.randomUUID() + "/sessions")).andExpect(status().isNotFound());
+        as(admin, get(ADMIN + "/users/" + UUID.randomUUID() + "/sessions")).andExpect(status().isNotFound());
     }
 
     // ------------------------------------------------------------------ edge cases
@@ -432,7 +432,7 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
     @Test
     void createTakesEveryOptionalField() throws Exception {
         Tokens admin = panelUser("ADMIN");
-        as(admin, json(post(PARTNERS + "/users"), """
+        as(admin, json(post(ADMIN + "/users"), """
                 {"fullName": " Pending One ", "phoneNumber": "%s", "email": "", "locale": "en",
                  "status": "PENDING", "roles": ["COURIER"]}""".formatted(TestData.phone())))
                 .andExpect(status().isCreated())
@@ -475,13 +475,13 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
     @Test
     void blankFiltersAreIgnoredAndUnknownSortIsRejected() throws Exception {
         Tokens admin = panelUser("ADMIN");
-        as(admin, get(PARTNERS + "/users").param("q", "  ").param("role", " ").param("size", "1"))
+        as(admin, get(ADMIN + "/users").param("q", "  ").param("role", " ").param("size", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(1)));
-        as(admin, get(PARTNERS + "/users").param("q", "100%_\\").param("size", "1"))
+        as(admin, get(ADMIN + "/users").param("q", "100%_\\").param("size", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(0));
-        as(admin, get(PARTNERS + "/users").param("sort", "passwordHashX"))
+        as(admin, get(ADMIN + "/users").param("sort", "passwordHashX"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("invalid_sort"));
     }
@@ -489,8 +489,8 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
     @Test
     void adminCannotResetOwnPasswordHere() throws Exception {
         TestUser adminUser = user().roles("ADMIN").password(PASSWORD).create();
-        Tokens admin = partnersLogin(adminUser);
-        as(admin, json(put(PARTNERS + "/users/" + adminUser.id() + "/password"), """
+        Tokens admin = adminLogin(adminUser);
+        as(admin, json(put(ADMIN + "/users/" + adminUser.id() + "/password"), """
                 {"password": "another-pass-1"}"""))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("cannot_change_own_account"));

@@ -16,7 +16,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import com.szammam.AbstractApiTest;
 
-/** Partners panel: phone or e-mail + password, JWT access token in the body, refresh token in an httpOnly cookie. */
+/** Partners panel (VENDOR): phone or e-mail + password, JWT access token in the body, refresh token in an httpOnly cookie. */
 class PartnersAuthApiTest extends AbstractApiTest {
 
     private ResultActions refresh(String cookie) throws Exception {
@@ -26,10 +26,10 @@ class PartnersAuthApiTest extends AbstractApiTest {
     // ------------------------------------------------------------------ login
 
     @Test
-    void adminSignsInWithPhoneAndGetsCookieNotBodyRefreshToken() throws Exception {
-        TestUser admin = user().roles("ADMIN").password(PASSWORD).create();
+    void vendorSignsInWithPhoneAndGetsCookieNotBodyRefreshToken() throws Exception {
+        TestUser vendor = user().roles("VENDOR").password(PASSWORD).create();
 
-        ResultActions result = partnersLoginRequest(admin.phone(), PASSWORD)
+        ResultActions result = partnersLoginRequest(vendor.phone(), PASSWORD)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
                 .andExpect(jsonPath("$.expiresIn").value(900))
@@ -41,7 +41,7 @@ class PartnersAuthApiTest extends AbstractApiTest {
 
         mvc.perform(bearer(get(PARTNERS + "/users/me"), read(result, "$.accessToken")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(admin.id().toString()))
+                .andExpect(jsonPath("$.id").value(vendor.id().toString()))
                 .andExpect(jsonPath("$.lastLoginAt").isNotEmpty());
     }
 
@@ -74,6 +74,23 @@ class PartnersAuthApiTest extends AbstractApiTest {
                     .andExpect(jsonPath("$.code").value("invalid_credentials"))
                     .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
         }
+    }
+
+    @Test
+    void adminsAndOwnersUseTheAdminPanelNotThisOne() throws Exception {
+        for (String role : new String[] { "ADMIN", "OWNER" }) {
+            TestUser admin = user().roles(role).password(PASSWORD).create();
+            partnersLoginRequest(admin.phone(), PASSWORD)
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("not_a_partner"))
+                    .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
+        }
+        // an account with both roles signs in here as a vendor
+        TestUser both = user().roles("ADMIN", "VENDOR").password(PASSWORD).create();
+        Tokens tokens = partnersLogin(both);
+        mvc.perform(bearer(get(PARTNERS + "/users/me"), tokens.access()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").doesNotExist());
     }
 
     @Test
@@ -135,7 +152,7 @@ class PartnersAuthApiTest extends AbstractApiTest {
 
     @Test
     void webSessionsLastSevenDays() throws Exception {
-        Tokens tokens = panelUser("ADMIN");
+        Tokens tokens = panelUser("VENDOR");
         clock.advance(Duration.ofDays(7).plusMinutes(1));
         refresh(tokens.refresh()).andExpect(status().isUnauthorized());
     }
@@ -165,7 +182,7 @@ class PartnersAuthApiTest extends AbstractApiTest {
 
     @Test
     void logoutRevokesTheSessionAndClearsTheCookie() throws Exception {
-        Tokens tokens = panelUser("ADMIN");
+        Tokens tokens = panelUser("VENDOR");
 
         ResultActions logout = mvc.perform(withRefreshCookie(post(PARTNERS + "/auth/logout"), tokens.refresh()))
                 .andExpect(status().isNoContent());
@@ -180,7 +197,8 @@ class PartnersAuthApiTest extends AbstractApiTest {
 
     @Test
     void partnersTokenIsNotAcceptedByOtherSurfaces() throws Exception {
-        Tokens tokens = panelUser("ADMIN");
+        Tokens tokens = panelUser("VENDOR");
+        mvc.perform(bearer(get(ADMIN + "/users/me"), tokens.access())).andExpect(status().isUnauthorized());
         mvc.perform(bearer(get(MOBILE + "/me"), tokens.access())).andExpect(status().isUnauthorized());
         mvc.perform(bearer(get(LANDING + "/me"), tokens.access())).andExpect(status().isUnauthorized());
     }
@@ -188,9 +206,8 @@ class PartnersAuthApiTest extends AbstractApiTest {
     @Test
     void vendorCannotReachAdminEndpoints() throws Exception {
         Tokens vendor = panelUser("VENDOR");
-        mvc.perform(bearer(get(PARTNERS + "/users"), vendor.access()))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("forbidden"));
+        mvc.perform(bearer(get(ADMIN + "/users"), vendor.access()))
+                .andExpect(status().isUnauthorized());
         mvc.perform(get(PARTNERS + "/users/me")).andExpect(status().isUnauthorized());
     }
 
@@ -206,10 +223,12 @@ class PartnersAuthApiTest extends AbstractApiTest {
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "https://partners.szammam.pl"))
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true"));
 
-        mvc.perform(options(PARTNERS + "/auth/login")
-                        .header(HttpHeaders.ORIGIN, "https://szammam.pl")
-                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
-                .andExpect(status().isForbidden());
+        for (String origin : new String[] { "https://szammam.pl", "https://admin.szammam.pl" }) {
+            mvc.perform(options(PARTNERS + "/auth/login")
+                            .header(HttpHeaders.ORIGIN, origin)
+                            .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
+                    .andExpect(status().isForbidden());
+        }
     }
 
     @Test

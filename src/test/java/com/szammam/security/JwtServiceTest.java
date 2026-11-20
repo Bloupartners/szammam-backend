@@ -95,14 +95,20 @@ class JwtServiceTest {
 
     @Test
     void authUserRoleHelpers() {
-        AuthUser owner = new AuthUser(UUID.randomUUID(), UUID.randomUUID(), Surface.PARTNERS, java.util.Set.of("OWNER"));
-        AuthUser admin = new AuthUser(UUID.randomUUID(), UUID.randomUUID(), Surface.PARTNERS, java.util.Set.of("ADMIN"));
+        AuthUser owner = new AuthUser(UUID.randomUUID(), UUID.randomUUID(), Surface.ADMIN, java.util.Set.of("OWNER"));
+        AuthUser admin = new AuthUser(UUID.randomUUID(), UUID.randomUUID(), Surface.ADMIN, java.util.Set.of("ADMIN"));
         AuthUser vendor = new AuthUser(UUID.randomUUID(), UUID.randomUUID(), Surface.PARTNERS, java.util.Set.of("VENDOR"));
         assertThat(owner.isOwner()).isTrue();
         assertThat(owner.isAdmin()).isTrue();
         assertThat(admin.isOwner()).isFalse();
         assertThat(admin.isAdmin()).isTrue();
         assertThat(vendor.isAdmin()).isFalse();
+        // admin rights exist only on the admin panel: an ADMIN + VENDOR account on the partners panel is a vendor
+        AuthUser adminOnPartners = new AuthUser(UUID.randomUUID(), UUID.randomUUID(), Surface.PARTNERS,
+                java.util.Set.of("ADMIN", "OWNER", "VENDOR"));
+        assertThat(adminOnPartners.isAdmin()).isFalse();
+        assertThat(adminOnPartners.isOwner()).isFalse();
+        assertThat(adminOnPartners.hasRole("ADMIN")).isTrue();
         assertThat(new UserAuthentication(vendor).getCredentials()).isNull();
         assertThat(new UserAuthentication(vendor).getAuthorities()).extracting(Object::toString)
                 .containsExactly("ROLE_VENDOR");

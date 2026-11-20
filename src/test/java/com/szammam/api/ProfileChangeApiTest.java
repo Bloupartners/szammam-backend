@@ -224,52 +224,52 @@ class ProfileChangeApiTest extends AbstractApiTest {
     @Test
     void adminEmailChangeWaitsForTheOwner() throws Exception {
         TestUser adminUser = user().roles("ADMIN").password(PASSWORD).create();
-        Tokens admin = partnersLogin(adminUser);
+        Tokens admin = adminLogin(adminUser);
         Tokens owner = panelUser("OWNER");
         String newEmail = TestData.email();
 
-        mvc.perform(bearer(json(patch(PARTNERS + "/users/me"), """
+        mvc.perform(bearer(json(patch(ADMIN + "/users/me"), """
                 {"email": "%s", "fullName": "Direct"}""".formatted(newEmail)), admin.access()))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.fullName").value("Direct"))
                 .andExpect(jsonPath("$.email").value(adminUser.email()));
         verify(emailSender, never()).send(any());
 
-        mvc.perform(bearer(get(PARTNERS + "/profile-changes/approvals"), admin.access()))
+        mvc.perform(bearer(get(ADMIN + "/profile-changes/approvals"), admin.access()))
                 .andExpect(status().isForbidden());
-        String id = read(mvc.perform(bearer(get(PARTNERS + "/profile-changes/approvals"), owner.access()))
+        String id = read(mvc.perform(bearer(get(ADMIN + "/profile-changes/approvals"), owner.access()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.userId == '%s')].newValue".formatted(adminUser.id())).value(newEmail))
                 .andExpect(jsonPath("$[?(@.userId == '%s')].confirmation".formatted(adminUser.id()))
                         .value("OWNER_APPROVAL")), "$[?(@.userId == '%s')].id".formatted(adminUser.id()))
                 .replaceAll("[\\[\\]\"]", "");
 
-        mvc.perform(bearer(post(PARTNERS + "/profile-changes/approvals/" + id + "/approve"), admin.access()))
+        mvc.perform(bearer(post(ADMIN + "/profile-changes/approvals/" + id + "/approve"), admin.access()))
                 .andExpect(status().isForbidden());
-        mvc.perform(bearer(post(PARTNERS + "/profile-changes/approvals/" + id + "/approve"), owner.access()))
+        mvc.perform(bearer(post(ADMIN + "/profile-changes/approvals/" + id + "/approve"), owner.access()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"));
-        assertThat(meField(PARTNERS + "/users/me", admin.access(), "email")).isEqualTo(newEmail);
-        mvc.perform(bearer(post(PARTNERS + "/profile-changes/approvals/" + id + "/reject"), owner.access()))
+        assertThat(meField(ADMIN + "/users/me", admin.access(), "email")).isEqualTo(newEmail);
+        mvc.perform(bearer(post(ADMIN + "/profile-changes/approvals/" + id + "/reject"), owner.access()))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void ownerRejectsAnAdminEmailChange() throws Exception {
         TestUser adminUser = user().roles("ADMIN").password(PASSWORD).create();
-        Tokens admin = partnersLogin(adminUser);
+        Tokens admin = adminLogin(adminUser);
         Tokens owner = panelUser("OWNER");
 
-        mvc.perform(bearer(json(patch(PARTNERS + "/users/" + adminUser.id()), """
+        mvc.perform(bearer(json(patch(ADMIN + "/users/" + adminUser.id()), """
                 {"email": "%s"}""".formatted(TestData.email())), admin.access()))
                 .andExpect(status().isAccepted());
-        String id = read(mvc.perform(bearer(get(PARTNERS + "/users/me/pending-changes"), admin.access())), "$[0].id");
+        String id = read(mvc.perform(bearer(get(ADMIN + "/users/me/pending-changes"), admin.access())), "$[0].id");
 
-        mvc.perform(bearer(post(PARTNERS + "/profile-changes/approvals/" + id + "/reject"), owner.access()))
+        mvc.perform(bearer(post(ADMIN + "/profile-changes/approvals/" + id + "/reject"), owner.access()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REJECTED"));
-        assertThat(meField(PARTNERS + "/users/me", admin.access(), "email")).isEqualTo(adminUser.email());
-        mvc.perform(bearer(post(PARTNERS + "/profile-changes/approvals/" + java.util.UUID.randomUUID() + "/approve"),
+        assertThat(meField(ADMIN + "/users/me", admin.access(), "email")).isEqualTo(adminUser.email());
+        mvc.perform(bearer(post(ADMIN + "/profile-changes/approvals/" + java.util.UUID.randomUUID() + "/approve"),
                 owner.access())).andExpect(status().isNotFound());
     }
 
@@ -277,7 +277,7 @@ class ProfileChangeApiTest extends AbstractApiTest {
     void ownerChangesOwnEmailDirectly() throws Exception {
         Tokens owner = panelUser("OWNER");
         String newEmail = TestData.email();
-        mvc.perform(bearer(json(patch(PARTNERS + "/users/me"), """
+        mvc.perform(bearer(json(patch(ADMIN + "/users/me"), """
                 {"email": "%s"}""".formatted(newEmail)), owner.access()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(newEmail));
@@ -387,25 +387,25 @@ class ProfileChangeApiTest extends AbstractApiTest {
         String id = read(mvc.perform(bearer(get(PARTNERS + "/users/me/pending-changes"), vendorTokens.access())),
                 "$[0].id");
 
-        mvc.perform(bearer(post(PARTNERS + "/profile-changes/approvals/" + id + "/approve"), owner.access()))
+        mvc.perform(bearer(post(ADMIN + "/profile-changes/approvals/" + id + "/approve"), owner.access()))
                 .andExpect(status().isNotFound());
-        mvc.perform(bearer(get(PARTNERS + "/profile-changes/approvals"), owner.access()))
+        mvc.perform(bearer(get(ADMIN + "/profile-changes/approvals"), owner.access()))
                 .andExpect(jsonPath("$[?(@.id == '%s')]".formatted(id)).isEmpty());
     }
 
     @Test
     void ownerApprovalExpiresAfterAWeek() throws Exception {
         TestUser adminUser = user().roles("ADMIN").password(PASSWORD).create();
-        Tokens admin = partnersLogin(adminUser);
-        mvc.perform(bearer(json(patch(PARTNERS + "/users/me"), """
+        Tokens admin = adminLogin(adminUser);
+        mvc.perform(bearer(json(patch(ADMIN + "/users/me"), """
                 {"email": "%s"}""".formatted(TestData.email())), admin.access())).andExpect(status().isAccepted());
-        String id = read(mvc.perform(bearer(get(PARTNERS + "/users/me/pending-changes"), admin.access())), "$[0].id");
+        String id = read(mvc.perform(bearer(get(ADMIN + "/users/me/pending-changes"), admin.access())), "$[0].id");
 
         clock.advance(Duration.ofDays(7).plusMinutes(1));
         Tokens owner = panelUser("OWNER");
-        mvc.perform(bearer(post(PARTNERS + "/profile-changes/approvals/" + id + "/approve"), owner.access()))
+        mvc.perform(bearer(post(ADMIN + "/profile-changes/approvals/" + id + "/approve"), owner.access()))
                 .andExpect(status().isNotFound());
-        mvc.perform(bearer(get(PARTNERS + "/users/me/pending-changes"), partnersLogin(adminUser).access()))
+        mvc.perform(bearer(get(ADMIN + "/users/me/pending-changes"), adminLogin(adminUser).access()))
                 .andExpect(jsonPath("$", hasSize(0)));
     }
 
@@ -413,7 +413,7 @@ class ProfileChangeApiTest extends AbstractApiTest {
     void adminsAreToldAtOnceThatAnEmailIsTaken() throws Exception {
         Tokens admin = panelUser("ADMIN");
         TestUser other = user().create();
-        mvc.perform(bearer(json(patch(PARTNERS + "/users/me"), """
+        mvc.perform(bearer(json(patch(ADMIN + "/users/me"), """
                 {"email": "%s"}""".formatted(other.email())), admin.access()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("email_taken"));
@@ -424,27 +424,27 @@ class ProfileChangeApiTest extends AbstractApiTest {
     @Test
     void anAdminChangingAnotherAdminsEmailNeedsTheOwner() throws Exception {
         TestUser actorUser = user().roles("ADMIN").password(PASSWORD).create();
-        Tokens actor = partnersLogin(actorUser);
+        Tokens actor = adminLogin(actorUser);
         TestUser target = user().name("Target").roles("ADMIN").create();
         Tokens owner = panelUser("OWNER");
         String newEmail = TestData.email();
 
-        mvc.perform(bearer(json(patch(PARTNERS + "/users/" + target.id()), """
+        mvc.perform(bearer(json(patch(ADMIN + "/users/" + target.id()), """
                 {"email": "%s", "fullName": "Renamed"}""".formatted(newEmail)), actor.access()))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.fullName").value("Renamed"))
                 .andExpect(jsonPath("$.email").value(target.email()));
         verify(emailSender, never()).send(any());
 
-        String id = read(mvc.perform(bearer(get(PARTNERS + "/profile-changes/approvals"), owner.access())),
+        String id = read(mvc.perform(bearer(get(ADMIN + "/profile-changes/approvals"), owner.access())),
                 "$[?(@.userId == '%s')].id".formatted(target.id())).replaceAll("[\\[\\]\"]", "");
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM audit_logs WHERE action = 'request_change' AND entity_id = ? AND actor_user_id = ?""",
                 Integer.class, id, actorUser.id())).isEqualTo(1);
 
-        mvc.perform(bearer(post(PARTNERS + "/profile-changes/approvals/" + id + "/approve"), owner.access()))
+        mvc.perform(bearer(post(ADMIN + "/profile-changes/approvals/" + id + "/approve"), owner.access()))
                 .andExpect(status().isOk());
-        mvc.perform(bearer(get(PARTNERS + "/users/" + target.id()), actor.access()))
+        mvc.perform(bearer(get(ADMIN + "/users/" + target.id()), actor.access()))
                 .andExpect(jsonPath("$.email").value(newEmail));
     }
 
@@ -452,7 +452,7 @@ class ProfileChangeApiTest extends AbstractApiTest {
     void anAdminCannotClearAnotherAdminsEmail() throws Exception {
         Tokens actor = panelUser("ADMIN");
         TestUser target = user().roles("ADMIN").create();
-        mvc.perform(bearer(json(patch(PARTNERS + "/users/" + target.id()), """
+        mvc.perform(bearer(json(patch(ADMIN + "/users/" + target.id()), """
                 {"email": ""}"""), actor.access()))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("owner_required"));
@@ -463,7 +463,7 @@ class ProfileChangeApiTest extends AbstractApiTest {
         Tokens actor = panelUser("ADMIN");
         TestUser target = user().roles("ADMIN").create();
         TestUser other = user().create();
-        mvc.perform(bearer(json(patch(PARTNERS + "/users/" + target.id()), """
+        mvc.perform(bearer(json(patch(ADMIN + "/users/" + target.id()), """
                 {"email": "%s"}""".formatted(other.email())), actor.access()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("email_taken"));
@@ -474,7 +474,7 @@ class ProfileChangeApiTest extends AbstractApiTest {
         Tokens owner = panelUser("OWNER");
         TestUser targetAdmin = user().roles("ADMIN").create();
         String newEmail = TestData.email();
-        mvc.perform(bearer(json(patch(PARTNERS + "/users/" + targetAdmin.id()), """
+        mvc.perform(bearer(json(patch(ADMIN + "/users/" + targetAdmin.id()), """
                 {"email": "%s"}""".formatted(newEmail)), owner.access()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(newEmail));
@@ -482,7 +482,7 @@ class ProfileChangeApiTest extends AbstractApiTest {
         Tokens admin = panelUser("ADMIN");
         TestUser vendor = user().roles("VENDOR").create();
         String vendorEmail = TestData.email();
-        mvc.perform(bearer(json(patch(PARTNERS + "/users/" + vendor.id()), """
+        mvc.perform(bearer(json(patch(ADMIN + "/users/" + vendor.id()), """
                 {"email": "%s"}""".formatted(vendorEmail)), admin.access()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(vendorEmail));

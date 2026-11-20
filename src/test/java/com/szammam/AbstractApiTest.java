@@ -45,6 +45,7 @@ public abstract class AbstractApiTest {
     protected static final String MOBILE = "/api/mobile/v1";
     protected static final String PARTNERS = "/api/partners/v1";
     protected static final String LANDING = "/api/landing/v1";
+    protected static final String ADMIN = "/api/admin/v1";
     protected static final String PASSWORD = "correct-horse-battery";
 
     @Autowired
@@ -187,9 +188,29 @@ public abstract class AbstractApiTest {
         return partnersLogin(user.phone(), PASSWORD);
     }
 
-    /** Creates a partners-panel user with {@link #PASSWORD} and the given roles, and signs them in. */
+    protected ResultActions adminLoginRequest(String login, String password) throws Exception {
+        return mvc.perform(json(post(ADMIN + "/auth/login"), """
+                {"login": "%s", "password": "%s"}""".formatted(login, password)));
+    }
+
+    /** Signs in to the admin panel (ADMIN / OWNER) and returns the access token and cookie value. */
+    protected Tokens adminLogin(String login, String password) throws Exception {
+        ResultActions result = adminLoginRequest(login, password).andExpect(status().isOk());
+        return new Tokens(read(result, "$.accessToken"), refreshCookie(result));
+    }
+
+    protected Tokens adminLogin(TestUser user) throws Exception {
+        return adminLogin(user.phone(), PASSWORD);
+    }
+
+    /**
+     * Creates a panel user with {@link #PASSWORD} and the given roles, and signs them in: to the admin panel when
+     * the roles include ADMIN or OWNER, otherwise to the partners panel.
+     */
     protected Tokens panelUser(String... roles) throws Exception {
-        return partnersLogin(user().roles(roles).password(PASSWORD).create());
+        TestUser user = user().roles(roles).password(PASSWORD).create();
+        boolean admin = java.util.Arrays.stream(roles).anyMatch(role -> role.equals("ADMIN") || role.equals("OWNER"));
+        return admin ? adminLogin(user) : partnersLogin(user);
     }
 
     // ------------------------------------------------------------------ data helpers
