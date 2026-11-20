@@ -76,4 +76,19 @@ class OwnerBootstrapTest extends AbstractApiTest {
         assertThatThrownBy(() -> ownerBootstrap.bootstrap(new OwnerProperties(TestData.phone(), "short", "O", null)))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("szammam.owner.password");
     }
+
+    @Test
+    void blankNameAndEmailFallBackToDefaults() {
+        String phone = TestData.phone();
+        assertThat(ownerBootstrap.bootstrap(new OwnerProperties(phone, PASSWORD, " ", " "))).isTrue();
+        assertThat(jdbc.queryForObject("SELECT full_name || ':' || coalesce(email, '-') FROM users WHERE id = ?",
+                String.class, ownerId())).isEqualTo("Owner:-");
+    }
+
+    @Test
+    void runUsesTheConfiguredPropertiesWhichAreEmptyInTests() {
+        long before = jdbc.queryForObject("SELECT count(*) FROM users", Long.class);
+        ownerBootstrap.run(null);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM users", Long.class)).isEqualTo(before);
+    }
 }

@@ -319,4 +319,70 @@ class ProfileChangeApiTest extends AbstractApiTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("invalid_confirmation_token"));
     }
+
+    // ------------------------------------------------------------------ edge cases
+
+    @Test
+    void sameNameIsNoChangeRequest() throws Exception {
+        TestUser vendor = user().name("Same").roles("VENDOR").password(PASSWORD).create();
+        Tokens tokens = partnersLogin(vendor);
+        mvc.perform(bearer(json(patch(PARTNERS + "/users/me"), """
+                {"fullName": "Same"}"""), tokens.access()))
+                .andExpect(status().isOk());
+        verify(emailSender, never()).send(any());
+    }
+
+    @Test
+    void clientsCannotAskForOwnerApproval() throws Exception {
+        Tokens tokens = mobileSignIn(TestData.phone());
+        mvc.perform(bearer(json(patch(MOBILE + "/me"), """
+                {"email": "%s", "emailConfirmation": "OWNER_APPROVAL"}""".formatted(TestData.email())), tokens.access()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("invalid_confirmation"));
+    }
+
+    @Test
+    void smsCodeDoesNotConfirmALinkChange() throws Exception {
+        TestUser customer = user().create();
+        Tokens tokens = mobileSignIn(customer);
+        mvc.perform(bearer(json(patch(MOBILE + "/me"), """
+                {"email": "%s"}""".formatted(TestData.email())), tokens.access()))
+                .andExpect(status().isAccepted());
+        mvc.perform(bearer(json(post(MOBILE + "/me/email/confirm"), """
+                {"code": "123456"}"""), tokens.access()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("no_pending_change"));
+    }
+
+    @Test
+    void approvalsListsOnlyOwnerApprovals() throws Exception {
+        TestUser vendor = user().roles("VENDOR").password(PASSWORD).create();
+        Tokens vendorTokens = partnersLogin(vendor);
+        Tokens owner = panelUser("OWNER");
+        mvc.perform(bearer(json(patch(PARTNERS + "/users/me"), """
+                {"fullName": "Link Only"}"""), vendorTokens.access())).andExpect(status().isAccepted());
+        String id = read(mvc.perform(bearer(get(PARTNERS + "/users/me/pending-changes"), vendorTokens.access())),
+                "$[0].id");
+
+        mvc.perform(bearer(post(PARTNERS + "/profile-changes/approvals/" + id + "/approve"), owner.access()))
+                .andExpect(status().isNotFound());
+        mvc.perform(bearer(get(PARTNERS + "/profile-changes/approvals"), owner.access()))
+                .andExpect(jsonPath("$[?(@.id == '%s')]".formatted(id)).isEmpty());
+    }
+
+    @Test
+    void ownerApprovalExpiresAfterAWeek() throws Exception {
+        TestUser adminUser = user().roles("ADMIN").password(PASSWORD).create();
+        Tokens admin = partnersLogin(adminUser);
+        mvc.perform(bearer(json(patch(PARTNERS + "/users/me"), """
+                {"email": "%s"}""".formatted(TestData.email())), admin.access())).andExpect(status().isAccepted());
+        String id = read(mvc.perform(bearer(get(PARTNERS + "/users/me/pending-changes"), admin.access())), "$[0].id");
+
+        clock.advance(Duration.ofDays(7).plusMinutes(1));
+        Tokens owner = panelUser("OWNER");
+        mvc.perform(bearer(post(PARTNERS + "/profile-changes/approvals/" + id + "/approve"), owner.access()))
+                .andExpect(status().isNotFound());
+        mvc.perform(bearer(get(PARTNERS + "/users/me/pending-changes"), partnersLogin(adminUser).access()))
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
 }

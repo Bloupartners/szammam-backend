@@ -426,4 +426,73 @@ class PartnersAdminUsersApiTest extends AbstractApiTest {
                 {"refreshToken": "%s"}""".formatted(userTokens.refresh()))).andExpect(status().isUnauthorized());
         as(admin, get(PARTNERS + "/users/" + UUID.randomUUID() + "/sessions")).andExpect(status().isNotFound());
     }
+
+    // ------------------------------------------------------------------ edge cases
+
+    @Test
+    void createTakesEveryOptionalField() throws Exception {
+        Tokens admin = panelUser("ADMIN");
+        as(admin, json(post(PARTNERS + "/users"), """
+                {"fullName": " Pending One ", "phoneNumber": "%s", "email": "", "locale": "en",
+                 "status": "PENDING", "roles": ["COURIER"]}""".formatted(TestData.phone())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.fullName").value("Pending One"))
+                .andExpect(jsonPath("$.email").isEmpty())
+                .andExpect(jsonPath("$.locale").value("en"))
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.roles[0]").value("COURIER"));
+    }
+
+    @Test
+    void updateWithUnchangedValuesKeepsTheUserAsIs() throws Exception {
+        Tokens admin = panelUser("ADMIN");
+        TestUser user = user().create();
+        Tokens userTokens = mobileSignIn(user);
+        patchUser(admin, user.id(), """
+                {"phoneNumber": "%s", "email": "%s", "status": "ACTIVE"}""".formatted(user.phone(),
+                user.email().toUpperCase()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phoneVerified").value(true))
+                .andExpect(jsonPath("$.email").value(user.email().toUpperCase()));
+        mvc.perform(bearer(get(MOBILE + "/me"), userTokens.access())).andExpect(status().isOk());
+    }
+
+    @Test
+    void phoneChangedByAnAdminIsUnverifiedForTheUser() throws Exception {
+        Tokens admin = panelUser("ADMIN");
+        TestUser vendor = user().roles("VENDOR", "CUSTOMER").password(PASSWORD).create();
+        Tokens vendorTokens = partnersLogin(vendor);
+        Tokens mobile = mobileSignIn(vendor);
+        patchUser(admin, vendor.id(), """
+                {"phoneNumber": "%s"}""".formatted(TestData.phone()))
+                .andExpect(status().isOk());
+        mvc.perform(bearer(get(PARTNERS + "/users/me"), vendorTokens.access()))
+                .andExpect(jsonPath("$.phoneVerified").value(false));
+        mvc.perform(bearer(get(MOBILE + "/me"), mobile.access()))
+                .andExpect(jsonPath("$.phoneVerified").value(false));
+    }
+
+    @Test
+    void blankFiltersAreIgnoredAndUnknownSortIsRejected() throws Exception {
+        Tokens admin = panelUser("ADMIN");
+        as(admin, get(PARTNERS + "/users").param("q", "  ").param("role", " ").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)));
+        as(admin, get(PARTNERS + "/users").param("q", "100%_\\").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+        as(admin, get(PARTNERS + "/users").param("sort", "passwordHashX"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("invalid_sort"));
+    }
+
+    @Test
+    void adminCannotResetOwnPasswordHere() throws Exception {
+        TestUser adminUser = user().roles("ADMIN").password(PASSWORD).create();
+        Tokens admin = partnersLogin(adminUser);
+        as(admin, json(put(PARTNERS + "/users/" + adminUser.id() + "/password"), """
+                {"password": "another-pass-1"}"""))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("cannot_change_own_account"));
+    }
 }

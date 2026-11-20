@@ -216,4 +216,15 @@ class PartnersAuthApiTest extends AbstractApiTest {
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                 .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
     }
+
+    @Test
+    void blankCookieIsUnauthorizedAndLogoutWithForeignTokenIsHarmless() throws Exception {
+        refresh("").andExpect(status().isUnauthorized());
+
+        Tokens mobile = mobileSignIn(com.szammam.TestData.phone());
+        mvc.perform(withRefreshCookie(post(PARTNERS + "/auth/logout"), mobile.refresh()))
+                .andExpect(status().isNoContent());
+        mvc.perform(json(post(MOBILE + "/auth/refresh"), """
+                {"refreshToken": "%s"}""".formatted(mobile.refresh()))).andExpect(status().isOk());
+    }
 }

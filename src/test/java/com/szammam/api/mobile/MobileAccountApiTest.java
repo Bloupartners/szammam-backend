@@ -326,4 +326,15 @@ class MobileAccountApiTest extends AbstractApiTest {
         mvc.perform(bearer(get(MOBILE + "/users"), tokens.access())).andExpect(status().isNotFound());
         mvc.perform(bearer(get(MOBILE + "/users/" + other.id()), tokens.access())).andExpect(status().isNotFound());
     }
+
+    @Test
+    void heartbeatWithTheSamePushTokenOnlyUpdatesLastSeen() throws Exception {
+        Tokens tokens = mobileSignIn(TestData.phone());
+        String push = "push-" + TestData.email();
+        String id = registerDevice(tokens.access(), push);
+        mvc.perform(bearer(json(patch(MOBILE + "/devices/" + id), """
+                {"pushToken": "%s"}""".formatted(push)), tokens.access()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pushToken").value(push));
+    }
 }

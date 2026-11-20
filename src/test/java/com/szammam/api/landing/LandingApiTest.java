@@ -110,4 +110,13 @@ class LandingApiTest extends AbstractApiTest {
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void refreshWithoutCookieIsUnauthorized() throws Exception {
+        mvc.perform(post(LANDING + "/auth/refresh"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("invalid_refresh_token"));
+        mvc.perform(withRefreshCookie(post(LANDING + "/auth/refresh"), ""))
+                .andExpect(status().isUnauthorized());
+    }
 }
