@@ -159,9 +159,17 @@ public abstract class AbstractApiTest {
         return result.andReturn().getResponse().getHeader(HttpHeaders.SET_COOKIE);
     }
 
+    /** Header the browser apps send to the cookie endpoints (anti-CSRF: forces a CORS preflight). */
+    protected static final String REQUESTED_WITH = "X-Requested-With";
+
+    /** A request from the panel or landing page: the refresh cookie plus {@link #REQUESTED_WITH}. */
     protected static MockHttpServletRequestBuilder withRefreshCookie(MockHttpServletRequestBuilder builder,
             String token) {
-        return builder.cookie(new jakarta.servlet.http.Cookie(REFRESH_COOKIE, token));
+        return fromBrowserApp(builder).cookie(new jakarta.servlet.http.Cookie(REFRESH_COOKIE, token));
+    }
+
+    protected static MockHttpServletRequestBuilder fromBrowserApp(MockHttpServletRequestBuilder builder) {
+        return builder.header(REQUESTED_WITH, "XMLHttpRequest");
     }
 
     protected ResultActions partnersLoginRequest(String login, String password) throws Exception {

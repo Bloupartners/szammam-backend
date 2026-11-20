@@ -113,10 +113,23 @@ class LandingApiTest extends AbstractApiTest {
 
     @Test
     void refreshWithoutCookieIsUnauthorized() throws Exception {
-        mvc.perform(post(LANDING + "/auth/refresh"))
+        mvc.perform(fromBrowserApp(post(LANDING + "/auth/refresh")))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("invalid_refresh_token"));
         mvc.perform(withRefreshCookie(post(LANDING + "/auth/refresh"), ""))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void cookieEndpointsRefuseRequestsWithoutTheAppHeader() throws Exception {
+        String cookie = refreshCookie(signIn(TestData.phone(), "X").andExpect(status().isOk()));
+        jakarta.servlet.http.Cookie refresh = new jakarta.servlet.http.Cookie(REFRESH_COOKIE, cookie);
+
+        mvc.perform(post(LANDING + "/auth/logout").cookie(refresh))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("csrf_header_required"));
+        mvc.perform(post(LANDING + "/auth/refresh").cookie(refresh))
+                .andExpect(status().isForbidden());
+        mvc.perform(withRefreshCookie(post(LANDING + "/auth/refresh"), cookie)).andExpect(status().isOk());
     }
 }

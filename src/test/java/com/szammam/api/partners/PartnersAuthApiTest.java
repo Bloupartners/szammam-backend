@@ -128,7 +128,7 @@ class PartnersAuthApiTest extends AbstractApiTest {
 
     @Test
     void refreshWithoutCookieIsUnauthorized() throws Exception {
-        mvc.perform(post(PARTNERS + "/auth/refresh"))
+        mvc.perform(fromBrowserApp(post(PARTNERS + "/auth/refresh")))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("invalid_refresh_token"));
     }
@@ -173,7 +173,7 @@ class PartnersAuthApiTest extends AbstractApiTest {
                 "Path=/api/partners/v1/auth");
         refresh(tokens.refresh()).andExpect(status().isUnauthorized());
 
-        mvc.perform(post(PARTNERS + "/auth/logout")).andExpect(status().isNoContent());
+        mvc.perform(fromBrowserApp(post(PARTNERS + "/auth/logout"))).andExpect(status().isNoContent());
     }
 
     // ------------------------------------------------------------------ token scoping and roles
@@ -229,5 +229,39 @@ class PartnersAuthApiTest extends AbstractApiTest {
                 .andExpect(status().isNoContent());
         mvc.perform(json(post(MOBILE + "/auth/refresh"), """
                 {"refreshToken": "%s"}""".formatted(mobile.refresh()))).andExpect(status().isOk());
+    }
+
+    // ------------------------------------------------------------------ cross-site requests (CSRF)
+
+    @Test
+    void cookieEndpointsRefuseRequestsWithoutTheAppHeader() throws Exception {
+        Tokens tokens = panelUser("VENDOR");
+        jakarta.servlet.http.Cookie cookie = new jakarta.servlet.http.Cookie(REFRESH_COOKIE, tokens.refresh());
+
+        // what a form or a plain cross-site fetch from a sibling subdomain can send: cookie, no custom header
+        mvc.perform(post(PARTNERS + "/auth/logout").cookie(cookie))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("csrf_header_required"));
+        mvc.perform(post(PARTNERS + "/auth/refresh").cookie(cookie))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("csrf_header_required"));
+
+        // the session survived both
+        refresh(tokens.refresh()).andExpect(status().isOk());
+    }
+
+    @Test
+    void corsLetsThePanelSendTheAppHeader() throws Exception {
+        mvc.perform(options(PARTNERS + "/auth/refresh")
+                        .header(HttpHeaders.ORIGIN, "https://partners.szammam.pl")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "x-requested-with"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "https://partners.szammam.pl"));
+        mvc.perform(options(PARTNERS + "/auth/refresh")
+                        .header(HttpHeaders.ORIGIN, "https://blog.szammam.pl")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "x-requested-with"))
+                .andExpect(status().isForbidden());
     }
 }
