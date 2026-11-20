@@ -137,6 +137,31 @@ Rules:
 - One vehicle cannot be in two places at once: entries with the same vehicle on the same weekday whose times and validity periods overlap are refused (`409 schedule_overlap`). Without a vehicle, overlaps are allowed (e.g. two carts at two stops).
 - Deactivating a location or vehicle keeps its schedule entries; they stay visible and can be changed or deleted.
 
+## Couriers (`couriers`)
+
+A courier is a user account with the `COURIER` role that works for one vendor (one live courier record per account). Couriers sign in to the mobile app with an SMS code; the courier app itself comes later, so for now vendors and admins set everything. Every change is in the audit log.
+
+**Adding a courier**
+- **Vendor** (consent by SMS code, no account lookup): `POST /vendor/couriers/invite` `{ phoneNumber }` sends a code to that phone (`phone_verification`, the usual SMS limits) and answers the same whether or not the number has an account. The courier tells the vendor the code; `POST /vendor/couriers` `{ phoneNumber, code, fullName, vehicleId? }` then links that account (it gets `COURIER`; its own name is kept) or creates one (`ACTIVE`, phone verified, `fullName` used). A number that is already a live courier answers `409 courier_exists` only after a correct code.
+- **ADMIN**: `POST /vendors/{id}/couriers` with `userId` (an existing `ACTIVE` user) or `account` `{ fullName, phoneNumber }` (a new one), no code needed.
+
+| Field | Admin · ADMIN (any courier) | Partners · VENDOR (own couriers) |
+|---|---|---|
+| `id`, `createdAt` | R | R |
+| `userId` | R | - |
+| `vendorId` | R | - |
+| `fullName`, `phoneNumber` (from the account) | R | R |
+| `vehicleId` (the vendor's own, active vehicle; `null` = none) | RW | RW |
+| `status` (`ACTIVE` / `INACTIVE`; inactive couriers get no deliveries) | RW | RW |
+| `available` (on shift and ready; the courier app will set it too) | RW | RW |
+| `updatedAt` | R | - |
+| remove (soft delete; the account loses `COURIER`) | W | W |
+
+Rules:
+- A vendor sees and changes only their own couriers; another vendor's courier is `404`. A `CLOSED` vendor reads but changes nothing (`409 vendor_closed`).
+- Changing a courier's name or phone is done on the account (the courier on mobile, or an ADMIN), never by the vendor.
+- ADMIN lists every courier (filter by vendor, status, availability, text in name or phone).
+
 ## Devices (`devices`)
 
 | Field | Admin · ADMIN | Partners · VENDOR | Mobile (own) |
@@ -176,5 +201,5 @@ An ended session's access token stops working at once.
 - Two panels: vendors manage their own business in the partners panel; `ADMIN` / `OWNER` manage the platform (all users and vendors, approvals, audit log, analytics) in the admin panel. User management, roles, the audit log and `OWNER` approvals moved from partners to admin.
 - One login per vendor (no staff accounts).
 - A vendor who is also a customer uses the mobile app with the same account. The mobile app is for customers and has no management fields; vendors use it to preview their own business.
-- Vendor business data is built in phases, each added to this matrix first: A vendor profile · B locations, schedule, vehicles (this version) · C couriers · D menu, allergens, stock, offers · E orders (vendor side; customer ordering on mobile is the next round) · F analytics (live SQL aggregates).
+- Vendor business data is built in phases, each added to this matrix first: A vendor profile · B locations, schedule, vehicles · C couriers (this version) · D menu, allergens, stock, offers · E orders (vendor side; customer ordering on mobile is the next round) · F analytics (live SQL aggregates).
 - Payments in this round: cash or card on pickup only, no payment provider. Couriers are managed by their vendor; a courier app comes later.
