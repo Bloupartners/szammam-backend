@@ -120,6 +120,49 @@ public abstract class AbstractApiTest {
     protected record Tokens(String access, String refresh) {
     }
 
+    // ------------------------------------------------------------------ cookie surfaces (partners, landing)
+
+    protected static final String REFRESH_COOKIE = "szammam_refresh";
+
+    /** The refresh token from a {@code Set-Cookie: szammam_refresh=...} response header, or null. */
+    protected static String refreshCookie(ResultActions result) {
+        for (String header : result.andReturn().getResponse().getHeaders(HttpHeaders.SET_COOKIE)) {
+            if (header.startsWith(REFRESH_COOKIE + "=")) {
+                return header.substring(REFRESH_COOKIE.length() + 1, header.indexOf(';'));
+            }
+        }
+        return null;
+    }
+
+    protected static String setCookieHeader(ResultActions result) {
+        return result.andReturn().getResponse().getHeader(HttpHeaders.SET_COOKIE);
+    }
+
+    protected static MockHttpServletRequestBuilder withRefreshCookie(MockHttpServletRequestBuilder builder,
+            String token) {
+        return builder.cookie(new jakarta.servlet.http.Cookie(REFRESH_COOKIE, token));
+    }
+
+    protected ResultActions partnersLoginRequest(String login, String password) throws Exception {
+        return mvc.perform(json(post(PARTNERS + "/auth/login"), """
+                {"login": "%s", "password": "%s"}""".formatted(login, password)));
+    }
+
+    /** Signs in to the partners panel (phone or e-mail + password) and returns the access token and cookie value. */
+    protected Tokens partnersLogin(String login, String password) throws Exception {
+        ResultActions result = partnersLoginRequest(login, password).andExpect(status().isOk());
+        return new Tokens(read(result, "$.accessToken"), refreshCookie(result));
+    }
+
+    protected Tokens partnersLogin(TestUser user) throws Exception {
+        return partnersLogin(user.phone(), PASSWORD);
+    }
+
+    /** Creates a partners-panel user with {@link #PASSWORD} and the given roles, and signs them in. */
+    protected Tokens panelUser(String... roles) throws Exception {
+        return partnersLogin(user().roles(roles).password(PASSWORD).create());
+    }
+
     // ------------------------------------------------------------------ data helpers
 
     protected UserBuilder user() {
