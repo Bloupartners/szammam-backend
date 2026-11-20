@@ -85,10 +85,13 @@ class OwnerBootstrapTest extends AbstractApiTest {
                 String.class, ownerId())).isEqualTo("Owner:-");
     }
 
+    @Autowired
+    OwnerBootstrapRunner ownerBootstrapRunner;
+
     @Test
-    void runUsesTheConfiguredPropertiesWhichAreEmptyInTests() {
+    void runnerUsesTheConfiguredPropertiesWhichAreEmptyInTests() {
         long before = jdbc.queryForObject("SELECT count(*) FROM users", Long.class);
-        ownerBootstrap.run(null);
+        ownerBootstrapRunner.run(null);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM users", Long.class)).isEqualTo(before);
     }
 }

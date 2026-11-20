@@ -1,7 +1,5 @@
 package com.szammam.identity.service;
 
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,23 +18,17 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * Creates the first OWNER on startup from {@code szammam.owner.*}, while no OWNER exists. A user who already has
  * that phone number is promoted (and gets the password). OWNER then creates ADMINs in the partners panel; OWNER
- * itself is never granted through the API.
+ * itself is never granted through the API. {@link OwnerBootstrapRunner} calls it at startup.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class OwnerBootstrap implements ApplicationRunner {
+public class OwnerBootstrap {
 
-    private final OwnerProperties properties;
     private final UserRepository userRepository;
     private final RoleService roleService;
     private final PasswordEncoder passwordEncoder;
     private final AuditService auditService;
-
-    @Override
-    public void run(ApplicationArguments args) {
-        bootstrap(properties);
-    }
 
     /** Returns whether an owner was created or promoted. */
     @Transactional
