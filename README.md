@@ -7,8 +7,8 @@ Four API surfaces for four clients. Who may read or write which field: [docs/acc
 | Surface | Base path | Client | Sign-in |
 |---|---|---|---|
 | Mobile | `/api/mobile/v1` | Android / iOS app, any active user | SMS code → JWT access token + rotating refresh token in the body |
-| Partners panel | `/api/partners/v1` | `partners.szammam.pl`: `VENDOR`, each on their own business (profile, locations, vehicles, schedule, couriers, menu, stock, offers, orders) | phone or e-mail + password → JWT, refresh token in an httpOnly cookie |
-| Admin panel | `/api/admin/v1` | `admin.szammam.pl`: `ADMIN`, `OWNER` (users, vendors, food types, audit, approvals) | phone or e-mail + password → JWT, refresh token in an httpOnly cookie |
+| Partners panel | `/api/partners/v1` | `partners.szammam.pl`: `VENDOR`, each on their own business (profile, locations, vehicles, schedule, couriers, menu, stock, offers, orders, analytics) | phone or e-mail + password → JWT, refresh token in an httpOnly cookie |
+| Admin panel | `/api/admin/v1` | `admin.szammam.pl`: `ADMIN`, `OWNER` (users, vendors, food types, every vendor's data and orders, platform analytics, audit, approvals) | phone or e-mail + password → JWT, refresh token in an httpOnly cookie |
 | Landing page | `/api/landing/v1` | `szammam.pl`: customer sign-up / sign-in | SMS code → JWT, refresh token in an httpOnly cookie |
 
 ## Database
@@ -153,6 +153,7 @@ com.szammam
 ├── vendor/        vendors: domain · repository · service (profile and status workflow, locations, vehicles, weekly schedule, couriers)
 ├── catalog/       menu categories and items, daily stock, offers: domain · repository · service
 ├── order/         orders (vendor side): workflow, history, pickup codes, deliveries, payment on pickup, commissions
+├── analytics/     live SQL figures (summary, sales, top items / vendors) and read-only payouts
 ├── dictionary/    dictionaries: food types (admin-edited), allergens (EU reference data)
 ├── audit/         append-only audit log
 └── common/        clock, password encoder, enum converters, advisory locks, error handling, paging
@@ -163,6 +164,6 @@ com.szammam
 - **Notifications.** Real SMS and e-mail senders: implement `OtpSender` and `EmailSender` (e.g. https://textbee.dev/free-sms-api for SMS). Until then only the `dev` profile starts.
 - **IP-based rate limiting.** There is none for unknown logins and for code requests across many numbers; put it in front of the app (reverse proxy).
 - **Client IP behind a proxy.** Configure `server.forward-headers-strategy` so audit entries record the client and not the proxy.
-- **Analytics (phase F)**, see docs/access-matrix.md, "Decisions". Phases A–E (admin panel, vendor profile, food types; locations, vehicles, schedule; couriers; menu, allergens, stock, offers; orders, vendor side) are in place.
-- **Customer ordering** (cart and checkout on mobile, pickup codes, stock reservation and offer counters) is the next round; online payments with it.
+- **Customer ordering** (cart and checkout on mobile, pickup codes, stock reservation and offer counters) is the next round; online payments with it. The vendor business phases A–F of docs/access-matrix.md are in place.
+- **Settlement** (creating payouts from commissions and cash collected): payouts are only listed so far.
 - **Courier app.** Couriers can be added and managed, but they do not sign in to update deliveries yet.
