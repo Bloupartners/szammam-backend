@@ -100,6 +100,9 @@ class SecurityConfig {
         stateless(http)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info", "/error").permitAll()
+                        // API docs; they exist only when springdoc is enabled (OPENAPI_ENABLED / dev profile)
+                        .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**")
+                        .permitAll()
                         .anyRequest().denyAll());
         return http.build();
     }

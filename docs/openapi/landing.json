@@ -1,0 +1,542 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "description" : "szammam.pl: customer sign-up and sign-in by SMS code (same account as the mobile app), the link to the partners panel and the e-mail confirmation page. The refresh token is the httpOnly `szammam_refresh` cookie; `/auth/refresh` and `/auth/logout` also need the `X-Requested-With` header.\n\nFull guide (token model, limits, all error codes): docs/api/README.md in szammam-backend.\n\n**Access token**: `Authorization: Bearer <accessToken>`, valid 15 minutes. Refresh before it expires; every refresh replaces the refresh token. Errors are `application/problem+json` with a stable `code`.\n",
+    "title" : "Szammam Landing API",
+    "version" : "v1"
+  },
+  "servers" : [ {
+    "url" : "http://localhost:8080",
+    "description" : "API server"
+  } ],
+  "tags" : [ {
+    "description" : "Confirmation of own name and e-mail changes",
+    "name" : "Profile changes"
+  }, {
+    "description" : "Own account and the partners link",
+    "name" : "Landing"
+  }, {
+    "description" : "Customer SMS sign-in, cookie refresh and logout",
+    "name" : "Auth"
+  } ],
+  "paths" : {
+    "/api/landing/v1/auth/logout" : {
+      "post" : {
+        "description" : "Needs the X-Requested-With header.",
+        "operationId" : "logout",
+        "parameters" : [ {
+          "description" : "httpOnly refresh cookie set at sign-in; browsers send it with credentials: include",
+          "in" : "cookie",
+          "name" : "szammam_refresh",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Any value, e.g. XMLHttpRequest: proves the call comes from the app (anti-CSRF)",
+          "example" : "XMLHttpRequest",
+          "in" : "header",
+          "name" : "X-Requested-With",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `csrf_header_required`"
+          }
+        },
+        "security" : [ ],
+        "summary" : "End the session and clear the cookie",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/landing/v1/auth/otp/request" : {
+      "post" : {
+        "description" : "Same answer whether or not the number has an account. One code per 60 s, at most 5 per hour and 10 per day per number.",
+        "operationId" : "requestCode",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OtpRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OtpSentResponse"
+                }
+              }
+            },
+            "description" : "Accepted"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad Request. `code`: `validation_failed`, `malformed_request`, `invalid_phone`"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Too Many Requests. `code`: `otp_cooldown`, `otp_limit`. See the `Retry-After` header."
+          }
+        },
+        "security" : [ ],
+        "summary" : "Send a sign-in code by SMS",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/landing/v1/auth/otp/verify" : {
+      "post" : {
+        "description" : "Sets the httpOnly szammam_refresh cookie (7 days). A new phone signs up as a CUSTOMER: send fullName.",
+        "operationId" : "verify",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OtpVerifyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WebTokenResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad Request. `code`: `validation_failed`, `malformed_request`, `invalid_phone`, `otp_invalid`, `full_name_required`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `user_blocked`"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Too Many Requests. `code`: `otp_attempts_exceeded`. See the `Retry-After` header."
+          }
+        },
+        "security" : [ ],
+        "summary" : "Sign in or sign up with the SMS code",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/landing/v1/auth/refresh" : {
+      "post" : {
+        "description" : "Needs the X-Requested-With header. Replaces the cookie.",
+        "operationId" : "refresh",
+        "parameters" : [ {
+          "description" : "httpOnly refresh cookie set at sign-in; browsers send it with credentials: include",
+          "in" : "cookie",
+          "name" : "szammam_refresh",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Any value, e.g. XMLHttpRequest: proves the call comes from the app (anti-CSRF)",
+          "example" : "XMLHttpRequest",
+          "in" : "header",
+          "name" : "X-Requested-With",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WebTokenResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `invalid_refresh_token`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `csrf_header_required`"
+          }
+        },
+        "security" : [ ],
+        "summary" : "New access token from the refresh cookie",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/landing/v1/me" : {
+      "get" : {
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerUserView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `unauthorized`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `forbidden`"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Own account",
+        "tags" : [ "Landing" ]
+      }
+    },
+    "/api/landing/v1/partners" : {
+      "get" : {
+        "description" : "Partners never sign in on the landing page.",
+        "operationId" : "partners",
+        "responses" : {
+          "302" : {
+            "description" : "Redirect",
+            "headers" : {
+              "Location" : {
+                "description" : "https://partners.szammam.pl",
+                "style" : "simple"
+              }
+            }
+          }
+        },
+        "security" : [ ],
+        "summary" : "Redirect to the partners panel",
+        "tags" : [ "Landing" ]
+      }
+    },
+    "/api/landing/v1/profile-changes/confirm" : {
+      "post" : {
+        "description" : "Public: the token from the link is the proof. Called by the /confirm-change page with the token from its URL.",
+        "operationId" : "confirm",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProfileChangeView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad Request. `code`: `validation_failed`, `malformed_request`, `invalid_confirmation_token`"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Conflict. `code`: `email_taken`"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Confirm an e-mail link",
+        "tags" : [ "Profile changes" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "ApiProblem" : {
+        "type" : "object",
+        "description" : "RFC 9457 problem details with a stable `code`.",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "description" : "Stable error code; switch on this, not on detail",
+            "example" : "phone_taken"
+          },
+          "detail" : {
+            "type" : "string",
+            "example" : "Phone number is already registered"
+          },
+          "errors" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "description" : "Only for validation_failed: field → message"
+          },
+          "instance" : {
+            "type" : "string",
+            "example" : "/api/partners/v1/users"
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 409
+          },
+          "title" : {
+            "type" : "string",
+            "example" : "Conflict"
+          },
+          "type" : {
+            "type" : "string",
+            "example" : "about:blank"
+          }
+        },
+        "required" : [ "status", "title" ]
+      },
+      "ConfirmRequest" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "token" ]
+      },
+      "CustomerUserView" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "locale" : {
+            "type" : "string"
+          },
+          "phoneNumber" : {
+            "type" : "string"
+          },
+          "phoneVerified" : {
+            "type" : "boolean"
+          },
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "OtpRequest" : {
+        "type" : "object",
+        "properties" : {
+          "phoneNumber" : {
+            "type" : "string",
+            "maxLength" : 30,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "phoneNumber" ]
+      },
+      "OtpSentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "OtpVerifyRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "\\d{4,8}"
+          },
+          "fullName" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "phoneNumber" : {
+            "type" : "string",
+            "maxLength" : 30,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "code", "phoneNumber" ]
+      },
+      "ProfileChangeView" : {
+        "type" : "object",
+        "properties" : {
+          "confirmation" : {
+            "type" : "string",
+            "enum" : [ "EMAIL_LINK", "SMS_OTP", "OWNER_APPROVAL" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "field" : {
+            "type" : "string",
+            "enum" : [ "FULL_NAME", "EMAIL" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "newValue" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "CONFIRMED", "REJECTED", "SUPERSEDED" ]
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "WebTokenResponse" : {
+        "type" : "object",
+        "properties" : {
+          "accessToken" : {
+            "type" : "string"
+          },
+          "expiresIn" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "newUser" : {
+            "type" : "boolean"
+          },
+          "tokenType" : {
+            "type" : "string"
+          }
+        }
+      }
+    },
+    "securitySchemes" : {
+      "bearerAuth" : {
+        "bearerFormat" : "JWT",
+        "description" : "Access token from sign-in or refresh (15 minutes).",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
+    }
+  }
+}

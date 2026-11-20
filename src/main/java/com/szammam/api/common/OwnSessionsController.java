@@ -17,8 +17,12 @@ import com.szammam.identity.service.SessionService;
 import com.szammam.security.AuthUser;
 
 import lombok.RequiredArgsConstructor;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import com.szammam.api.docs.ApiErrors;
 
 /** Own active sessions (all surfaces), on the mobile app and the partners panel. Token values are never returned. */
+@Tag(name = "Sessions", description = "Own active sessions on every surface")
 @RestController
 @RequestMapping({ "/api/mobile/v1/sessions", "/api/partners/v1/sessions" })
 @RequiredArgsConstructor
@@ -26,11 +30,14 @@ class OwnSessionsController {
 
     private final SessionService sessionService;
 
+    @Operation(summary = "Own active sessions", description = "All surfaces, newest first; current marks the session of this request. Token values are never returned.")
     @GetMapping
     List<SessionView> list(@AuthenticationPrincipal AuthUser me) {
         return sessionService.active(me.id()).stream().map(token -> SessionView.from(token, me.sessionId())).toList();
     }
 
+    @Operation(summary = "End one session", description = "That session and its access token end at once.")
+    @ApiErrors({"not_found"})
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void revoke(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {

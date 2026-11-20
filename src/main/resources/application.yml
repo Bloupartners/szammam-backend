@@ -40,6 +40,17 @@ spring:
 server:
   port: ${SERVER_PORT:8080}
 
+# OpenAPI specs (/v3/api-docs/{mobile,partners,landing}) and Swagger UI (/swagger-ui.html).
+# Off unless OPENAPI_ENABLED=true; the dev profile turns them on.
+springdoc:
+  api-docs:
+    enabled: ${OPENAPI_ENABLED:false}
+  swagger-ui:
+    enabled: ${OPENAPI_ENABLED:false}
+    operations-sorter: alpha
+    tags-sorter: alpha
+  writer-with-order-by-keys: true   # stable output, so docs/openapi/*.json diffs stay readable
+
 management:
   endpoints:
     web:
@@ -81,6 +92,8 @@ szammam:
     max-failures: 5       # wrong passwords per account before partners login is locked
     lock-window: 15m
   partners-url: ${PARTNERS_URL:https://partners.szammam.pl}
+  openapi:
+    server-url: ${OPENAPI_SERVER_URL:http://localhost:8080}
   profile-changes:
     # Pages the confirmation e-mails link to; they post the token to /profile-changes/confirm.
     partners-confirm-url: ${PARTNERS_URL:https://partners.szammam.pl}/confirm-change

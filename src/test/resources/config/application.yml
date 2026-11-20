@@ -1,4 +1,9 @@
 # Test-only overrides (classpath:/config/ wins over classpath:/application.yml).
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
 szammam:
   notifications:
     log-only: true   # API tests replace the senders with mocks; the context test uses the logging ones

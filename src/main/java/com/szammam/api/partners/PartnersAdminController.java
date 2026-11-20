@@ -18,8 +18,14 @@ import com.szammam.identity.domain.Role;
 import com.szammam.identity.service.RoleService;
 
 import lombok.RequiredArgsConstructor;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springdoc.core.annotations.ParameterObject;
+import com.szammam.api.docs.ApiErrors;
 
 /** ADMIN and OWNER: role dictionary and audit log (every field). */
+@Tag(name = "Roles and audit", description = "ADMIN and OWNER")
 @RestController
 @RequestMapping("/api/partners/v1")
 @RequiredArgsConstructor
@@ -35,18 +41,21 @@ class PartnersAdminController {
         }
     }
 
+    @Operation(summary = "Role dictionary")
     @GetMapping("/roles")
     List<RoleView> roles() {
         return roleService.findAll().stream().map(RoleView::from).toList();
     }
 
+    @Operation(summary = "Audit trail", description = "Newest first; every filter is optional. Snapshots never contain passwords.")
+    @ApiErrors({"invalid_sort"})
     @GetMapping("/audit-logs")
     PageResponse<AuditLogResponse> auditLogs(
             @RequestParam(required = false) String entityType,
             @RequestParam(required = false) String entityId,
             @RequestParam(required = false) UUID actorUserId,
             @RequestParam(required = false) String action,
-            @PageableDefault(size = 50, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
+            @ParameterObject @PageableDefault(size = 50, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
         return PageResponse.of(auditService.search(entityType, entityId, actorUserId, action, pageable),
                 AuditLogResponse::from);
     }
