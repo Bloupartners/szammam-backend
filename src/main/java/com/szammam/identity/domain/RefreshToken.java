@@ -37,7 +37,10 @@ public class RefreshToken {
     @JoinColumn(name = "device_id")
     private Device device;
 
-    @Column(name = "token_hash", nullable = false, unique = true, length = 255)
+    @Column(name = "client_type", nullable = false, columnDefinition = "client_type")
+    private ClientType clientType;
+
+    @Column(name = "token_hash", nullable = false, unique = true, length = 64)
     private String tokenHash;
 
     @Column(name = "expires_at", nullable = false)
@@ -50,9 +53,10 @@ public class RefreshToken {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    public RefreshToken(User user, Device device, String tokenHash, Instant expiresAt) {
+    public RefreshToken(User user, Device device, ClientType clientType, String tokenHash, Instant expiresAt) {
         this.user = user;
         this.device = device;
+        this.clientType = clientType;
         this.tokenHash = tokenHash;
         this.expiresAt = expiresAt;
     }

@@ -64,6 +64,7 @@ public class OtpService {
                 }
                 yield userId;
             }
+            case EMAIL_CHANGE -> throw ApiException.badRequest("purpose_unsupported", "Unsupported purpose");
         };
 
         String code = TokenHasher.numericCode(properties.otp().length());
@@ -123,6 +124,7 @@ public class OtpService {
                 user.setPhoneVerifiedAt(now);
                 yield new VerifyResult(user.getId(), null);
             }
+            case EMAIL_CHANGE -> throw ApiException.badRequest("purpose_unsupported", "Unsupported purpose");
         };
     }
 

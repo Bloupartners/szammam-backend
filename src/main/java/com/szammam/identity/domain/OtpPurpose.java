@@ -6,7 +6,7 @@ import com.szammam.common.persistence.DbEnumConverter;
 import jakarta.persistence.Converter;
 
 public enum OtpPurpose implements DbEnum {
-    LOGIN, PHONE_VERIFICATION, PHONE_CHANGE;
+    LOGIN, PHONE_VERIFICATION, PHONE_CHANGE, EMAIL_CHANGE;
 
     @Converter(autoApply = true)
     public static class JpaConverter extends DbEnumConverter<OtpPurpose> {

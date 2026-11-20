@@ -21,6 +21,7 @@ import com.szammam.TestData;
 import com.szammam.TestcontainersConfiguration;
 import com.szammam.audit.domain.AuditLog;
 import com.szammam.audit.repository.AuditLogRepository;
+import com.szammam.identity.domain.ClientType;
 import com.szammam.identity.domain.Device;
 import com.szammam.identity.domain.DevicePlatform;
 import com.szammam.identity.domain.OtpCode;
@@ -58,7 +59,7 @@ class IdentityRepositoryTest {
     @Test
     void rolesAreSeededBySzammamDb() {
         assertThat(roles.findAll()).extracting(Role::getCode)
-                .containsExactlyInAnyOrder("ADMIN", "VENDOR", "COURIER", "CUSTOMER");
+                .containsExactlyInAnyOrder("ADMIN", "VENDOR", "COURIER", "CUSTOMER", "OWNER");
     }
 
     @Test
@@ -165,11 +166,13 @@ class IdentityRepositoryTest {
         User user = newUser();
         Device device = devices.saveAndFlush(new Device(user, DevicePlatform.WEB));
         Instant now = Instant.now();
-        refreshTokens.saveAndFlush(new RefreshToken(user, device, "hash-" + UUID.randomUUID(), now.plusSeconds(3600)));
-        refreshTokens.saveAndFlush(new RefreshToken(user, null, "hash-" + UUID.randomUUID(), now.plusSeconds(3600)));
-        refreshTokens.saveAndFlush(new RefreshToken(user, null, "hash-" + UUID.randomUUID(), now.minusSeconds(1)));
+        refreshTokens.saveAndFlush(new RefreshToken(user, device, ClientType.MOBILE, "hash-" + UUID.randomUUID(), now.plusSeconds(3600)));
+        refreshTokens.saveAndFlush(new RefreshToken(user, null, ClientType.MOBILE, "hash-" + UUID.randomUUID(), now.plusSeconds(3600)));
+        RefreshToken expired = refreshTokens.saveAndFlush(
+                new RefreshToken(user, null, ClientType.MOBILE, "hash-" + UUID.randomUUID(), now.plusSeconds(60)));
 
-        assertThat(refreshTokens.findActiveByUserId(user.getId(), now)).hasSize(2);
+        assertThat(refreshTokens.findActiveByUserId(user.getId(), now.plusSeconds(120))).hasSize(2)
+                .doesNotContain(expired);
         assertThat(refreshTokens.revokeAllForUser(user.getId(), now)).isEqualTo(3);
         assertThat(refreshTokens.findActiveByUserId(user.getId(), now)).isEmpty();
     }

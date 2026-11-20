@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.szammam.common.web.ApiException;
 import com.szammam.identity.config.IdentityProperties;
+import com.szammam.identity.domain.ClientType;
 import com.szammam.identity.domain.Device;
 import com.szammam.identity.domain.RefreshToken;
 import com.szammam.identity.domain.User;
@@ -35,7 +36,7 @@ public class RefreshTokenService {
     public IssuedToken issue(User user, Device device) {
         String raw = TokenHasher.newToken();
         Instant expiresAt = clock.instant().plus(properties.refreshToken().ttl());
-        RefreshToken entity = refreshTokenRepository.save(new RefreshToken(user, device, TokenHasher.hash(raw), expiresAt));
+        RefreshToken entity = refreshTokenRepository.save(new RefreshToken(user, device, ClientType.MOBILE, TokenHasher.hash(raw), expiresAt));
         return new IssuedToken(raw, entity);
     }
 

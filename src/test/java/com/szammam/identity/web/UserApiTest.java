@@ -25,7 +25,7 @@ class UserApiTest extends AbstractApiTest {
     void listsSeededRoles() throws Exception {
         mvc.perform(get("/api/v1/roles"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].code", contains("ADMIN", "VENDOR", "COURIER", "CUSTOMER")));
+                .andExpect(jsonPath("$[*].code", contains("ADMIN", "VENDOR", "COURIER", "CUSTOMER", "OWNER")));
     }
 
     @Test
