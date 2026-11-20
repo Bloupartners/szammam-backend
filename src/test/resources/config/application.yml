@@ -1,5 +1,7 @@
 # Test-only overrides (classpath:/config/ wins over classpath:/application.yml).
 szammam:
+  notifications:
+    log-only: true   # API tests replace the senders with mocks; the context test uses the logging ones
   security:
     jwt:
       secret: dGVzdC1vbmx5LWp3dC1zZWNyZXQtdGhhdC1pcy1sb25nLWVub3VnaC0xMjM0NTY3OA==

@@ -1,6 +1,9 @@
 package com.szammam.identity.service;
 
-/** Delivers an e-mail. {@link LoggingEmailSender} is the development stand-in; replace it with SMTP or a provider. */
+/**
+ * Delivers an e-mail. {@link LoggingEmailSender} stands in for local development only; production needs a real
+ * e-mail provider bean, without which the application does not start.
+ */
 public interface EmailSender {
 
     void send(EmailMessage message);

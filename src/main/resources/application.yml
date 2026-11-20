@@ -50,6 +50,10 @@ management:
       show-details: never   # health is public; details would leak infrastructure
 
 szammam:
+  notifications:
+    # true only for local development: SMS codes and e-mails are logged and NOT sent. Off, the app needs real
+    # OtpSender and EmailSender beans and does not start without them.
+    log-only: false
   security:
     jwt:
       # Base64 of at least 32 random bytes (HS256). No default: the app refuses to start without it.

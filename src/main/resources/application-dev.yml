@@ -14,6 +14,8 @@ spring:
     password: ${DB_PASSWORD:app-local}
 
 szammam:
+  notifications:
+    log-only: true   # SMS codes and e-mails go to the log; nothing is sent
   security:
     jwt:
       # Dev-only secret. Production sets JWT_SECRET.
