@@ -29,9 +29,4 @@ public class Role {
 
     @Column(nullable = false, length = 60)
     private String name;
-
-    public Role(String code, String name) {
-        this.code = code;
-        this.name = name;
-    }
 }
