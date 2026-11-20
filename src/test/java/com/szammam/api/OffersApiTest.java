@@ -128,8 +128,24 @@ class OffersApiTest extends AbstractApiTest {
     }
 
     @Test
-    void offersExpireAndSellOutOnTheirOwn() throws Exception {
+    void anActiveOffersEndMayMoveButNotIntoThePastAndOnlyPublishOrCancelAreAsked() throws Exception {
         Panel vendor = vendorPanel(vendor().create());
+        String id = read(create(vendor, item(vendor), now().minus(Duration.ofDays(2)), now().plus(Duration.ofDays(1))), "$.id");
+        setStatus(vendor, id, "ACTIVE").andExpect(status().isOk());
+        change(vendor, id, "{\"endsAt\": \"%s\"}".formatted(now().minus(Duration.ofHours(1))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("invalid_period"));
+        for (String target : new String[] { "DRAFT", "EXPIRED", "SOLD_OUT", "ACTIVE" }) {
+            setStatus(vendor, id, target)
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("invalid_status_transition"));
+        }
+    }
+
+    @Test
+    void offersExpireAndSellOutOnTheirOwn() throws Exception {
+        TestVendor owner = vendor().create();
+        Panel vendor = vendorPanel(owner);
         String lunch = item(vendor);
         String expiring = read(create(vendor, lunch, now(), now().plus(Duration.ofHours(2))), "$.id");
         String selling = read(create(vendor, lunch, now(), now().plus(Duration.ofDays(5))), "$.id");
@@ -139,6 +155,7 @@ class OffersApiTest extends AbstractApiTest {
         jdbc.update("UPDATE offers SET quantity_sold = quantity_limit WHERE id = ?::uuid", selling);
 
         clock.advance(Duration.ofHours(3));
+        vendor = vendorPanel(owner);   // the access token (15 minutes) expired too
         mvc.perform(bearer(get(vendor.path("/offers/" + expiring)), vendor.token())).andExpect(jsonPath("$.status").value("EXPIRED"));
         mvc.perform(bearer(get(vendor.path("/offers/" + selling)), vendor.token())).andExpect(jsonPath("$.status").value("SOLD_OUT"));
         change(vendor, expiring, "{\"title\": \"X\"}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("offer_closed"));
@@ -190,5 +207,7 @@ class OffersApiTest extends AbstractApiTest {
         setStatus(admin, id, "ACTIVE").andExpect(status().isOk());
         setStatus(admin, id, "CANCELLED").andExpect(status().isOk());
         mvc.perform(bearer(get(admin.path("/offers/" + id)), admin.token())).andExpect(jsonPath("$.status").value("CANCELLED"));
+        String draft = read(create(admin, item(admin), now(), now().plus(Duration.ofDays(1))), "$.id");
+        mvc.perform(bearer(delete(admin.path("/offers/" + draft)), admin.token())).andExpect(status().isNoContent());
     }
 }

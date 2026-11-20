@@ -103,12 +103,13 @@ class MenuApiTest extends AbstractApiTest {
 
         patchJson(vendor, "/menu/items/" + id, """
                 {"price": 31, "categoryId": "", "foodType": "", "description": "", "allergens": ["gluten"],
-                 "available": false}""")
+                 "imageUrl": "", "available": false}""")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.price").value(31.0))
                 .andExpect(jsonPath("$.categoryId").doesNotExist())
                 .andExpect(jsonPath("$.foodType").doesNotExist())
                 .andExpect(jsonPath("$.description").doesNotExist())
+                .andExpect(jsonPath("$.imageUrl").doesNotExist())
                 .andExpect(jsonPath("$.allergens", hasSize(1)))
                 .andExpect(jsonPath("$.available").value(false));
         mvc.perform(bearer(get(vendor.path("/menu/items")), vendor.token())).andExpect(jsonPath("$", hasSize(1)));
@@ -134,9 +135,10 @@ class MenuApiTest extends AbstractApiTest {
         send(vendor, "/menu/items", "{\"name\": \"X\"}")
                 .andExpect(jsonPath("$.errors.price").isNotEmpty())
                 .andExpect(jsonPath("$.errors.vatRate").isNotEmpty());
-        send(vendor, "/menu/items", "{\"name\": \"X\", \"price\": 1, \"vatRate\": 8, \"allergens\": [\"pollen\"]}")
+        send(vendor, "/menu/items", "{\"name\": \"X\", \"price\": 1, \"vatRate\": 8, \"allergens\": [\"pollen\", \"gluten\"]}")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("unknown_allergen"));
+                .andExpect(jsonPath("$.code").value("unknown_allergen"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("pollen")));
         send(vendor, "/menu/items", "{\"name\": \"X\", \"price\": 1, \"vatRate\": 8, \"foodType\": \"%s\"}"
                 .formatted(foodType(false)))
                 .andExpect(status().isBadRequest())
@@ -180,6 +182,7 @@ class MenuApiTest extends AbstractApiTest {
         mvc.perform(bearer(get(admin.path("/menu/items")), admin.token())).andExpect(jsonPath("$", hasSize(1)));
         mvc.perform(bearer(get(admin.path("/menu/categories")), admin.token())).andExpect(jsonPath("$", hasSize(1)));
         patchJson(admin, "/menu/categories/" + cat, "{\"sortOrder\": 3}").andExpect(status().isOk());
+        mvc.perform(bearer(get(admin.path("/menu/categories/" + cat)), admin.token())).andExpect(jsonPath("$.sortOrder").value(3));
         mvc.perform(bearer(get(ADMIN + "/audit-logs").param("entityType", "menu_items").param("entityId", id),
                 admin.token())).andExpect(jsonPath("$.totalElements").value(2));
 
