@@ -1,0 +1,266 @@
+# Admin panel API — `/api/admin/v1`
+
+`admin.szammam.pl`, for `ADMIN` and `OWNER`: every user and vendor, roles, the food type dictionary, the audit log and approvals. Conventions, tokens, error codes and shared types: [README.md](README.md). Field-level rules: [../access-matrix.md](../access-matrix.md).
+
+**Roles**:
+- **ADMIN**: every user (roles except `ADMIN` and `OWNER`), every vendor, food types, devices, sessions, audit log.
+- **OWNER**: everything an ADMIN can, plus granting and revoking `ADMIN`, and approving ADMIN e-mail changes.
+
+The first OWNER is created on backend startup from configuration, never through the API. Vendors use the [partners panel](partners.md); a `VENDOR`-only account gets `403 not_an_admin` here.
+
+| Method | Path | Who | Success | Purpose |
+|---|---|---|---|---|
+| POST | `/auth/login` | – | 200 | Phone or e-mail + password; sets the refresh cookie |
+| POST | `/auth/refresh` | cookie + `X-Requested-With` | 200 | New access token; replaces the cookie |
+| POST | `/auth/logout` | cookie + `X-Requested-With` | 204 | End the session; clears the cookie |
+| GET / PATCH | `/users/me` | all | 200 / 202 | Own account |
+| POST | `/users/me/password` | all | 204 | Change own password |
+| GET | `/users/me/pending-changes` | all | 200 | Own changes waiting for approval |
+| GET / DELETE | `/sessions`, `/sessions/{id}` | all | 200 / 204 | Own sessions |
+| GET / POST | `/users` | all | 200 / 201 | Search users; create a user |
+| GET / PATCH / DELETE | `/users/{id}` | all | 200 / 200·202 / 204 | Read, change, delete (soft) |
+| PUT | `/users/{id}/password` | all | 204 | Set or reset a password |
+| POST | `/users/{id}/roles` | all | 200 | Grant a role |
+| DELETE | `/users/{id}/roles/{role}` | all | 200 | Revoke a role |
+| GET | `/users/{id}/devices` | all | 200 | Devices of a user (no push tokens) |
+| GET / DELETE | `/users/{id}/sessions`, `/users/{id}/sessions/{sessionId}` | all | 200 / 204 | Sessions of a user |
+| GET / POST | `/vendors` | all | 200 / 201 | Search vendors; create a vendor |
+| GET / PATCH / DELETE | `/vendors/{id}` | all | 200 / 200 / 204 | Read, change, delete a closed vendor (soft) |
+| POST | `/vendors/{id}/status` | all | 200 | Approve, pause, suspend, reinstate, close |
+| GET / POST | `/food-types` | all | 200 / 201 | Food type dictionary (inactive included); create |
+| PATCH | `/food-types/{id}` | all | 200 | Change or deactivate a food type |
+| GET | `/roles` | all | 200 | Role dictionary |
+| GET | `/audit-logs` | all | 200 | Audit trail |
+| GET | `/profile-changes/approvals` | OWNER | 200 | ADMIN e-mail changes waiting for approval |
+| POST | `/profile-changes/approvals/{id}/approve`, `.../reject` | OWNER | 200 | Decide one |
+
+An ADMIN on an OWNER-only endpoint gets `403 forbidden`. No or an invalid token gets `401 unauthorized`; a token from another surface (including the partners panel) too.
+
+## Types
+
+```ts
+/** Every field, for any user (and for themselves). */
+export interface AdminUser {
+  id: UUID;
+  fullName: string;
+  phoneNumber: string;
+  email: string | null;
+  phoneVerifiedAt: IsoDateTime | null;
+  phoneVerified: boolean;
+  status: UserStatus;
+  locale: string;
+  roles: Role[];
+  lastLoginAt: IsoDateTime | null;
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+}
+
+export interface UpdateMeRequest { fullName?: string; email?: string; phoneNumber?: string; locale?: string }
+
+export interface CreateUserRequest {
+  fullName: string;
+  phoneNumber: string;
+  email?: string;
+  password?: string;            // needed for panel sign-in; 10+ characters
+  locale?: string;              // default "pl"
+  status?: UserStatus;          // default ACTIVE
+  roles?: Role[];               // default ["CUSTOMER"]
+}
+
+export interface UpdateUserRequest {
+  fullName?: string;
+  phoneNumber?: string;
+  email?: string;               // "" removes it (not for another ADMIN; see below)
+  locale?: string;
+  status?: UserStatus;
+}
+
+export interface AdminDevice {
+  id: UUID;
+  platform: DevicePlatform;
+  appVersion: string | null;
+  lastSeenAt: IsoDateTime | null;
+  createdAt: IsoDateTime;       // no pushToken: never shown in the panel
+}
+
+/** Every field of a vendor. */
+export interface AdminVendor {
+  id: UUID;
+  userId: UUID;                 // the account that runs the vendor
+  name: string;
+  legalName: string | null;
+  taxId: string | null;         // NIP, 10 digits, unique among live vendors
+  description: string | null;
+  logoUrl: string | null;
+  contactPhone: string;
+  contactEmail: string | null;
+  status: VendorStatus;
+  offersPickup: boolean;
+  offersDelivery: boolean;
+  acceptsCash: boolean;
+  deliveryFee: number;          // PLN, 2 decimals
+  minOrderAmount: number;       // PLN, 2 decimals
+  deliveryRadiusKm: number | null;
+  commissionRate: number;       // 12.5 = 12.5 %
+  bankAccount: string | null;   // IBAN without spaces
+  foodTypes: string[];          // food type codes, sorted
+  approvedBy: UUID | null;
+  approvedAt: IsoDateTime | null;
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+}
+
+/** Exactly one of userId (an existing user) and owner (a new account). */
+export interface CreateVendorRequest {
+  userId?: UUID;
+  owner?: { fullName: string; phoneNumber: string; email?: string; password?: string; locale?: string };
+  name: string;
+  contactPhone: string;
+  commissionRate: number;       // 0-100, 2 decimals
+  legalName?: string;
+  taxId?: string;
+  description?: string;
+  logoUrl?: string;
+  contactEmail?: string;
+  offersPickup?: boolean;       // default true
+  offersDelivery?: boolean;     // default false
+  acceptsCash?: boolean;        // default false
+  deliveryFee?: number;         // default 0
+  minOrderAmount?: number;      // default 0
+  deliveryRadiusKm?: number;
+  bankAccount?: string;         // spaces allowed
+  foodTypes?: string[];
+}
+
+/** Every profile field of CreateVendorRequest except userId / owner, all optional; "" removes an optional text. */
+export type UpdateVendorRequest = Partial<Omit<CreateVendorRequest, 'userId' | 'owner'>>;
+
+export interface AdminFoodType {
+  id: number;
+  code: string;                 // fixed: lowercase letters, digits, _
+  nameEn: string;
+  namePl: string;
+  iconKey: string | null;
+  sortOrder: number;
+  active: boolean;
+}
+
+export interface RoleEntry { id: number; code: Role; name: string }
+
+export interface AuditLog {
+  id: number;
+  actorUserId: UUID | null;     // null = system (e.g. owner bootstrap, failed login)
+  action: string;               // create, update, delete, grant_role, revoke_role, set_password, change_password,
+                                // change_phone, change_status, login, login_failed, sign_up, request_change,
+                                // confirm_change, reject_change, bootstrap_owner
+  entityType: string;           // "users", "profile_changes", "vendors", "food_types"
+  entityId: string;
+  oldValues: Record<string, unknown> | null;
+  newValues: Record<string, unknown> | null;
+  ipAddress: string | null;
+  userAgent: string | null;
+  createdAt: IsoDateTime;
+}
+```
+
+## Sign-in
+
+As in the partners panel ([partners.md](partners.md#sign-in)), on `/api/admin/v1/auth/login`. The cookie has the path `/api/admin/v1/auth`, so the two panels' sessions never mix: one browser can be signed in to both.
+
+| Answer | Meaning |
+|---|---|
+| `200` | Signed in. Cookie `szammam_refresh` set (7 days, path `/api/admin/v1/auth`). |
+| `401 invalid_credentials` | Wrong login or password. The answer never says which. |
+| `403 not_an_admin` | Correct password, but the account has no `ADMIN` or `OWNER` role. |
+| `403 user_blocked` / `user_not_active` | Correct password, account `BLOCKED` / `PENDING`. |
+| `429 too_many_attempts` | 5 wrong passwords for this account in 15 minutes (counted over both panels). |
+
+Every refresh checks again that the account still has `ADMIN` or `OWNER`.
+
+## Own account (`/users/me`)
+
+`GET /users/me` → `AdminUser`. `PATCH /users/me` → `200`, or `202` when the e-mail change waits for the OWNER:
+
+| Field | OWNER | ADMIN |
+|---|---|---|
+| `fullName`, `locale` | at once | at once |
+| `phoneNumber` | at once (unverified) | at once (unverified) |
+| `email` | at once | OWNER approval (`202`); `409 email_taken` at once if taken |
+
+**Own password**: `POST /users/me/password`, as in the partners panel. **Sessions**: `GET /sessions`, `DELETE /sessions/{id}`.
+
+## Users
+
+**Search**: `GET /users?q=&status=&role=&page=0&size=20&sort=createdAt,desc` → `PageResponse<AdminUser>`.
+- `q`: part of the name, e-mail or phone, any letter case.
+- `status`: `PENDING` / `ACTIVE` / `BLOCKED`.
+- `role`: a role code.
+
+**Create**: `POST /users` → `201 AdminUser` with a `Location` header. The account is `ACTIVE` unless `status` says otherwise; with a `password` and the `VENDOR` role it can sign in to the partners panel at once. Errors: `409 phone_taken`, `409 email_taken`, `400 invalid_phone`, `400 weak_password`, `400 unknown_role`, `403 owner_required` (`ADMIN` role), `403 role_not_grantable` (`OWNER` role). To set up a business, prefer `POST /vendors` with `owner`: it creates the account and the vendor together.
+
+**Change**: `PATCH /users/{id}` → `200 AdminUser`.
+- A new phone number is unverified (`phoneVerified: false`) until the user verifies it.
+- Status `BLOCKED` or `PENDING` signs the user out everywhere at once.
+- Another **ADMIN**'s e-mail, changed by an ADMIN, waits for OWNER approval (`202`). The other fields in the same request apply at once, and removing that e-mail is `403 owner_required`. The OWNER changes it directly.
+- On your **own** id the own-account rules above apply, and `status` is `403 cannot_change_own_account`.
+
+**Delete**: `DELETE /users/{id}` → `204`. A soft delete: the user disappears from every list, all their sessions end, and their phone and e-mail become free. You cannot delete yourself or an OWNER.
+
+**Password**: `PUT /users/{id}/password` `{ "password" }` → `204`. All of the user's sessions end. Not for your own account; use `/users/me/password`.
+
+**Roles**:
+- Grant: `POST /users/{id}/roles` `{ "role": "VENDOR" }` → `200 AdminUser`. Granting a role the user already has is fine.
+- Revoke: `DELETE /users/{id}/roles/VENDOR` → `200 AdminUser`, or `404` if the user does not have it.
+- Only the OWNER grants or revokes `ADMIN` (`403 owner_required`). `OWNER` itself never changes here (`403 role_not_grantable`). Nobody changes their own roles.
+
+**The OWNER account**: an ADMIN can read it, but not change it, its password or its roles (`403 owner_protected`).
+
+**Devices and sessions of a user**:
+- `GET /users/{id}/devices` → `AdminDevice[]`, without push tokens.
+- `GET /users/{id}/sessions` → `Session[]`.
+- `DELETE /users/{id}/sessions/{sessionId}` → `204`: that session ends at once.
+
+## Vendors
+
+**Search**: `GET /vendors?q=&status=&foodType=&page=0&size=20&sort=createdAt,desc` → `PageResponse<AdminVendor>`.
+- `q`: part of the name, legal name, NIP, contact phone or e-mail.
+- `status`: a `VendorStatus`; `foodType`: a food type code.
+
+**Create**: `POST /vendors` → `201 AdminVendor` with a `Location` header, status `PENDING_REVIEW`.
+- `owner` creates a new `ACTIVE` account with the `VENDOR` role (give it a `password` so the vendor can sign in); `userId` uses an existing user, who gets the `VENDOR` role.
+- Errors: `400 account_required` (neither or both of `userId` / `owner`), `400 validation_failed` (see `errors`), `400 fulfillment_required`, `400 unknown_food_type`, `400 invalid_phone`, `404` (unknown `userId`), `409 vendor_exists` (the user already runs a live vendor), `409 tax_id_taken`, `409 phone_taken` / `email_taken` (new account).
+
+**Change**: `PATCH /vendors/{id}` → `200 AdminVendor`. Any profile field in any status, including `commissionRate`, `legalName`, `taxId` and `bankAccount`; `""` removes an optional text; `foodTypes` replaces the list. Same errors as create; `status` is not part of it (`400 malformed_request`).
+
+**Status**: `POST /vendors/{id}/status` `{ "status": "ACTIVE" }` → `200 AdminVendor`. Every change is audited (`change_status`).
+
+| From | To |
+|---|---|
+| `PENDING_REVIEW` | `ACTIVE` (approve: sets `approvedBy`, `approvedAt`), `CLOSED` |
+| `ACTIVE` | `PAUSED`, `SUSPENDED`, `CLOSED` |
+| `PAUSED` | `ACTIVE`, `SUSPENDED`, `CLOSED` |
+| `SUSPENDED` | `ACTIVE` (reinstate), `CLOSED` |
+| `CLOSED` | – (final) |
+
+Anything else is `409 invalid_status_transition`. The vendor can only pause and resume ([partners.md](partners.md#own-business-vendor)).
+
+**Delete**: `DELETE /vendors/{id}` → `204`. Only `CLOSED` vendors (`409 vendor_not_closed`). A soft delete: the vendor disappears everywhere; the account keeps its `VENDOR` role and may get a new vendor.
+
+## Food types
+
+- `GET /food-types` → `AdminFoodType[]`, inactive included, by `sortOrder`, then `code`.
+- `POST /food-types` `{ "code", "nameEn", "namePl", "iconKey"?, "sortOrder"?, "active"? }` → `201 AdminFoodType`. `409 code_taken`.
+- `PATCH /food-types/{id}` `{ "nameEn"?, "namePl"?, "iconKey"?, "sortOrder"?, "active"? }` → `200`. `code` never changes (`400 malformed_request`); `""` removes the icon.
+- There is no delete: set `active: false`. Inactive entries are hidden from vendors and customers and cannot be newly chosen (`400 unknown_food_type`); vendors that already use them keep them.
+
+## Roles and audit
+
+- `GET /roles` → `RoleEntry[]`: `ADMIN`, `VENDOR`, `COURIER`, `CUSTOMER`, `OWNER`.
+- `GET /audit-logs?entityType=vendors&entityId=<id>&actorUserId=<id>&action=update&page=0&size=50` → `PageResponse<AuditLog>`, newest first. Every filter is optional. Snapshots never contain passwords.
+
+## OWNER approvals
+
+- `GET /profile-changes/approvals` → `PendingChange[]`: ADMIN e-mail changes waiting for a decision, oldest first. `userId` is the admin concerned.
+- `POST /profile-changes/approvals/{id}/approve` → `200 PendingChange` (`CONFIRMED`). The e-mail changes, or `409 email_taken` if it was taken meanwhile.
+- `POST /profile-changes/approvals/{id}/reject` → `200 PendingChange` (`REJECTED`).
+- Unknown, already decided or expired (7 days) → `404`.

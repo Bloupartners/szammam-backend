@@ -1,14 +1,15 @@
 # Szammam API — Frontend Guide
 
-Three API surfaces, one file each. Who may read or write which field is defined in [../access-matrix.md](../access-matrix.md); every cell is covered by a test.
+Four API surfaces, one file each. Who may read or write which field is defined in [../access-matrix.md](../access-matrix.md); every cell is covered by a test.
 
 | File | Surface | Base path | Client | Sign-in |
 |---|---|---|---|---|
 | [mobile.md](mobile.md) | Mobile app (Android, iOS) | `/api/mobile/v1` | any active user | SMS code → access token + refresh token in the body |
-| [partners.md](partners.md) | Partners panel, `partners.szammam.pl` | `/api/partners/v1` | `ADMIN`, `VENDOR`, `OWNER` | phone or e-mail + password → access token, refresh token in a cookie |
+| [partners.md](partners.md) | Partners panel, `partners.szammam.pl` | `/api/partners/v1` | `VENDOR` (own business) | phone or e-mail + password → access token, refresh token in a cookie |
+| [admin.md](admin.md) | Admin panel, `admin.szammam.pl` | `/api/admin/v1` | `ADMIN`, `OWNER` | phone or e-mail + password → access token, refresh token in a cookie |
 | [landing.md](landing.md) | Landing page, `szammam.pl` | `/api/landing/v1` | customers | SMS code → access token, refresh token in a cookie |
 
-A token issued by one surface is rejected by the other two (`401`). The same account works on every surface it is allowed on: a vendor signs in to the panel with a password and to the mobile app with an SMS code.
+A token issued by one surface is rejected by the other three (`401`). The same account works on every surface it is allowed on: a vendor signs in to the partners panel with a password and to the mobile app with an SMS code; an account with `ADMIN` and `VENDOR` signs in to each panel separately and has admin rights only in the admin panel.
 
 ## Conventions
 
@@ -17,12 +18,13 @@ A token issued by one surface is rejected by the other two (`401`). The same acc
 | Base URL (local) | `http://localhost:8080` |
 | Format | JSON in and out. Send `Content-Type: application/json` with every body. |
 | Unknown fields | **Rejected**: a body with a field the endpoint does not accept returns `400 malformed_request`. A field your role may not write is not silently ignored. |
-| IDs | UUID strings (UUIDv7) for users, devices, sessions and pending changes. Roles use small integers; audit logs use integers. |
+| IDs | UUID strings (UUIDv7) for users, vendors, devices, sessions and pending changes. Roles and food types use small integers; audit logs use integers. |
 | Timestamps | ISO-8601 in UTC, e.g. `"2026-11-20T09:50:22.418734Z"`. |
 | Nulls | Optional fields you may read are included with `null`. Fields your role may **not** read are **absent** from the JSON. |
 | Enums | Upper case: `ACTIVE`, `ANDROID`, `EMAIL_LINK`. (Audit `oldValues` / `newValues` snapshots store database values, e.g. `"active"`.) |
 | Phone numbers | E.164: `+48500000101`. Spaces, dashes, dots and brackets are removed before checking, so `+48 500 000 101` works. |
 | Partial updates | `PATCH`: send only the fields you change; missing or `null` = unchanged. |
+| Money | JSON numbers in PLN with 2 decimals (`7.00` may arrive as `7.0`); percentages likewise (`12.5` = 12.5 %). |
 | `202 Accepted` | Returned by a `PATCH` when part of it waits for confirmation (e-mail link, SMS code or OWNER approval). The body shows the user **as it is now**. |
 
 ## Authentication
@@ -35,16 +37,16 @@ The token stops working **at once**, not only when it expires, if:
 
 **Refresh token**: exchange it for a new pair before the access token expires. Every refresh **replaces** it (rotation): store the new one and drop the old one.
 
-| | Mobile | Partners panel and landing page |
+| | Mobile | Partners panel, admin panel and landing page |
 |---|---|---|
 | Where the refresh token lives | response body; keep it in secure storage (Keychain / Keystore) | `szammam_refresh` cookie: httpOnly, Secure, SameSite=Strict, sent only to `<base>/auth`. JavaScript never sees it. |
 | Lifetime | 30 days | 7 days |
 | How to refresh | `POST /auth/refresh` with `{"refreshToken": "..."}` | `POST /auth/refresh` with `credentials: 'include'` and the `X-Requested-With` header |
 
-**Panel and landing: always send `X-Requested-With`** (any value, e.g. `XMLHttpRequest`) on `/auth/refresh` and `/auth/logout`. Without it they return `403 csrf_header_required`. It proves the call comes from your app and not from a form or another `*.szammam.pl` page.
+**Panels and landing: always send `X-Requested-With`** (any value, e.g. `XMLHttpRequest`) on `/auth/refresh` and `/auth/logout`. Without it they return `403 csrf_header_required`. It proves the call comes from your app and not from a form or another `*.szammam.pl` page.
 
 ```ts
-// Partners panel / landing page
+// Partners panel / admin panel / landing page
 const res = await fetch(`${base}/auth/refresh`, {
   method: 'POST',
   credentials: 'include',                       // sends the httpOnly cookie
@@ -57,7 +59,7 @@ const res = await fetch(`${base}/auth/refresh`, {
 - Used again later, it counts as **stolen**: every session of the user ends and they must sign in again.
 - On `401` from any call: refresh once. If that also fails, send the user to sign-in.
 
-**CORS**: only the configured origins may call the browser surfaces with credentials: `https://partners.szammam.pl` (panel), `https://szammam.pl` and `https://www.szammam.pl` (landing). With the `dev` profile, `http://localhost:5173` (panel) and `http://localhost:5174` (landing) are allowed too. The mobile API sends no CORS headers.
+**CORS**: only the configured origins may call the browser surfaces with credentials, each only its own API: `https://partners.szammam.pl` (partners panel), `https://admin.szammam.pl` (admin panel), `https://szammam.pl` and `https://www.szammam.pl` (landing). With the `dev` profile, `http://localhost:5173` (partners), `http://localhost:5175` (admin) and `http://localhost:5174` (landing) are allowed too. The mobile API sends no CORS headers.
 
 ## SMS codes
 
@@ -115,12 +117,16 @@ Validation errors add a field → message map:
 | `email_required` | 400 / 409 | `400`: own e-mail cannot be removed. `409`: a vendor's name change is confirmed by e-mail, so an e-mail is needed first |
 | `invalid_confirmation` | 400 | `emailConfirmation` other than `EMAIL_LINK` or `SMS_OTP` |
 | `invalid_confirmation_token` | 400 | e-mail link invalid, expired (24 h), already used or replaced by a newer request |
+| `account_required` | 400 | vendor create without, or with both, `userId` and `owner` |
+| `fulfillment_required` | 400 | a vendor with neither pickup nor delivery |
+| `unknown_food_type` | 400 | food type code that does not exist or is inactive |
 | `unauthorized` | 401 | missing, invalid or expired access token, ended session, or user no longer active |
 | `invalid_credentials` | 401 | panel login: wrong login or password (never says which) |
 | `invalid_refresh_token` | 401 | refresh token missing, invalid, expired, ended or reused |
 | `forbidden` | 403 | your role may not use this endpoint |
-| `field_read_only` | 403 | your role may not change this field (e.g. a vendor's phone) |
-| `not_a_partner` | 403 | panel login of an account without `ADMIN`, `VENDOR` or `OWNER` |
+| `field_read_only` | 403 | your role may not change this field (e.g. a vendor's phone, or their NIP after approval) |
+| `not_a_partner` | 403 | partners panel login of an account without `VENDOR` (admins use the admin panel) |
+| `not_an_admin` | 403 | admin panel login of an account without `ADMIN` or `OWNER` |
 | `user_blocked` | 403 | sign-in of a blocked account |
 | `user_not_active` | 403 | panel login of a `PENDING` account |
 | `owner_required` | 403 | only the OWNER may do this (ADMIN role, admin e-mail removal) |
@@ -130,14 +136,21 @@ Validation errors add a field → message map:
 | `csrf_header_required` | 403 | panel / landing `/auth/refresh` or `/auth/logout` without `X-Requested-With` |
 | `not_found` | 404 | unknown id, or a device / session that is not yours |
 | `no_pending_change` | 404 | SMS confirmation without an e-mail change waiting for an SMS code |
+| `no_vendor` | 404 | partners panel: the account has no vendor yet (an admin creates it) |
 | `phone_taken` | 409 | phone already used by another account (admin create / update, phone change at confirmation) |
 | `email_taken` | 409 | e-mail already used (admin create / update, own change at confirmation) |
 | `push_token_taken` | 409 | device update with a push token of another device |
+| `vendor_exists` | 409 | the account already runs a live vendor |
+| `vendor_closed` | 409 | a vendor changing their `CLOSED` business |
+| `vendor_not_closed` | 409 | deleting a vendor that is not `CLOSED` |
+| `invalid_status_transition` | 409 | vendor status change the workflow does not allow |
+| `tax_id_taken` | 409 | NIP already used by another live vendor |
+| `code_taken` | 409 | food type code already exists |
 | `data_conflict` | 409 | two requests raced on a unique value; retry or show a generic error |
 | `otp_cooldown` | 429 | new code requested within 60 s; `Retry-After` |
 | `otp_limit` | 429 | 5 codes per hour or 10 per day for this number; `Retry-After` |
 | `otp_attempts_exceeded` | 429 | 5 wrong guesses for this code; request a new one |
-| `too_many_attempts` | 429 | panel login locked after 5 wrong passwords in 15 minutes; `Retry-After` |
+| `too_many_attempts` | 429 | panel login (either panel) locked after 5 wrong passwords in 15 minutes; `Retry-After` |
 
 ## Shared TypeScript types
 
@@ -147,7 +160,8 @@ export type IsoDateTime = string;
 export type Role = 'ADMIN' | 'VENDOR' | 'COURIER' | 'CUSTOMER' | 'OWNER';
 export type UserStatus = 'PENDING' | 'ACTIVE' | 'BLOCKED';
 export type DevicePlatform = 'ANDROID' | 'IOS' | 'WEB';
-export type ClientType = 'PARTNERS' | 'MOBILE' | 'LANDING';
+export type ClientType = 'PARTNERS' | 'MOBILE' | 'LANDING' | 'ADMIN';
+export type VendorStatus = 'PENDING_REVIEW' | 'ACTIVE' | 'PAUSED' | 'SUSPENDED' | 'CLOSED';
 export type EmailConfirmation = 'EMAIL_LINK' | 'SMS_OTP';
 
 export interface PageResponse<T> {
@@ -189,6 +203,16 @@ export interface OtpVerifyRequest {
   fullName?: string;            // needed only when the phone has no account yet (sign-up)
 }
 
+/** An entry of the food type dictionary (active ones; admins also see AdminFoodType). */
+export interface FoodType {
+  id: number;
+  code: string;                 // what vendors and menus refer to
+  nameEn: string;
+  namePl: string;
+  iconKey: string | null;
+  sortOrder: number;
+}
+
 /** One active session; the token itself is never returned. */
 export interface Session {
   id: UUID;
@@ -220,6 +244,6 @@ Some own changes wait for confirmation (rules in [../access-matrix.md](../access
 |---|---|---|---|
 | `EMAIL_LINK` | new address (e-mail change) or current address (vendor name change) | the link opens `https://partners.szammam.pl/confirm-change?token=...` (panel users) or `https://szammam.pl/confirm-change?token=...` (customers); that page posts the token to `POST /profile-changes/confirm` | 24 h |
 | `SMS_OTP` | the user's phone | `POST .../email/confirm` with the code | 24 h (the code itself: 5 min) |
-| `OWNER_APPROVAL` | nobody | the OWNER approves or rejects in the panel | 7 days |
+| `OWNER_APPROVAL` | nobody | the OWNER approves or rejects in the admin panel | 7 days |
 
 A new request for the same field replaces the open one, whose link stops working. Asking for an address that another account uses looks the same as any other request, but no link is sent, so it can never be confirmed. This keeps registered addresses private.
