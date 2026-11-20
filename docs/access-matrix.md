@@ -95,6 +95,48 @@ Other vendors: ADMIN sees all vendors (list, search by name / NIP / phone, filte
 | create / edit (`code`, `nameEn`, `namePl`, `sortOrder`, `iconKey`, `isActive`) | W | - | - |
 | delete | - (deactivate instead; vendors keep their links) | - | - |
 
+## Locations, vehicles and schedule (`vendor_locations`, `vehicles`, `vendor_schedules`)
+
+Where and when a vendor sells. The vendor manages their own in the partners panel (`/vendor/locations`, `/vendor/vehicles`, `/vendor/schedules`); an `ADMIN` manages any vendor's in the admin panel (`/vendors/{id}/locations`, ...). A `CLOSED` vendor's entries are read-only for the vendor (`409 vendor_closed`). Every change is in the audit log.
+
+**Locations**
+
+| Field | Admin · ADMIN (any vendor) | Partners · VENDOR (own) |
+|---|---|---|
+| `id`, `createdAt` | R | R |
+| `name`, `kind` (`FIXED_POINT` / `ROUTE_STOP`), `addressLine`, `city`, `postalCode` | RW | RW |
+| `latitude`, `longitude` | RW (both or neither) | RW (both or neither) |
+| `active` | RW | RW |
+| `updatedAt` | R | - |
+| delete | W (only while no schedule, stock or order uses it; otherwise `409 location_in_use`: deactivate it) | W (same) |
+
+**Vehicles**
+
+| Field | Admin · ADMIN (any vendor) | Partners · VENDOR (own) |
+|---|---|---|
+| `id`, `createdAt` | R | R |
+| `type` (`CART` / `BIKE` / `CAR` / `VAN` / `FOOD_TRUCK`), `name`, `registrationNo` | RW | RW |
+| `active` | RW | RW |
+| `updatedAt` | R | - |
+| delete | W (only while no schedule, courier or delivery uses it; otherwise `409 vehicle_in_use`: deactivate it) | W (same) |
+
+**Schedule** (weekly timetable, local Warsaw time)
+
+| Field | Admin · ADMIN (any vendor) | Partners · VENDOR (own) |
+|---|---|---|
+| `id`, `createdAt` | R | R |
+| `locationId` (the vendor's own, active location) | RW | RW |
+| `vehicleId` (optional; the vendor's own, active vehicle) | RW | RW |
+| `weekday` (1 = Monday ... 7 = Sunday), `startTime`, `endTime` (`HH:mm`, end after start) | RW | RW |
+| `validFrom`, `validTo` (optional dates; `validTo` not before `validFrom`) | RW | RW |
+| `updatedAt` | R | - |
+| delete | W | W |
+
+Rules:
+- A location or vehicle of another vendor is `404`; an inactive one cannot be put in a new or changed entry (`400 location_inactive` / `vehicle_inactive`).
+- One vehicle cannot be in two places at once: entries with the same vehicle on the same weekday whose times and validity periods overlap are refused (`409 schedule_overlap`). Without a vehicle, overlaps are allowed (e.g. two carts at two stops).
+- Deactivating a location or vehicle keeps its schedule entries; they stay visible and can be changed or deleted.
+
 ## Devices (`devices`)
 
 | Field | Admin · ADMIN | Partners · VENDOR | Mobile (own) |
@@ -134,5 +176,5 @@ An ended session's access token stops working at once.
 - Two panels: vendors manage their own business in the partners panel; `ADMIN` / `OWNER` manage the platform (all users and vendors, approvals, audit log, analytics) in the admin panel. User management, roles, the audit log and `OWNER` approvals moved from partners to admin.
 - One login per vendor (no staff accounts).
 - A vendor who is also a customer uses the mobile app with the same account. The mobile app is for customers and has no management fields; vendors use it to preview their own business.
-- Vendor business data is built in phases, each added to this matrix first: A vendor profile (this version) · B locations, schedule, vehicles · C couriers · D menu, allergens, stock, offers · E orders (vendor side; customer ordering on mobile is the next round) · F analytics (live SQL aggregates).
+- Vendor business data is built in phases, each added to this matrix first: A vendor profile · B locations, schedule, vehicles (this version) · C couriers · D menu, allergens, stock, offers · E orders (vendor side; customer ordering on mobile is the next round) · F analytics (live SQL aggregates).
 - Payments in this round: cash or card on pickup only, no payment provider. Couriers are managed by their vendor; a courier app comes later.
