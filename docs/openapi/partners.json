@@ -34,6 +34,9 @@
     "description" : "The vendor's own couriers",
     "name" : "Couriers"
   }, {
+    "description" : "The vendor's own sales figures and payouts",
+    "name" : "Analytics"
+  }, {
     "description" : "Own active sessions on every surface",
     "name" : "Sessions"
   }, {
@@ -914,6 +917,275 @@
         } ],
         "summary" : "Change own business",
         "tags" : [ "Vendor" ]
+      }
+    },
+    "/api/partners/v1/vendor/analytics/sales" : {
+      "get" : {
+        "description" : "Completed orders and revenue per day, or per ISO week (period = its Monday). Periods without orders are 0.",
+        "operationId" : "sales",
+        "parameters" : [ {
+          "description" : "yyyy-MM-dd",
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "yyyy-MM-dd",
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "groupBy",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "DAY",
+            "enum" : [ "DAY", "WEEK" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/VendorSalesView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad Request. `code`: `invalid_range`"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `unauthorized`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `forbidden`"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Not Found. `code`: `no_vendor`"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Sales by day or week",
+        "tags" : [ "Analytics" ]
+      }
+    },
+    "/api/partners/v1/vendor/analytics/summary" : {
+      "get" : {
+        "description" : "Orders placed in the period (Warsaw days, inclusive; default the last 30 days, at most 366); money from completed orders only.",
+        "operationId" : "summary",
+        "parameters" : [ {
+          "description" : "yyyy-MM-dd",
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "yyyy-MM-dd",
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VendorSummaryView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad Request. `code`: `invalid_range`"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `unauthorized`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `forbidden`"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Not Found. `code`: `no_vendor`"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Sales summary",
+        "tags" : [ "Analytics" ]
+      }
+    },
+    "/api/partners/v1/vendor/analytics/top-items" : {
+      "get" : {
+        "description" : "By quantity in completed orders. limit 1-50, default 10.",
+        "operationId" : "topItems",
+        "parameters" : [ {
+          "description" : "yyyy-MM-dd",
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "yyyy-MM-dd",
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TopItemView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad Request. `code`: `invalid_range`"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `unauthorized`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `forbidden`"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Not Found. `code`: `no_vendor`"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Best-selling items",
+        "tags" : [ "Analytics" ]
       }
     },
     "/api/partners/v1/vendor/couriers" : {
@@ -3397,6 +3669,62 @@
         "tags" : [ "Orders" ]
       }
     },
+    "/api/partners/v1/vendor/payouts" : {
+      "get" : {
+        "description" : "Newest period first. Created by settlement; read-only.",
+        "operationId" : "payouts",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PayoutView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `unauthorized`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `forbidden`"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Not Found. `code`: `no_vendor`"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Own payouts",
+        "tags" : [ "Analytics" ]
+      }
+    },
     "/api/partners/v1/vendor/schedules" : {
       "get" : {
         "description" : "By weekday (1 = Monday), then start time.",
@@ -5420,6 +5748,50 @@
           }
         }
       },
+      "PayoutView" : {
+        "type" : "object",
+        "properties" : {
+          "bankReference" : {
+            "type" : "string"
+          },
+          "cashCollected" : {
+            "type" : "number"
+          },
+          "commissionAmount" : {
+            "type" : "number"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "grossAmount" : {
+            "type" : "number"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "netAmount" : {
+            "type" : "number"
+          },
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "periodEnd" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "periodStart" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "PROCESSING", "PAID", "FAILED" ]
+          }
+        }
+      },
       "PickupCodeRequest" : {
         "type" : "object",
         "properties" : {
@@ -5682,6 +6054,25 @@
           }
         }
       },
+      "TopItemView" : {
+        "type" : "object",
+        "properties" : {
+          "itemName" : {
+            "type" : "string"
+          },
+          "menuItemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "revenue" : {
+            "type" : "number"
+          }
+        }
+      },
       "UpdateCategoryRequest" : {
         "type" : "object",
         "properties" : {
@@ -5928,6 +6319,65 @@
           "type" : {
             "type" : "string",
             "enum" : [ "CART", "BIKE", "CAR", "VAN", "FOOD_TRUCK" ]
+          }
+        }
+      },
+      "VendorSalesView" : {
+        "type" : "object",
+        "properties" : {
+          "completedOrders" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "period" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "revenue" : {
+            "type" : "number"
+          }
+        }
+      },
+      "VendorSummaryView" : {
+        "type" : "object",
+        "properties" : {
+          "averageOrderValue" : {
+            "type" : "number"
+          },
+          "cancellationRate" : {
+            "type" : "number"
+          },
+          "commission" : {
+            "type" : "number"
+          },
+          "completedOrders" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "netRevenue" : {
+            "type" : "number"
+          },
+          "orders" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "ordersByStatus" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "revenue" : {
+            "type" : "number"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },

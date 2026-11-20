@@ -76,6 +76,7 @@ class OpenApiConfig {
             Map.entry("offer_closed", HttpStatus.CONFLICT),
             Map.entry("limit_below_sold", HttpStatus.CONFLICT),
             Map.entry("reason_required", HttpStatus.BAD_REQUEST),
+            Map.entry("invalid_range", HttpStatus.BAD_REQUEST),
             Map.entry("invalid_pickup_code", HttpStatus.BAD_REQUEST),
             Map.entry("courier_required", HttpStatus.CONFLICT),
             Map.entry("courier_inactive", HttpStatus.CONFLICT),

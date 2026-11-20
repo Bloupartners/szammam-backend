@@ -180,9 +180,14 @@ class AnalyticsApiTest extends AbstractApiTest {
         as(tokens, get(PARTNERS + "/vendor/analytics/summary").param("from", "2030-01-01").param("to", "2031-05-01"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("invalid_range"));
-        as(tokens, get(PARTNERS + "/vendor/analytics/top-items").param("limit", "51"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("invalid_range"));
+        for (String limit : new String[] { "0", "51" }) {
+            as(tokens, get(PARTNERS + "/vendor/analytics/top-items").param("limit", limit))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("invalid_range"));
+        }
+        // only `from`: 30 days from it
+        as(tokens, get(PARTNERS + "/vendor/analytics/summary").param("from", "2031-02-01"))
+                .andExpect(jsonPath("$.to").value("2031-03-02"));
         as(tokens, get(PARTNERS + "/vendor/analytics/sales").param("groupBy", "YEAR"))
                 .andExpect(status().isBadRequest());
         as(panelUser("VENDOR"), get(PARTNERS + "/vendor/analytics/summary"))
