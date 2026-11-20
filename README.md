@@ -7,7 +7,7 @@ Four API surfaces for four clients. Who may read or write which field: [docs/acc
 | Surface | Base path | Client | Sign-in |
 |---|---|---|---|
 | Mobile | `/api/mobile/v1` | Android / iOS app, any active user | SMS code → JWT access token + rotating refresh token in the body |
-| Partners panel | `/api/partners/v1` | `partners.szammam.pl`: `VENDOR`, each on their own business (profile, locations, vehicles, schedule, couriers) | phone or e-mail + password → JWT, refresh token in an httpOnly cookie |
+| Partners panel | `/api/partners/v1` | `partners.szammam.pl`: `VENDOR`, each on their own business (profile, locations, vehicles, schedule, couriers, menu, stock, offers) | phone or e-mail + password → JWT, refresh token in an httpOnly cookie |
 | Admin panel | `/api/admin/v1` | `admin.szammam.pl`: `ADMIN`, `OWNER` (users, vendors, food types, audit, approvals) | phone or e-mail + password → JWT, refresh token in an httpOnly cookie |
 | Landing page | `/api/landing/v1` | `szammam.pl`: customer sign-up / sign-in | SMS code → JWT, refresh token in an httpOnly cookie |
 
@@ -78,7 +78,7 @@ Outside the `dev` profile the docs are off; set `OPENAPI_ENABLED=true` to serve 
    Other codes and links go the same way: the request's description names the variable (`emailCode`, `phoneCode`, `confirmToken`).
 4. **Refresh** when a request returns 401 (access tokens last 15 minutes): the folder's **Refresh** request. Mobile sends the saved refresh token in the body; the two panels and landing use the `szammam_refresh` cookie that Postman's cookie jar keeps, plus the `X-Requested-With` header the requests already have.
 
-Requests that need an id or a code that is not there yet skip themselves (the reason is in the Postman console), so a whole folder or the whole collection can run in the **Collection Runner**. Requests that change a sign-in detail swap the variables on success (**Change my password**: `ownerPassword` ↔ `ownerNewPassword` and `vendorPassword` ↔ `vendorNewPassword`; **Change phone**: `customerPhone` ↔ `customerNewPhone`), so the next run changes it back. **Admin › Vendors** creates a vendor with a new account, approves, closes and deletes it, and the location / vehicle / schedule folders add entries and delete them again, so repeated runs leave no clutter. **Remove device** signs the mobile session out (sessions on a removed device end). **Mobile › Danger zone › Delete my account** runs only with `allowDangerous` set to `true`.
+Requests that need an id or a code that is not there yet skip themselves (the reason is in the Postman console), so a whole folder or the whole collection can run in the **Collection Runner**. Requests that change a sign-in detail swap the variables on success (**Change my password**: `ownerPassword` ↔ `ownerNewPassword` and `vendorPassword` ↔ `vendorNewPassword`; **Change phone**: `customerPhone` ↔ `customerNewPhone`), so the next run changes it back. **Admin › Vendors** creates a vendor with a new account, approves, closes and deletes it, and the location / vehicle / schedule and menu / stock / offer folders add entries and delete them again, so repeated runs leave no clutter. **Remove device** signs the mobile session out (sessions on a removed device end). **Mobile › Danger zone › Delete my account** runs only with `allowDangerous` set to `true`.
 
 The specs can be imported too (Import → `http://localhost:8080/v3/api-docs/partners`, or a file from `docs/openapi/`), but they come without the sign-in scripts.
 
@@ -151,7 +151,8 @@ com.szammam
 ├── security/      filter chains, JWT issuing and validation, AuthUser principal, 401/403 bodies
 ├── identity/      domain · repository · service (sign-in, sessions, OTP, users, devices, profile changes, owner bootstrap)
 ├── vendor/        vendors: domain · repository · service (profile and status workflow, locations, vehicles, weekly schedule, couriers)
-├── dictionary/    admin-edited dictionaries (food types)
+├── catalog/       menu categories and items, daily stock, offers: domain · repository · service
+├── dictionary/    dictionaries: food types (admin-edited), allergens (EU reference data)
 ├── audit/         append-only audit log
 └── common/        clock, password encoder, enum converters, advisory locks, error handling, paging
 ```
@@ -161,5 +162,5 @@ com.szammam
 - **Notifications.** Real SMS and e-mail senders: implement `OtpSender` and `EmailSender` (e.g. https://textbee.dev/free-sms-api for SMS). Until then only the `dev` profile starts.
 - **IP-based rate limiting.** There is none for unknown logins and for code requests across many numbers; put it in front of the app (reverse proxy).
 - **Client IP behind a proxy.** Configure `server.forward-headers-strategy` so audit entries record the client and not the proxy.
-- **Vendor business data, phases D–F** (see docs/access-matrix.md, "Decisions"): menu, allergens, stock and offers; orders (vendor side); analytics. Phases A (admin panel, vendor profile, food types), B (locations, vehicles, weekly schedule) and C (couriers) are in place.
+- **Vendor business data, phases E–F** (see docs/access-matrix.md, "Decisions"): orders (vendor side); analytics. Phases A (admin panel, vendor profile, food types), B (locations, vehicles, weekly schedule), C (couriers) and D (menu, allergens, stock, offers) are in place.
 - **Courier app.** Couriers can be added and managed, but they do not sign in to update deliveries yet.
