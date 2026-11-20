@@ -46,12 +46,17 @@ class FoodTypesApiTest extends AbstractApiTest {
                 .andExpect(jsonPath("$.active").value(false))
                 .andExpect(jsonPath("$.iconKey").doesNotExist());
 
+        mvc.perform(bearer(json(patch(ADMIN + "/food-types/" + id), """
+                {"nameEn": " Ramen bowls "}"""), admin.access()))
+                .andExpect(jsonPath("$.nameEn").value("Ramen bowls"))
+                .andExpect(jsonPath("$.namePl").value("Zupa ramen"));
+
         mvc.perform(bearer(get(ADMIN + "/food-types"), admin.access()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].code", hasItem(code)));
         mvc.perform(bearer(get(ADMIN + "/audit-logs").param("entityType", "food_types").param("entityId", id),
                 admin.access()))
-                .andExpect(jsonPath("$.totalElements").value(2));
+                .andExpect(jsonPath("$.totalElements").value(3));
     }
 
     @Test

@@ -126,13 +126,13 @@ class AdminVendorsApiTest extends AbstractApiTest {
         createVendor(admin, """
                 {"name": "No owner", "contactPhone": "%s", "commissionRate": 10}""".formatted(TestData.phone()))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("owner_required"));
+                .andExpect(jsonPath("$.code").value("account_required"));
         createVendor(admin, """
                 {"userId": "%s", "owner": {"fullName": "X", "phoneNumber": "%s"},
                  "name": "Both", "contactPhone": "%s", "commissionRate": 10}"""
                 .formatted(user.id(), TestData.phone(), user.phone()))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("owner_required"));
+                .andExpect(jsonPath("$.code").value("account_required"));
         createVendor(admin, """
                 {"userId": "%s"}""".formatted(user.id()))
                 .andExpect(status().isBadRequest())
@@ -272,6 +272,11 @@ class AdminVendorsApiTest extends AbstractApiTest {
                 {"offersPickup": false}"""))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("fulfillment_required"));
+        // also when the request needs more lookups (food types, NIP), which must not flush a broken row first
+        as(admin, json(patch(ADMIN + "/vendors/" + vendor.id()), """
+                {"offersPickup": false, "foodTypes": ["%s"], "taxId": "%s"}""".formatted(foodType(true), taxId())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("fulfillment_required"));
         as(admin, json(patch(ADMIN + "/vendors/" + vendor.id()), """
                 {"taxId": "%s"}""".formatted(nip)))
                 .andExpect(status().isConflict())
@@ -284,6 +289,26 @@ class AdminVendorsApiTest extends AbstractApiTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("malformed_request"));
         as(admin, json(patch(ADMIN + "/vendors/" + UUID.randomUUID()), "{}")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void blankFiltersAreIgnoredTheIbanCanBeRemovedAndNoOpChangesAreNotAudited() throws Exception {
+        Tokens admin = panelUser("ADMIN");
+        TestVendor vendor = vendor().create();
+        as(admin, get(ADMIN + "/vendors").param("q", " ").param("foodType", " ").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)));
+
+        as(admin, json(patch(ADMIN + "/vendors/" + vendor.id()), """
+                {"bankAccount": "PL61 1090 1014 0000 0712 1981 2874"}"""))
+                .andExpect(jsonPath("$.bankAccount").value("PL61109010140000071219812874"));
+        as(admin, json(patch(ADMIN + "/vendors/" + vendor.id()), """
+                {"bankAccount": ""}"""))
+                .andExpect(jsonPath("$.bankAccount").doesNotExist());
+        as(admin, json(patch(ADMIN + "/vendors/" + vendor.id()), "{}")).andExpect(status().isOk());
+        as(admin, get(ADMIN + "/audit-logs").param("entityType", "vendors").param("entityId", vendor.id().toString())
+                .param("action", "update"))
+                .andExpect(jsonPath("$.totalElements").value(2));
     }
 
     // ------------------------------------------------------------------ status

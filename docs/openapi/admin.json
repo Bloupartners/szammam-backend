@@ -10,6 +10,9 @@
     "description" : "API server"
   } ],
   "tags" : [ {
+    "description" : "The food type dictionary",
+    "name" : "Food types"
+  }, {
     "description" : "Confirmation of own name and e-mail changes",
     "name" : "Profile changes"
   }, {
@@ -21,6 +24,9 @@
   }, {
     "description" : "ADMIN and OWNER",
     "name" : "Roles and audit"
+  }, {
+    "description" : "ADMIN and OWNER: every vendor",
+    "name" : "Vendors"
   }, {
     "description" : "Own active sessions on every surface",
     "name" : "Sessions"
@@ -316,6 +322,211 @@
         "tags" : [ "Auth" ]
       }
     },
+    "/api/admin/v1/food-types" : {
+      "get" : {
+        "description" : "Inactive ones included; by sortOrder, then code.",
+        "operationId" : "list",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdminFoodTypeView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `unauthorized`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `forbidden`"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Every food type",
+        "tags" : [ "Food types" ]
+      },
+      "post" : {
+        "description" : "code is fixed once created: lowercase letters, digits and _.",
+        "operationId" : "create_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateFoodTypeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminFoodTypeView"
+                }
+              }
+            },
+            "description" : "Created",
+            "headers" : {
+              "Location" : {
+                "description" : "URL of the new entry",
+                "style" : "simple"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad Request. `code`: `validation_failed`, `malformed_request`"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `unauthorized`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `forbidden`"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Conflict. `code`: `code_taken`"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Create a food type",
+        "tags" : [ "Food types" ]
+      }
+    },
+    "/api/admin/v1/food-types/{id}" : {
+      "patch" : {
+        "description" : "active=false hides it from vendors and customers; vendors that use it keep it. \"\" removes the icon.",
+        "operationId" : "update_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateFoodTypeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminFoodTypeView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad Request. `code`: `validation_failed`, `malformed_request`"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `unauthorized`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `forbidden`"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Not Found. `code`: `not_found`"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Change a food type",
+        "tags" : [ "Food types" ]
+      }
+    },
     "/api/admin/v1/profile-changes/approvals" : {
       "get" : {
         "description" : "OWNER only. Oldest first.",
@@ -544,7 +755,7 @@
     "/api/admin/v1/sessions" : {
       "get" : {
         "description" : "All surfaces, newest first; current marks the session of this request. Token values are never returned.",
-        "operationId" : "list",
+        "operationId" : "list_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -645,7 +856,7 @@
     "/api/admin/v1/users" : {
       "get" : {
         "description" : "q matches part of the name, e-mail or phone in any letter case. Default sort createdAt,desc; size at most 100.",
-        "operationId" : "search",
+        "operationId" : "search_1",
         "parameters" : [ {
           "description" : "Part of the name, e-mail or phone",
           "in" : "query",
@@ -752,7 +963,7 @@
       },
       "post" : {
         "description" : "ACTIVE unless status says otherwise; roles default to CUSTOMER. Only the OWNER grants ADMIN; nobody grants OWNER.",
-        "operationId" : "create",
+        "operationId" : "create_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -871,7 +1082,7 @@
       },
       "patch" : {
         "description" : "OWNER: everything at once. ADMIN: name, phone, locale at once; e-mail after OWNER approval (202).",
-        "operationId" : "update_1",
+        "operationId" : "update_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1055,7 +1266,7 @@
     "/api/admin/v1/users/{id}" : {
       "delete" : {
         "description" : "All their sessions end; phone and e-mail become free. Not yourself, not an OWNER.",
-        "operationId" : "delete",
+        "operationId" : "delete_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1107,7 +1318,7 @@
         "tags" : [ "Users" ]
       },
       "get" : {
-        "operationId" : "get",
+        "operationId" : "get_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1167,7 +1378,7 @@
       },
       "patch" : {
         "description" : "A new phone number is unverified. A non-ACTIVE status signs the user out. Another ADMIN's e-mail changed by an ADMIN waits for OWNER approval (202). On your own id the own-record rules apply and status cannot change.",
-        "operationId" : "update",
+        "operationId" : "update_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1693,6 +1904,509 @@
         "summary" : "End a session of a user",
         "tags" : [ "Users" ]
       }
+    },
+    "/api/admin/v1/vendors" : {
+      "get" : {
+        "description" : "q matches part of the name, legal name, NIP, contact phone or e-mail. Default sort createdAt,desc; size at most 100.",
+        "operationId" : "search",
+        "parameters" : [ {
+          "description" : "Part of the name, legal name, NIP, contact phone or e-mail",
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PENDING_REVIEW", "ACTIVE", "PAUSED", "SUSPENDED", "CLOSED" ]
+          }
+        }, {
+          "description" : "Food type code",
+          "in" : "query",
+          "name" : "foodType",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "default" : [ "createdAt,DESC" ],
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseAdminVendorView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad Request. `code`: `invalid_sort`"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `unauthorized`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `forbidden`"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Search vendors",
+        "tags" : [ "Vendors" ]
+      },
+      "post" : {
+        "description" : "For a new account (owner) or an existing user (userId), which gets the VENDOR role. Starts as PENDING_REVIEW. Booleans and amounts left out take the defaults: pickup on, delivery and cash off, fees 0.",
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateVendorRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminVendorView"
+                }
+              }
+            },
+            "description" : "Created",
+            "headers" : {
+              "Location" : {
+                "description" : "URL of the new vendor",
+                "style" : "simple"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad Request. `code`: `validation_failed`, `malformed_request`, `account_required`, `fulfillment_required`, `unknown_food_type`, `invalid_phone`, `weak_password`"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `unauthorized`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `forbidden`, `cannot_change_own_account`, `owner_protected`"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Not Found. `code`: `not_found`"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Conflict. `code`: `vendor_exists`, `tax_id_taken`, `phone_taken`, `email_taken`"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Create a vendor",
+        "tags" : [ "Vendors" ]
+      }
+    },
+    "/api/admin/v1/vendors/{id}" : {
+      "delete" : {
+        "description" : "Only CLOSED vendors. The account keeps its VENDOR role and may get a new vendor.",
+        "operationId" : "delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `unauthorized`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `forbidden`"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Not Found. `code`: `not_found`"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Conflict. `code`: `vendor_not_closed`"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Delete a closed vendor (soft)",
+        "tags" : [ "Vendors" ]
+      },
+      "get" : {
+        "operationId" : "get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminVendorView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `unauthorized`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `forbidden`"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Not Found. `code`: `not_found`"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "One vendor",
+        "tags" : [ "Vendors" ]
+      },
+      "patch" : {
+        "description" : "Any profile field, including the commission, NIP and bank account, in any status. \"\" removes an optional text. Status has its own endpoint.",
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminUpdateVendorRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminVendorView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad Request. `code`: `validation_failed`, `malformed_request`, `fulfillment_required`, `unknown_food_type`, `invalid_phone`"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `unauthorized`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `forbidden`"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Not Found. `code`: `not_found`"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Conflict. `code`: `tax_id_taken`"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Change a vendor",
+        "tags" : [ "Vendors" ]
+      }
+    },
+    "/api/admin/v1/vendors/{id}/status" : {
+      "post" : {
+        "description" : "PENDING_REVIEW → ACTIVE (approve) or CLOSED; ACTIVE ↔ PAUSED; ACTIVE / PAUSED → SUSPENDED; SUSPENDED → ACTIVE; any → CLOSED, which is final. Approving records who and when.",
+        "operationId" : "changeStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminVendorView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad Request. `code`: `validation_failed`, `malformed_request`"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `unauthorized`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `forbidden`"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Not Found. `code`: `not_found`"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Conflict. `code`: `invalid_status_transition`"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Change the status",
+        "tags" : [ "Vendors" ]
+      }
     }
   },
   "components" : {
@@ -1718,6 +2432,114 @@
           "platform" : {
             "type" : "string",
             "enum" : [ "ANDROID", "IOS", "WEB" ]
+          }
+        }
+      },
+      "AdminFoodTypeView" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "iconKey" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "nameEn" : {
+            "type" : "string"
+          },
+          "namePl" : {
+            "type" : "string"
+          },
+          "sortOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "AdminUpdateVendorRequest" : {
+        "type" : "object",
+        "properties" : {
+          "acceptsCash" : {
+            "type" : "boolean"
+          },
+          "bankAccount" : {
+            "type" : "string",
+            "pattern" : "^$|^[A-Z]{2}[0-9]{2}( ?[A-Z0-9]){11,30}$"
+          },
+          "commissionRate" : {
+            "type" : "number",
+            "maximum" : 100,
+            "minimum" : 0
+          },
+          "contactEmail" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "contactPhone" : {
+            "type" : "string",
+            "maxLength" : 30,
+            "minLength" : 0
+          },
+          "deliveryFee" : {
+            "type" : "number",
+            "minimum" : 0
+          },
+          "deliveryRadiusKm" : {
+            "type" : "number",
+            "exclusiveMinimum" : 0
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "foodTypes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "minLength" : 1
+            },
+            "uniqueItems" : true
+          },
+          "legalName" : {
+            "type" : "string",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "logoUrl" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "pattern" : "^$|^https?://\\S+$"
+          },
+          "minOrderAmount" : {
+            "type" : "number",
+            "minimum" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0,
+            "pattern" : "(?s).*\\S.*"
+          },
+          "offersDelivery" : {
+            "type" : "boolean"
+          },
+          "offersPickup" : {
+            "type" : "boolean"
+          },
+          "taxId" : {
+            "type" : "string",
+            "pattern" : "^$|^[0-9]{10}$"
           }
         }
       },
@@ -1767,6 +2589,90 @@
           "updatedAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "AdminVendorView" : {
+        "type" : "object",
+        "properties" : {
+          "acceptsCash" : {
+            "type" : "boolean"
+          },
+          "approvedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "approvedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "bankAccount" : {
+            "type" : "string"
+          },
+          "commissionRate" : {
+            "type" : "number"
+          },
+          "contactEmail" : {
+            "type" : "string"
+          },
+          "contactPhone" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "deliveryFee" : {
+            "type" : "number"
+          },
+          "deliveryRadiusKm" : {
+            "type" : "number"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "foodTypes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "legalName" : {
+            "type" : "string"
+          },
+          "logoUrl" : {
+            "type" : "string"
+          },
+          "minOrderAmount" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "offersDelivery" : {
+            "type" : "boolean"
+          },
+          "offersPickup" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING_REVIEW", "ACTIVE", "PAUSED", "SUSPENDED", "CLOSED" ]
+          },
+          "taxId" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -1866,6 +2772,42 @@
         },
         "required" : [ "currentPassword", "newPassword" ]
       },
+      "CreateFoodTypeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "string",
+            "maxLength" : 30,
+            "minLength" : 0,
+            "pattern" : "^[a-z][a-z0-9_]*$"
+          },
+          "iconKey" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "nameEn" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "namePl" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "sortOrder" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 32767,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "code", "nameEn", "namePl" ]
+      },
       "CreateUserRequest" : {
         "type" : "object",
         "properties" : {
@@ -1909,6 +2851,93 @@
         },
         "required" : [ "fullName", "phoneNumber" ]
       },
+      "CreateVendorRequest" : {
+        "type" : "object",
+        "properties" : {
+          "acceptsCash" : {
+            "type" : "boolean"
+          },
+          "bankAccount" : {
+            "type" : "string",
+            "pattern" : "^$|^[A-Z]{2}[0-9]{2}( ?[A-Z0-9]){11,30}$"
+          },
+          "commissionRate" : {
+            "type" : "number",
+            "maximum" : 100,
+            "minimum" : 0
+          },
+          "contactEmail" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "contactPhone" : {
+            "type" : "string",
+            "maxLength" : 30,
+            "minLength" : 0
+          },
+          "deliveryFee" : {
+            "type" : "number",
+            "minimum" : 0
+          },
+          "deliveryRadiusKm" : {
+            "type" : "number",
+            "exclusiveMinimum" : 0
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "foodTypes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "minLength" : 1
+            },
+            "uniqueItems" : true
+          },
+          "legalName" : {
+            "type" : "string",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "logoUrl" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "pattern" : "^$|^https?://\\S+$"
+          },
+          "minOrderAmount" : {
+            "type" : "number",
+            "minimum" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "offersDelivery" : {
+            "type" : "boolean"
+          },
+          "offersPickup" : {
+            "type" : "boolean"
+          },
+          "owner" : {
+            "$ref" : "#/components/schemas/NewOwnerRequest"
+          },
+          "taxId" : {
+            "type" : "string",
+            "pattern" : "^$|^[0-9]{10}$"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "commissionRate", "contactPhone", "name" ]
+      },
       "GrantRoleRequest" : {
         "type" : "object",
         "properties" : {
@@ -1936,6 +2965,37 @@
         },
         "required" : [ "login", "password" ]
       },
+      "NewOwnerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "fullName" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "locale" : {
+            "type" : "string",
+            "pattern" : "^[a-z]{2}(-[A-Z]{2})?$"
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "phoneNumber" : {
+            "type" : "string",
+            "maxLength" : 30,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "fullName", "phoneNumber" ]
+      },
       "PageResponseAdminUserView" : {
         "type" : "object",
         "properties" : {
@@ -1943,6 +3003,33 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/AdminUserView"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PageResponseAdminVendorView" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminVendorView"
             }
           },
           "page" : {
@@ -2079,6 +3166,47 @@
           }
         },
         "required" : [ "password" ]
+      },
+      "StatusRequest" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING_REVIEW", "ACTIVE", "PAUSED", "SUSPENDED", "CLOSED" ]
+          }
+        },
+        "required" : [ "status" ]
+      },
+      "UpdateFoodTypeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "iconKey" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "nameEn" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0,
+            "pattern" : "(?s).*\\S.*"
+          },
+          "namePl" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0,
+            "pattern" : "(?s).*\\S.*"
+          },
+          "sortOrder" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 32767,
+            "minimum" : 0
+          }
+        }
       },
       "UpdateMeRequest" : {
         "type" : "object",
