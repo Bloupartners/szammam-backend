@@ -71,3 +71,11 @@ szammam:
     ttl: 30d       # mobile
     web-ttl: 7d    # partners panel and landing (cookie)
   partners-url: ${PARTNERS_URL:https://partners.szammam.pl}
+  profile-changes:
+    # Pages the confirmation e-mails link to; they post the token to /profile-changes/confirm.
+    partners-confirm-url: ${PARTNERS_URL:https://partners.szammam.pl}/confirm-change
+    customer-confirm-url: ${LANDING_URL:https://szammam.pl}/confirm-change
+    link-ttl: 24h
+    approval-ttl: 7d
+  # First OWNER, created on startup while none exists (leave unset otherwise):
+  # SZAMMAM_OWNER_PHONE_NUMBER, SZAMMAM_OWNER_PASSWORD, SZAMMAM_OWNER_FULL_NAME, SZAMMAM_OWNER_EMAIL

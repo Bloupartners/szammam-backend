@@ -101,19 +101,24 @@ class PartnersUsersController {
                 .body(AdminUserView.from(user));
     }
 
-    /** On one's own id, the own-record rules apply and status cannot be changed. */
+    /**
+     * On one's own id, the own-record rules apply (an ADMIN's e-mail change waits for the OWNER: 202) and status
+     * cannot be changed.
+     */
     @PatchMapping("/{id}")
-    AdminUserView update(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
+    ResponseEntity<AdminUserView> update(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
             @Valid @RequestBody UpdateUserRequest request) {
         if (me.id().equals(id)) {
             if (request.status() != null) {
                 throw ApiException.forbidden("cannot_change_own_account", "You cannot change your own status");
             }
-            return AdminUserView.from(accountService.updatePanelSelf(me, request.fullName(), request.email(),
-                    request.phoneNumber(), request.locale()));
+            AccountService.SelfUpdate result = accountService.updatePanelSelf(me, request.fullName(), request.email(),
+                    request.phoneNumber(), request.locale(), null);
+            return ResponseEntity.status(result.confirmationPending() ? HttpStatus.ACCEPTED : HttpStatus.OK)
+                    .body(AdminUserView.from(result.user()));
         }
-        return AdminUserView.from(userService.update(me, id, new UserService.UpdateUserCommand(request.fullName(),
-                request.phoneNumber(), request.email(), request.locale(), request.status())));
+        return ResponseEntity.ok(AdminUserView.from(userService.update(me, id, new UserService.UpdateUserCommand(
+                request.fullName(), request.phoneNumber(), request.email(), request.locale(), request.status()))));
     }
 
     @DeleteMapping("/{id}")

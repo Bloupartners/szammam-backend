@@ -1,6 +1,9 @@
 package com.szammam.api.partners;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -11,10 +14,14 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.szammam.api.common.AccountDtos;
+import com.szammam.api.common.AccountDtos.EmailCodeRequest;
+import com.szammam.api.common.ProfileChangeController.ProfileChangeView;
 import com.szammam.api.common.UserViews.AdminUserView;
 import com.szammam.api.common.UserViews.VendorUserView;
+import com.szammam.identity.domain.ConfirmationType;
 import com.szammam.identity.domain.User;
 import com.szammam.identity.service.AccountService;
+import com.szammam.identity.service.ProfileChangeService;
 import com.szammam.identity.service.UserService;
 import com.szammam.security.AuthUser;
 
@@ -33,11 +40,16 @@ class PartnersMeController {
 
     private final UserService userService;
     private final AccountService accountService;
+    private final ProfileChangeService profileChangeService;
 
-    /** Every field a panel user may send for their own record; what applies depends on the role. */
+    /**
+     * Every field a panel user may send for their own record; what applies depends on the role. 202 Accepted means
+     * a change waits for confirmation (see GET /users/me/pending-changes).
+     */
     record UpdateMeRequest(
             @Size(max = 120) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String fullName,
             @Email @Size(max = 255) String email,
+            ConfirmationType emailConfirmation,
             @Size(max = 30) String phoneNumber,
             @Pattern(regexp = AccountDtos.LOCALE, message = "must look like pl or en-GB") String locale) {
     }
@@ -52,9 +64,22 @@ class PartnersMeController {
     }
 
     @PatchMapping
-    Object update(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody UpdateMeRequest request) {
-        return view(me, accountService.updatePanelSelf(me, request.fullName(), request.email(),
-                request.phoneNumber(), request.locale()));
+    ResponseEntity<Object> update(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody UpdateMeRequest request) {
+        AccountService.SelfUpdate result = accountService.updatePanelSelf(me, request.fullName(), request.email(),
+                request.phoneNumber(), request.locale(), request.emailConfirmation());
+        return ResponseEntity.status(result.confirmationPending() ? HttpStatus.ACCEPTED : HttpStatus.OK)
+                .body(view(me, result.user()));
+    }
+
+    @GetMapping("/pending-changes")
+    List<ProfileChangeView> pendingChanges(@AuthenticationPrincipal AuthUser me) {
+        return ProfileChangeView.from(profileChangeService.pending(me.id()));
+    }
+
+    /** Confirms the open e-mail change with the SMS code sent to the user's phone. */
+    @PostMapping("/email/confirm")
+    Object confirmEmail(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody EmailCodeRequest request) {
+        return view(me, profileChangeService.confirmBySms(me.id(), request.code()));
     }
 
     @PostMapping("/password")

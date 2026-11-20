@@ -11,11 +11,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.web.ApiException;
+import com.szammam.identity.domain.ConfirmationType;
 import com.szammam.identity.domain.OtpCode;
 import com.szammam.identity.domain.OtpPurpose;
+import com.szammam.identity.domain.ProfileField;
 import com.szammam.identity.domain.User;
 import com.szammam.identity.repository.UserRepository;
 import com.szammam.security.AuthUser;
+import com.szammam.security.Surface;
 
 import lombok.RequiredArgsConstructor;
 
@@ -29,12 +32,21 @@ public class AccountService {
     private final OtpService otpService;
     private final SessionService sessionService;
     private final AuditService auditService;
+    private final ProfileChangeService profileChangeService;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
 
-    /** Fields the user may change without confirmation (null = unchanged). */
+    /** Result of an own-record update: the user as it is now, and whether a change waits for confirmation. */
+    public record SelfUpdate(User user, boolean confirmationPending) {
+    }
+
+    /**
+     * Mobile and landing, own record: name and locale change directly; an e-mail change waits for the e-mail link
+     * (default) or an SMS code. null = unchanged.
+     */
     @Transactional
-    public User updateDirect(UUID userId, String fullName, String locale) {
+    public SelfUpdate updateCustomerSelf(UUID userId, String fullName, String email, String locale,
+            ConfirmationType emailConfirmation) {
         User user = userService.get(userId);
         Map<String, Object> before = UserService.snapshot(user);
         if (fullName != null) {
@@ -43,40 +55,99 @@ public class AccountService {
         if (locale != null) {
             user.setLocale(locale);
         }
-        userRepository.flush();
-        auditService.record(userId, "update", UserService.ENTITY, userId, before, UserService.snapshot(user));
-        return user;
+        boolean pending = email != null
+                && requestEmailChange(user, email, clientChoice(emailConfirmation), Surface.MOBILE);
+        audit(userId, before, user);
+        return new SelfUpdate(userService.get(userId), pending);
     }
 
     /**
-     * Partners panel, own record. ADMIN and OWNER change name, phone and locale directly; VENDOR only the locale
-     * (name and e-mail need confirmation, phone is read-only).
+     * Partners panel, own record (docs/access-matrix.md):
+     * <ul>
+     * <li>OWNER: everything directly;</li>
+     * <li>ADMIN: name, phone, locale directly; e-mail after OWNER approval;</li>
+     * <li>VENDOR: locale directly; name after an e-mail link to the current address; e-mail after an e-mail link
+     * to the new address or an SMS code; phone read-only.</li>
+     * </ul>
      */
     @Transactional
-    public User updatePanelSelf(AuthUser actor, String fullName, String email, String phoneNumber, String locale) {
+    public SelfUpdate updatePanelSelf(AuthUser actor, String fullName, String email, String phoneNumber,
+            String locale, ConfirmationType emailConfirmation) {
         User user = userService.get(actor.id());
-        if (!actor.isAdmin() && (phoneNumber != null || fullName != null)) {
-            throw fieldReadOnly(phoneNumber != null ? "phoneNumber" : "fullName");
-        }
-        if (email != null && !actor.isOwner()) {
-            throw fieldReadOnly("email");
+        if (!actor.isAdmin() && phoneNumber != null) {
+            throw fieldReadOnly("phoneNumber");
         }
         Map<String, Object> before = UserService.snapshot(user);
+        boolean pending = false;
+        if (locale != null) {
+            user.setLocale(locale);
+        }
         if (fullName != null) {
-            user.setFullName(fullName.trim());
+            if (actor.isAdmin()) {
+                user.setFullName(fullName.trim());
+            } else {
+                pending = requestNameChange(user, fullName.trim());
+            }
         }
         if (phoneNumber != null) {
             userService.changePhoneUnverified(user, phoneNumber);
         }
         if (email != null) {
-            userService.changeEmail(user, email);
+            if (actor.isOwner()) {
+                userService.changeEmail(user, email);
+            } else {
+                ConfirmationType confirmation = actor.isAdmin()
+                        ? ConfirmationType.OWNER_APPROVAL
+                        : clientChoice(emailConfirmation);
+                pending |= requestEmailChange(user, email, confirmation, Surface.PARTNERS);
+            }
         }
-        if (locale != null) {
-            user.setLocale(locale);
+        audit(actor.id(), before, user);
+        return new SelfUpdate(userService.get(actor.id()), pending);
+    }
+
+    private boolean requestNameChange(User user, String fullName) {
+        if (fullName.equals(user.getFullName())) {
+            return false;
         }
+        if (user.getEmail() == null) {
+            throw ApiException.conflict("email_required", "Add an e-mail address first: name changes are confirmed by e-mail");
+        }
+        profileChangeService.request(user, ProfileField.FULL_NAME, fullName, ConfirmationType.EMAIL_LINK,
+                Surface.PARTNERS);
+        return true;
+    }
+
+    private boolean requestEmailChange(User user, String email, ConfirmationType confirmation, Surface surface) {
+        String value = email.trim();
+        if (value.isEmpty()) {
+            throw ApiException.badRequest("email_required", "The e-mail address cannot be removed");
+        }
+        if (value.equalsIgnoreCase(user.getEmail())) {
+            return false;
+        }
+        userService.requireEmailFree(value);
+        profileChangeService.request(user, ProfileField.EMAIL, value, confirmation, surface);
+        return true;
+    }
+
+    /** What a client may choose for its own e-mail change: e-mail link (default) or SMS code. */
+    private static ConfirmationType clientChoice(ConfirmationType requested) {
+        if (requested == null) {
+            return ConfirmationType.EMAIL_LINK;
+        }
+        if (requested == ConfirmationType.OWNER_APPROVAL) {
+            throw ApiException.badRequest("invalid_confirmation", "emailConfirmation must be EMAIL_LINK or SMS_OTP");
+        }
+        return requested;
+    }
+
+    private void audit(UUID actorId, Map<String, Object> before, User user) {
         userRepository.flush();
-        auditService.record(actor.id(), "update", UserService.ENTITY, actor.id(), before, UserService.snapshot(user));
-        return userService.get(actor.id());
+        Map<String, Object> after = UserService.snapshot(user);
+        if (!after.equals(before)) {
+            auditService.record(actorId, "update", UserService.ENTITY, user.getId(), before, after);
+        }
     }
 
     /** Own password change: needs the current password; every other session of the user ends. */

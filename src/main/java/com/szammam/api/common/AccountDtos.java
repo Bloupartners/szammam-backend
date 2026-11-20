@@ -33,6 +33,10 @@ public final class AccountDtos {
     public record CodeSentResponse(Instant expiresAt) {
     }
 
+    public record EmailCodeRequest(
+            @NotBlank @Pattern(regexp = "\\d{4,8}", message = "must be 4-8 digits") String code) {
+    }
+
     // ------------------------------------------------------------------ devices
 
     public record RegisterDeviceRequest(@NotNull DevicePlatform platform, @Size(max = 255) String pushToken,
