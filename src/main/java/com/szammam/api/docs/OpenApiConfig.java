@@ -66,6 +66,8 @@ class OpenApiConfig {
             Map.entry("location_in_use", HttpStatus.CONFLICT),
             Map.entry("vehicle_in_use", HttpStatus.CONFLICT),
             Map.entry("schedule_overlap", HttpStatus.CONFLICT),
+            Map.entry("courier_exists", HttpStatus.CONFLICT),
+            Map.entry("account_not_active", HttpStatus.CONFLICT),
             Map.entry("no_vendor", HttpStatus.NOT_FOUND),
             Map.entry("vendor_exists", HttpStatus.CONFLICT),
             Map.entry("vendor_closed", HttpStatus.CONFLICT),

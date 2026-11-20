@@ -24,6 +24,10 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
     @Query("select distinct u from User u left join fetch u.roles ur left join fetch ur.role where u.id = :id")
     Optional<User> findWithRolesById(UUID id);
 
+    /** As {@link #findWithRolesById(UUID)}, by phone number. */
+    @Query("select distinct u from User u left join fetch u.roles ur left join fetch ur.role where u.phoneNumber = :phoneNumber")
+    Optional<User> findWithRolesByPhoneNumber(String phoneNumber);
+
     @Query("""
             select count(u) > 0 from User u join u.roles ur
             where ur.role.code = :roleCode""")

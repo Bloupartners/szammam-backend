@@ -169,6 +169,19 @@ class CouriersApiTest extends AbstractApiTest {
     }
 
     @Test
+    void aBlockedAccountCannotBecomeACourier() throws Exception {
+        Tokens vendor = partnersLogin(vendor().create().owner());
+        TestUser blocked = user().status("blocked").create();
+        String code = inviteCode(vendor, blocked.phone());
+        confirm(vendor, """
+                {"phoneNumber": "%s", "code": "%s"}""".formatted(blocked.phone(), code))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("user_blocked"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM couriers WHERE user_id = ?", Integer.class, blocked.id()))
+                .isZero();
+    }
+
+    @Test
     void invitesFollowTheSmsLimitsAndValidation() throws Exception {
         Tokens vendor = partnersLogin(vendor().create().owner());
         String phone = TestData.phone();
