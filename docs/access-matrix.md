@@ -258,6 +258,30 @@ Rules:
 - **Stock and offer counters** (`quantityReserved`, `quantitySold`) move with customer ordering in the next round; the vendor-side workflow does not change them yet.
 - Another vendor's order is `404`. ADMIN lists every order (filter by vendor, status, fulfillment, date range, order number).
 
+## Analytics and payouts (read-only)
+
+Computed live with SQL from orders, order items and commissions (no stored rollups). Everything is read-only. The vendor sees their own figures in the partners panel (`/vendor/analytics/...`, `/vendor/payouts`); an `ADMIN` sees the platform's, optionally for one vendor, in the admin panel (`/analytics/...`, `/payouts`).
+
+**Period**: `from` / `to` are days in Warsaw (`yyyy-MM-dd`, inclusive); default: the last 30 days up to today. At most 366 days (`400 invalid_range`; `to` before `from` too). Orders count in the period by the day they were **placed**.
+
+**Definitions** (the same on both panels):
+- `orders`: orders placed in the period; `ordersByStatus`: how many are in each status now.
+- `completedOrders`: of those, the `COMPLETED` ones. Revenue counts only these.
+- `revenue` (vendor) / `gmv` (admin): sum of `total` of the completed orders (delivery fee included, discounts deducted).
+- `averageOrderValue`: `revenue / completedOrders`, rounded to 0.01 (0 without completed orders).
+- `commission`: sum of the platform commission recorded for those orders; `netRevenue` (vendor) = `revenue − commission`.
+- `cancellationRate`: (`CANCELLED` + `REJECTED` + `NO_SHOW`) / `orders`, 0–1, rounded to 0.0001.
+
+| Endpoint | Admin · ADMIN | Partners · VENDOR (own) |
+|---|---|---|
+| summary (the figures above; admin also `activeVendors`: vendors with a completed order in the period) | R, platform or `?vendorId=` | R |
+| sales by `DAY` or `WEEK` (ISO weeks from Monday): `period`, `completedOrders`, `revenue` / `gmv`; empty periods included as 0 | R, platform or `?vendorId=` | R |
+| top items (`?limit=`, 1–50, default 10): `menuItemId`, `itemName`, `quantity`, `revenue` (line totals of completed orders) | R, platform or `?vendorId=` | R |
+| top vendors (`?limit=`): `vendorId`, `name`, `completedOrders`, `gmv`, `commission` | R | - |
+| payouts (period, gross, commission, cash collected, net, status, bank reference, paid at) | R (all; filter by vendor, status) | R (own) |
+
+Payouts are created by settlement outside this API (not in this round); the API only lists them.
+
 ## Devices (`devices`)
 
 | Field | Admin · ADMIN | Partners · VENDOR | Mobile (own) |
@@ -297,5 +321,5 @@ An ended session's access token stops working at once.
 - Two panels: vendors manage their own business in the partners panel; `ADMIN` / `OWNER` manage the platform (all users and vendors, approvals, audit log, analytics) in the admin panel. User management, roles, the audit log and `OWNER` approvals moved from partners to admin.
 - One login per vendor (no staff accounts).
 - A vendor who is also a customer uses the mobile app with the same account. The mobile app is for customers and has no management fields; vendors use it to preview their own business.
-- Vendor business data is built in phases, each added to this matrix first: A vendor profile · B locations, schedule, vehicles · C couriers · D menu, allergens, stock, offers · E orders (vendor side; customer ordering on mobile is the next round; this version) · F analytics (live SQL aggregates).
+- Vendor business data is built in phases, each added to this matrix first: A vendor profile · B locations, schedule, vehicles · C couriers · D menu, allergens, stock, offers · E orders (vendor side; customer ordering on mobile is the next round) · F analytics (live SQL aggregates; this version).
 - Payments in this round: cash or card on pickup only, no payment provider. Couriers are managed by their vendor; a courier app comes later.
