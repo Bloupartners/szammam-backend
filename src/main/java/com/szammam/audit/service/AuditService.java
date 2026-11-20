@@ -51,8 +51,12 @@ public class AuditService {
     }
 
     @Transactional(readOnly = true)
-    public Page<AuditLog> search(String entityType, String entityId, UUID actorUserId, Pageable pageable) {
+    public Page<AuditLog> search(String entityType, String entityId, UUID actorUserId, String action,
+            Pageable pageable) {
         Specification<AuditLog> spec = Specification.unrestricted();
+        if (action != null) {
+            spec = spec.and((root, q, cb) -> cb.equal(root.get("action"), action));
+        }
         if (entityType != null) {
             spec = spec.and((root, q, cb) -> cb.equal(root.get("entityType"), entityType));
         }

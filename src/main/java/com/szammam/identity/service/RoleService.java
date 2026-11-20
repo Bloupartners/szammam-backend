@@ -1,6 +1,7 @@
 package com.szammam.identity.service;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,10 @@ public class RoleService {
 
     public List<Role> findAll() {
         return roleRepository.findAll(Sort.by("id"));
+    }
+
+    public Optional<Role> findByCode(String code) {
+        return roleRepository.findByCode(code);
     }
 
     public Role getByCode(String code) {

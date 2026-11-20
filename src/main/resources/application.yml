@@ -27,6 +27,11 @@ spring:
           time_zone: UTC
         default_batch_fetch_size: 50
 
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+
   jackson:
     deserialization:
       # A request with a field the endpoint does not accept (e.g. "status" from a VENDOR) is rejected, not ignored.

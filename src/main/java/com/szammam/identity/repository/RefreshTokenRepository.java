@@ -23,13 +23,12 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
             order by t.createdAt desc, t.id desc""")
     List<RefreshToken> findActiveByUserId(UUID userId, Instant now);
 
+    /** Rotation keeps revoked rows (for reuse detection); a sign-out of everything deletes the sessions. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("update RefreshToken t set t.revokedAt = :now where t.userId = :userId and t.revokedAt is null")
-    int revokeAllForUser(UUID userId, Instant now);
+    @Query("delete from RefreshToken t where t.userId = :userId")
+    int deleteAllForUser(UUID userId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("""
-            update RefreshToken t set t.revokedAt = :now
-            where t.userId = :userId and t.revokedAt is null and t.id <> :keepId""")
-    int revokeAllForUserExcept(UUID userId, UUID keepId, Instant now);
+    @Query("delete from RefreshToken t where t.userId = :userId and t.id <> :keepId")
+    int deleteAllForUserExcept(UUID userId, UUID keepId);
 }

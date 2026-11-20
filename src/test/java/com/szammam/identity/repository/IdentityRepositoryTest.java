@@ -173,7 +173,7 @@ class IdentityRepositoryTest {
 
         assertThat(refreshTokens.findActiveByUserId(user.getId(), now.plusSeconds(120))).hasSize(2)
                 .doesNotContain(expired);
-        assertThat(refreshTokens.revokeAllForUser(user.getId(), now)).isEqualTo(3);
+        assertThat(refreshTokens.deleteAllForUser(user.getId())).isEqualTo(3);
         assertThat(refreshTokens.findActiveByUserId(user.getId(), now)).isEmpty();
     }
 

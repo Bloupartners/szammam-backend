@@ -54,7 +54,8 @@ public class SessionService {
                 .filter(candidate -> candidate.getClientType() == client)
                 .orElseThrow(SessionService::invalid);
         if (token.isRevoked()) {
-            refreshTokenRepository.revokeAllForUser(token.getUserId(), now);
+            // A token retired by rotation came back: it was copied. End every session of the user.
+            refreshTokenRepository.deleteAllForUser(token.getUserId());
             throw invalid();
         }
         if (!token.isActive(now)) {
@@ -87,12 +88,14 @@ public class SessionService {
                 .orElseThrow(() -> ApiException.notFound("Session", sessionId)));
     }
 
+    /** Ends every session of the user (deleted, see {@link #revoke(String, ClientType)}). */
     public void revokeAll(UUID userId) {
-        refreshTokenRepository.revokeAllForUser(userId, clock.instant());
+        refreshTokenRepository.deleteAllForUser(userId);
     }
 
+    /** Ends every session of the user except the given one. */
     public void revokeAllExcept(UUID userId, UUID keepSessionId) {
-        refreshTokenRepository.revokeAllForUserExcept(userId, keepSessionId, clock.instant());
+        refreshTokenRepository.deleteAllForUserExcept(userId, keepSessionId);
     }
 
     @Transactional(readOnly = true)
