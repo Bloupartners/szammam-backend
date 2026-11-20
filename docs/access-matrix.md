@@ -218,6 +218,46 @@ Offer rules:
 - An `ACTIVE` offer whose `endsAt` has passed is shown and treated as `EXPIRED`; one that reached its `quantityLimit` as `SOLD_OUT` (orders, phase E).
 - `SOLD_OUT`, `EXPIRED` and `CANCELLED` offers are read-only (`409 offer_closed`); a change not allowed in the current status is `409 offer_locked`.
 
+## Orders (`orders`, `order_items`, `order_status_history`, `pickup_codes`, `deliveries`, `payments`, `commissions`)
+
+Vendor side of orders. Customers place orders on mobile in the next round; until then orders come from the dev seed (and the tests). The vendor handles their own orders in the partners panel (`/vendor/orders`); an `ADMIN` sees and handles every order in the admin panel (`/orders`). Orders are never deleted. Every status change is written to the order's status history (who, when, note), which is the audit trail of an order.
+
+| Field | Admin · ADMIN (any order) | Partners · VENDOR (own orders) |
+|---|---|---|
+| `id`, `orderNumber`, `placedAt` | R | R |
+| `userId` (customer account), `vendorId` | R | - |
+| `customer` (`fullName`, `phoneNumber`: to hand over or deliver) | R | R |
+| `fulfillmentType`, `locationId`, `scheduledFor`, `customerNote` | R | R |
+| `items` (snapshots: name, unit price, VAT, quantity, line total, offer, note) | R | R |
+| `subtotal`, `discountTotal`, `deliveryFee`, `total`, `currency` | R | R |
+| `paymentMethod`, `paymentStatus` | R | R |
+| `status`, `cancelReason`, `acceptedAt`, `readyAt`, `completedAt`, `cancelledAt` | RW (through the status workflow) | RW (same) |
+| `history` (status changes) | R (with who changed it) | R (with who changed it) |
+| `delivery` (address snapshot, courier, vehicle, status, times, failure reason) | R; courier W | R; courier W |
+| `pickupCode` (`expiresAt`, `used`, `usedAt`; never the code) | R | R; W by scanning |
+| `updatedAt` | R | - |
+
+**Status workflow** (both panels; a `CLOSED` vendor reads only: `409 vendor_closed`):
+
+| From | To |
+|---|---|
+| `PENDING` | `ACCEPTED`, `REJECTED` (reason) |
+| `ACCEPTED` | `PREPARING`, `CANCELLED` (reason) |
+| `PREPARING` | `READY`, `CANCELLED` (reason) |
+| `READY` | pickup: `COMPLETED` (by scanning the pickup code, or by hand), `NO_SHOW`, `CANCELLED` (reason); delivery: `OUT_FOR_DELIVERY` (a courier must be assigned), `CANCELLED` (reason) |
+| `OUT_FOR_DELIVERY` | `COMPLETED` (delivered), `CANCELLED` (reason; the delivery is marked failed with that reason) |
+| `COMPLETED`, `REJECTED`, `CANCELLED`, `NO_SHOW` | – (final) |
+
+Anything else is `409 invalid_status_transition`; `REJECTED` and `CANCELLED` without a reason are `400 reason_required`. The matching timestamp is set (`acceptedAt`, `readyAt`, `completedAt`, `cancelledAt`).
+
+Rules:
+- **Pickup code**: the customer shows a code (stored only as a hash). `POST /vendor/orders/{id}/pickup` `{ code }` on a `READY` pickup order checks it (unused, not expired) and completes the order; a wrong code is `400 invalid_pickup_code`, and after 5 wrong codes for an order `429 too_many_attempts` for 15 minutes.
+- **Courier**: `PUT /vendor/orders/{id}/courier` `{ courierId, vehicleId? }` on a delivery order that is `ACCEPTED`, `PREPARING` or `READY` assigns one of the vendor's own `ACTIVE` couriers (`409 courier_inactive` otherwise) and optionally an own active vehicle (default: the courier's vehicle). Pickup orders: `409 not_a_delivery`. `OUT_FOR_DELIVERY` without a courier: `409 courier_required`. The delivery follows the order: `ASSIGNED` → `PICKED_UP` (out for delivery) → `DELIVERED` (completed) or `FAILED` (cancelled).
+- **Payment on pickup** (`CASH_ON_PICKUP`, `CARD_ON_PICKUP`): completing the order records the payment as `PAID`. Online payments are not taken in this round.
+- **Commission**: completing an order records the platform commission: the vendor's current `commissionRate` × (`subtotal` − `discountTotal`), rounded to 0.01. Settlement (payouts) is read-only data for analytics (phase F).
+- **Stock and offer counters** (`quantityReserved`, `quantitySold`) move with customer ordering in the next round; the vendor-side workflow does not change them yet.
+- Another vendor's order is `404`. ADMIN lists every order (filter by vendor, status, fulfillment, date range, order number).
+
 ## Devices (`devices`)
 
 | Field | Admin · ADMIN | Partners · VENDOR | Mobile (own) |
@@ -257,5 +297,5 @@ An ended session's access token stops working at once.
 - Two panels: vendors manage their own business in the partners panel; `ADMIN` / `OWNER` manage the platform (all users and vendors, approvals, audit log, analytics) in the admin panel. User management, roles, the audit log and `OWNER` approvals moved from partners to admin.
 - One login per vendor (no staff accounts).
 - A vendor who is also a customer uses the mobile app with the same account. The mobile app is for customers and has no management fields; vendors use it to preview their own business.
-- Vendor business data is built in phases, each added to this matrix first: A vendor profile · B locations, schedule, vehicles · C couriers · D menu, allergens, stock, offers (this version) · E orders (vendor side; customer ordering on mobile is the next round) · F analytics (live SQL aggregates).
+- Vendor business data is built in phases, each added to this matrix first: A vendor profile · B locations, schedule, vehicles · C couriers · D menu, allergens, stock, offers · E orders (vendor side; customer ordering on mobile is the next round; this version) · F analytics (live SQL aggregates).
 - Payments in this round: cash or card on pickup only, no payment provider. Couriers are managed by their vendor; a courier app comes later.
