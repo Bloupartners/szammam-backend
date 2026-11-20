@@ -30,8 +30,8 @@
 		<java.version>25</java.version>
 		<jacoco.version>0.8.14</jacoco.version>
 		<!-- Build fails below these covered ratios (mvn verify). -->
-		<coverage.line.minimum>0.90</coverage.line.minimum>
-		<coverage.branch.minimum>0.65</coverage.branch.minimum>
+		<coverage.line.minimum>0.95</coverage.line.minimum>
+		<coverage.branch.minimum>0.90</coverage.branch.minimum>
 	</properties>
 	<dependencies>
 		<dependency>
