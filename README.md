@@ -2,12 +2,13 @@
 
 Spring Boot 4.1 · Java 25 · Maven · Spring Security · PostgreSQL 18.
 
-Three API surfaces for three clients. Who may read or write which field: [docs/access-matrix.md](docs/access-matrix.md). Frontend reference: [docs/api/README.md](docs/api/README.md). OpenAPI specs (Postman, Swagger UI): [docs/openapi/](docs/openapi/), see [API docs and Postman](#api-docs-and-postman).
+Four API surfaces for four clients. Who may read or write which field: [docs/access-matrix.md](docs/access-matrix.md). Frontend reference: [docs/api/README.md](docs/api/README.md). OpenAPI specs (Postman, Swagger UI): [docs/openapi/](docs/openapi/), see [API docs and Postman](#api-docs-and-postman).
 
 | Surface | Base path | Client | Sign-in |
 |---|---|---|---|
 | Mobile | `/api/mobile/v1` | Android / iOS app, any active user | SMS code → JWT access token + rotating refresh token in the body |
-| Partners panel | `/api/partners/v1` | `partners.szammam.pl`: `ADMIN`, `VENDOR`, `OWNER` | phone or e-mail + password → JWT, refresh token in an httpOnly cookie |
+| Partners panel | `/api/partners/v1` | `partners.szammam.pl`: `VENDOR`, each on their own business | phone or e-mail + password → JWT, refresh token in an httpOnly cookie |
+| Admin panel | `/api/admin/v1` | `admin.szammam.pl`: `ADMIN`, `OWNER` (users, vendors, food types, audit, approvals) | phone or e-mail + password → JWT, refresh token in an httpOnly cookie |
 | Landing page | `/api/landing/v1` | `szammam.pl`: customer sign-up / sign-in | SMS code → JWT, refresh token in an httpOnly cookie |
 
 ## Database
@@ -54,6 +55,7 @@ One OpenAPI 3.1 spec per surface, generated from the code. Each has summaries, r
 |---|---|---|
 | Mobile | `http://localhost:8080/v3/api-docs/mobile` | [docs/openapi/mobile.json](docs/openapi/mobile.json) |
 | Partners panel | `http://localhost:8080/v3/api-docs/partners` | [docs/openapi/partners.json](docs/openapi/partners.json) |
+| Admin panel | `http://localhost:8080/v3/api-docs/admin` | [docs/openapi/admin.json](docs/openapi/admin.json) |
 | Landing page | `http://localhost:8080/v3/api-docs/landing` | [docs/openapi/landing.json](docs/openapi/landing.json) |
 
 **Swagger UI**: http://localhost:8080/swagger-ui.html. Pick the spec at the top right, sign in with a request, then use **Authorize** and paste the `accessToken`.
@@ -68,19 +70,15 @@ Outside the `dev` profile the docs are off; set `OPENAPI_ENABLED=true` to serve 
 
 ### Testing with Postman
 
-1. **Start the app** with the `dev` profile (database migrated, see above). For the partners panel you need an account with a password. The dev seed users have none, so let the backend make one of them the OWNER on startup (PowerShell):
-   ```powershell
-   $env:SZAMMAM_OWNER_PHONE_NUMBER = "+48500000101"; $env:SZAMMAM_OWNER_PASSWORD = "owner-password-1"; ./mvnw spring-boot:run "-Dspring-boot.run.profiles=dev"
-   ```
-   This runs only while no OWNER exists. The OWNER then creates admins and vendors with `POST /api/partners/v1/users`, including a `password`.
-2. **Import** [postman/szammam.postman_collection.json](postman/szammam.postman_collection.json): Postman → **Import** → pick the file. It has one request for every endpoint, grouped as **Partners**, **Mobile** and **Landing**, in the order they make sense to run. The collection variables already point at `http://localhost:8080` and the users above (`baseUrl`, `ownerPhone`, `ownerPassword`, `customerPhone`, `landingPhone`); change them in the collection's **Variables** tab if yours differ.
+1. **Start the app** with the `dev` profile on a database with szammam-db's dev seed (see above). The seed has an OWNER for the admin panel, **Olga Owner** (`+48500000109`, dev password `OwnerDev-2026!`, documented in szammam-db's `R__dev_seed.sql`), and a vendor, **Wiktor** (`+48500000102`), who has no password yet. Without the seed's OWNER, let the backend create one on startup with `SZAMMAM_OWNER_PHONE_NUMBER` and `SZAMMAM_OWNER_PASSWORD` (it runs only while no OWNER exists).
+2. **Import** [postman/szammam.postman_collection.json](postman/szammam.postman_collection.json): Postman → **Import** → pick the file. It has one request for every endpoint, grouped as **Admin**, **Partners**, **Mobile** and **Landing**, in the order they make sense to run. Run **Admin** first: **Users › Set the seed vendor's password** gives Wiktor the password the **Partners** folder signs in with. The collection variables already point at `http://localhost:8080` and the seed users (`ownerPhone`, `ownerPassword`, `vendorPhone`, `vendorPassword`, `customerPhone`, `landingPhone`); change them in the collection's **Variables** tab if yours differ.
 3. **Sign in** with the first request of a folder; its script saves the tokens, and each folder sends its own bearer token:
-   - Partners: **Auth › Log in**.
+   - Admin / Partners: **Auth › Log in**.
    - Mobile / Landing: **Auth › Request sign-in code**, copy the code from the app log (`[DEV] OTP for +48... (LOGIN): 123456`) into the `otpCode` (mobile) or `landingOtpCode` (landing) variable, then **Verify code and sign in**.
    Other codes and links go the same way: the request's description names the variable (`emailCode`, `phoneCode`, `confirmToken`).
-4. **Refresh** when a request returns 401 (access tokens last 15 minutes): the folder's **Refresh** request. Mobile sends the saved refresh token in the body; partners and landing use the `szammam_refresh` cookie that Postman's cookie jar keeps, plus the `X-Requested-With` header the requests already have.
+4. **Refresh** when a request returns 401 (access tokens last 15 minutes): the folder's **Refresh** request. Mobile sends the saved refresh token in the body; the two panels and landing use the `szammam_refresh` cookie that Postman's cookie jar keeps, plus the `X-Requested-With` header the requests already have.
 
-Requests that need an id or a code that is not there yet skip themselves (the reason is in the Postman console), so a whole folder or the whole collection can run in the **Collection Runner**. Requests that change a sign-in detail swap the variables on success (**Change my password**: `ownerPassword` ↔ `ownerNewPassword`; **Change phone**: `customerPhone` ↔ `customerNewPhone`), so the next run changes it back. **Remove device** signs the mobile session out (sessions on a removed device end). **Mobile › Danger zone › Delete my account** runs only with `allowDangerous` set to `true`.
+Requests that need an id or a code that is not there yet skip themselves (the reason is in the Postman console), so a whole folder or the whole collection can run in the **Collection Runner**. Requests that change a sign-in detail swap the variables on success (**Change my password**: `ownerPassword` ↔ `ownerNewPassword` and `vendorPassword` ↔ `vendorNewPassword`; **Change phone**: `customerPhone` ↔ `customerNewPhone`), so the next run changes it back. **Admin › Vendors** creates a vendor with a new account, approves, closes and deletes it, so repeated runs leave no clutter. **Remove device** signs the mobile session out (sessions on a removed device end). **Mobile › Danger zone › Delete my account** runs only with `allowDangerous` set to `true`.
 
 The specs can be imported too (Import → `http://localhost:8080/v3/api-docs/partners`, or a file from `docs/openapi/`), but they come without the sign-in scripts.
 
@@ -95,7 +93,8 @@ Limits apply in Postman too:
 |---|---|---|
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | – | required without the `dev` profile |
 | `JWT_SECRET` | – | **required**: Base64 of at least 32 random bytes, e.g. `openssl rand -base64 48` |
-| `PARTNERS_ORIGINS` | `https://partners.szammam.pl` | CORS origins of the panel (comma-separated) |
+| `PARTNERS_ORIGINS` | `https://partners.szammam.pl` | CORS origins of the partners panel (comma-separated) |
+| `ADMIN_ORIGINS` | `https://admin.szammam.pl` | CORS origins of the admin panel (comma-separated) |
 | `LANDING_ORIGINS` | `https://szammam.pl,https://www.szammam.pl` | CORS origins of the landing page |
 | `PARTNERS_URL` / `LANDING_URL` | `https://partners.szammam.pl` / `https://szammam.pl` | redirect target of `/partners`; base of e-mail confirmation links |
 | `SZAMMAM_OWNER_PHONE_NUMBER`, `SZAMMAM_OWNER_PASSWORD`, `SZAMMAM_OWNER_FULL_NAME`, `SZAMMAM_OWNER_EMAIL` | – | first OWNER, created on startup while no OWNER exists; leave unset afterwards |
@@ -118,10 +117,10 @@ Limits (in [application.yml](src/main/resources/application.yml)):
 
 ## Security model
 
-- **One filter chain per surface.** Each accepts only access tokens with its own audience, so an SMS sign-in on mobile can never become a password-protected panel session. Refresh tokens are bound to their surface too.
+- **One filter chain per surface.** Each accepts only access tokens with its own audience, so an SMS sign-in on mobile can never become a password-protected panel session, and a vendor's partners session never opens the admin panel. Refresh tokens are bound to their surface too, and admin rights apply only on the admin panel.
 - **Checked on every request.** The user and the session are loaded each time: a blocked or deleted user, or an ended session, is rejected at once. Roles always come from the database, never from the token.
 - **Rotation with reuse detection.** Refresh tokens rotate on every use and are stored only as SHA-256 hashes. A replaced token presented again after the 10-second grace counts as stolen and ends every session of the user.
-- **Cookie endpoints.** On the panel and landing page, `/auth/refresh` and `/auth/logout` also require the `X-Requested-With` header. A form or another `*.szammam.pl` page cannot send it, and CORS allows only the configured origins.
+- **Cookie endpoints.** On both panels and the landing page, `/auth/refresh` and `/auth/logout` also require the `X-Requested-With` header. A form or another `*.szammam.pl` page cannot send it, and CORS allows only the configured origins.
 - **Guessing and races.** SMS codes and refresh tokens are checked under row locks, and code issuing and panel logins under per-number / per-account advisory locks. Parallel requests therefore cannot get past the limits.
 - **No enumeration.** Unknown login, wrong password and "no password" give the same answer in the same time. Asking for a taken phone number or e-mail looks like any other request, but nothing is delivered.
 - **Strict request bodies.** Unknown JSON fields are rejected (`400 malformed_request`). Each role has its own response type, so hidden fields are absent from the JSON.
@@ -145,11 +144,14 @@ com.szammam
 ├── api/
 │   ├── common/    shared DTOs and views per role, refresh cookie, own sessions, profile-change confirmation
 │   ├── mobile/    /api/mobile/v1 controllers
-│   ├── partners/  /api/partners/v1 controllers
+│   ├── partners/  /api/partners/v1 controllers (vendor: own account, own business)
+│   ├── admin/     /api/admin/v1 controllers (users, vendors, food types, roles, audit)
 │   ├── landing/   /api/landing/v1 controllers
 │   └── docs/      OpenAPI groups per surface, @ApiErrors → problem responses
 ├── security/      filter chains, JWT issuing and validation, AuthUser principal, 401/403 bodies
 ├── identity/      domain · repository · service (sign-in, sessions, OTP, users, devices, profile changes, owner bootstrap)
+├── vendor/        vendor profiles: domain · repository · service (status workflow, field rules per panel)
+├── dictionary/    admin-edited dictionaries (food types)
 ├── audit/         append-only audit log
 └── common/        clock, password encoder, enum converters, advisory locks, error handling, paging
 ```
@@ -159,4 +161,4 @@ com.szammam
 - **Notifications.** Real SMS and e-mail senders: implement `OtpSender` and `EmailSender` (e.g. https://textbee.dev/free-sms-api for SMS). Until then only the `dev` profile starts.
 - **IP-based rate limiting.** There is none for unknown logins and for code requests across many numbers; put it in front of the app (reverse proxy).
 - **Client IP behind a proxy.** Configure `server.forward-headers-strategy` so audit entries record the client and not the proxy.
-- **Vendor business data** (`vendors`, `offers`, `menu_items`, ...): next iteration, with the same access-matrix approach.
+- **Vendor business data, phases B–F** (see docs/access-matrix.md, "Decisions"): locations, schedule and vehicles; couriers; menu, allergens, stock and offers; orders (vendor side); analytics. Phase A (admin panel, vendor profile, food types) is in place.
