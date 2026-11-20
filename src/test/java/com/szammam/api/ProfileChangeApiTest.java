@@ -418,4 +418,73 @@ class ProfileChangeApiTest extends AbstractApiTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("email_taken"));
     }
+
+    // ------------------------------------------------------------------ ADMIN e-mail changed by another ADMIN
+
+    @Test
+    void anAdminChangingAnotherAdminsEmailNeedsTheOwner() throws Exception {
+        TestUser actorUser = user().roles("ADMIN").password(PASSWORD).create();
+        Tokens actor = partnersLogin(actorUser);
+        TestUser target = user().name("Target").roles("ADMIN").create();
+        Tokens owner = panelUser("OWNER");
+        String newEmail = TestData.email();
+
+        mvc.perform(bearer(json(patch(PARTNERS + "/users/" + target.id()), """
+                {"email": "%s", "fullName": "Renamed"}""".formatted(newEmail)), actor.access()))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.fullName").value("Renamed"))
+                .andExpect(jsonPath("$.email").value(target.email()));
+        verify(emailSender, never()).send(any());
+
+        String id = read(mvc.perform(bearer(get(PARTNERS + "/profile-changes/approvals"), owner.access())),
+                "$[?(@.userId == '%s')].id".formatted(target.id())).replaceAll("[\\[\\]\"]", "");
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM audit_logs WHERE action = 'request_change' AND entity_id = ? AND actor_user_id = ?""",
+                Integer.class, id, actorUser.id())).isEqualTo(1);
+
+        mvc.perform(bearer(post(PARTNERS + "/profile-changes/approvals/" + id + "/approve"), owner.access()))
+                .andExpect(status().isOk());
+        mvc.perform(bearer(get(PARTNERS + "/users/" + target.id()), actor.access()))
+                .andExpect(jsonPath("$.email").value(newEmail));
+    }
+
+    @Test
+    void anAdminCannotClearAnotherAdminsEmail() throws Exception {
+        Tokens actor = panelUser("ADMIN");
+        TestUser target = user().roles("ADMIN").create();
+        mvc.perform(bearer(json(patch(PARTNERS + "/users/" + target.id()), """
+                {"email": ""}"""), actor.access()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("owner_required"));
+    }
+
+    @Test
+    void takenEmailForAnotherAdminIsReportedAtOnce() throws Exception {
+        Tokens actor = panelUser("ADMIN");
+        TestUser target = user().roles("ADMIN").create();
+        TestUser other = user().create();
+        mvc.perform(bearer(json(patch(PARTNERS + "/users/" + target.id()), """
+                {"email": "%s"}""".formatted(other.email())), actor.access()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("email_taken"));
+    }
+
+    @Test
+    void theOwnerChangesAnAdminsEmailDirectlyAndAdminsChangeOtherUsersDirectly() throws Exception {
+        Tokens owner = panelUser("OWNER");
+        TestUser targetAdmin = user().roles("ADMIN").create();
+        String newEmail = TestData.email();
+        mvc.perform(bearer(json(patch(PARTNERS + "/users/" + targetAdmin.id()), """
+                {"email": "%s"}""".formatted(newEmail)), owner.access()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(newEmail));
+
+        Tokens admin = panelUser("ADMIN");
+        TestUser vendor = user().roles("VENDOR").create();
+        String vendorEmail = TestData.email();
+        mvc.perform(bearer(json(patch(PARTNERS + "/users/" + vendor.id()), """
+                {"email": "%s"}""".formatted(vendorEmail)), admin.access()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(vendorEmail));
+    }
 }
