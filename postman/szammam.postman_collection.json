@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "0b9a3c1e-5d1f-4c8e-9a51-7c0e2f6a1d10",
     "name": "Szammam API",
-    "description": "Requests for the four API surfaces: Admin, Partners, Mobile and Landing.\n\n**Before you start**\n1. Run the app with the `dev` profile on a database with szammam-db's dev seed (see the README, \"API docs and Postman\").\n   The seed's OWNER (Olga Owner) signs in to the admin panel; run Admin first: it sets the password of the seed vendor (Wiktor), whom the Partners folder signs in as.\n2. Codes and e-mails are not sent in dev. The app log prints them:\n   - `[DEV] OTP for <phone> (<PURPOSE>): <code>`\n   - `[DEV] e-mail to <address>: ...` with a link ending in `?token=...`\n   Copy them into the variables named in each request's description (`otpCode`, `landingOtpCode`, `emailCode`, `phoneCode`, `confirmToken`).\n\n**How it fits together**\n- Sign-in requests save their tokens into collection variables. Each surface folder sends its own bearer token.\n- Admin, Partners and Landing keep the refresh token in the httpOnly `szammam_refresh` cookie; Postman's cookie jar sends it back. Refresh and logout also need `X-Requested-With`, already set.\n- Requests that need an id or a code that is not there yet skip themselves (see the Postman console), so the whole collection can run in the Collection Runner.\n- Access tokens last 15 minutes; run the surface's Refresh request when you get 401.\n",
+    "description": "Requests for the four API surfaces: Admin, Partners, Mobile and Landing.\n\n**Before you start**\n1. Run the app with the `dev` profile on a database with szammam-db's dev seed (see the README, \"API docs and Postman\").\n   The seed's OWNER (Olga Owner) signs in to the admin panel; run Admin first: it sets the password of the seed vendor (Wiktor), whom the Partners folder signs in as.\n2. Codes and e-mails are not sent in dev. The app log prints them:\n   - `[DEV] OTP for <phone> (<PURPOSE>): <code>`\n   - `[DEV] e-mail to <address>: ...` with a link ending in `?token=...`\n   Copy them into the variables named in each request's description (`otpCode`, `landingOtpCode`, `emailCode`, `phoneCode`, `courierCode`, `confirmToken`).\n\n**How it fits together**\n- Sign-in requests save their tokens into collection variables. Each surface folder sends its own bearer token.\n- Admin, Partners and Landing keep the refresh token in the httpOnly `szammam_refresh` cookie; Postman's cookie jar sends it back. Refresh and logout also need `X-Requested-With`, already set.\n- Requests that need an id or a code that is not there yet skip themselves (see the Postman console), so the whole collection can run in the Collection Runner.\n- Access tokens last 15 minutes; run the surface's Refresh request when you get 401.\n",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -2168,6 +2168,310 @@
           "description": "Where and when a vendor (here the seed vendor, `sellerVendorId`) sells. The requests add a location, a vehicle and a schedule entry, change them and delete them again, so runs leave nothing behind."
         },
         {
+          "name": "Couriers",
+          "item": [
+            {
+              "name": "Add courier with a new account",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/v1/vendors/{{sellerVendorId}}/couriers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "v1",
+                    "vendors",
+                    "{{sellerVendorId}}",
+                    "couriers"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"account\": {\n    \"fullName\": \"Ola Kurierka\",\n    \"phoneNumber\": \"{{adminCourierPhone}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Admins need no code. Use `userId` instead of `account` for an existing ACTIVE user. Saves `adminCourierId`."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set(\"adminCourierPhone\", \"+48603\" + String(Date.now()).slice(-6));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 201\", () => pm.expect(pm.response.code).to.eql(201));",
+                      "if (pm.response.code < 400) {",
+                      "    pm.collectionVariables.set(\"adminCourierId\", pm.response.json().id);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "List the vendor's couriers",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/v1/vendors/{{sellerVendorId}}/couriers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "v1",
+                    "vendors",
+                    "{{sellerVendorId}}",
+                    "couriers"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Search couriers",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/v1/couriers?page=0&size=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "v1",
+                    "couriers"
+                  ],
+                  "query": [
+                    {
+                      "key": "vendorId",
+                      "value": "{{sellerVendorId}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "ACTIVE",
+                      "disabled": true,
+                      "description": "ACTIVE or INACTIVE"
+                    },
+                    {
+                      "key": "available",
+                      "value": "true",
+                      "disabled": true
+                    },
+                    {
+                      "key": "q",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Part of the name or phone"
+                    },
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get courier",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/v1/couriers/{{adminCourierId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "v1",
+                    "couriers",
+                    "{{adminCourierId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.collectionVariables.get(\"adminCourierId\")) {",
+                      "    console.log(\"Skipped: add a courier first\");",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Change courier",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/v1/couriers/{{adminCourierId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "v1",
+                    "couriers",
+                    "{{adminCourierId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"INACTIVE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.collectionVariables.get(\"adminCourierId\")) {",
+                      "    console.log(\"Skipped: add a courier first\");",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Remove courier",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/v1/couriers/{{adminCourierId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "v1",
+                    "couriers",
+                    "{{adminCourierId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.collectionVariables.get(\"adminCourierId\")) {",
+                      "    console.log(\"Skipped: add a courier first\");",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 204\", () => pm.expect(pm.response.code).to.eql(204));",
+                      "if (pm.response.code < 400) {",
+                      "    pm.collectionVariables.set(\"adminCourierId\", \"\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
           "name": "Profile changes",
           "item": [
             {
@@ -3792,6 +4096,311 @@
             }
           ],
           "description": "Where and when the signed-in vendor sells. The requests add a location, a vehicle and a schedule entry, change them and delete them again, so runs leave nothing behind."
+        },
+        {
+          "name": "Couriers",
+          "item": [
+            {
+              "name": "Invite a courier",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/partners/v1/vendor/couriers/invite",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partners",
+                    "v1",
+                    "vendor",
+                    "couriers",
+                    "invite"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"phoneNumber\": \"{{courierPhone}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Sends a code to the courier's phone (purpose PHONE_VERIFICATION); same answer whether or not the number has an account. The courier tells you the code.\n\nDev profile: no SMS is sent. The app log prints `[DEV] OTP for <phone> (<PURPOSE>): <code>`; copy the code into the collection variable `courierCode` before the next request."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set(\"courierPhone\", \"+48602\" + String(Date.now()).slice(-6));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 202\", () => pm.expect(pm.response.code).to.eql(202));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Add courier with their code",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/partners/v1/vendor/couriers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partners",
+                    "v1",
+                    "vendor",
+                    "couriers"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"phoneNumber\": \"{{courierPhone}}\",\n  \"code\": \"{{courierCode}}\",\n  \"fullName\": \"Kuba Kurier\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Links the account of that phone (it keeps its name) or creates one with fullName; it gets COURIER. Saves `courierId`."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.collectionVariables.get(\"courierCode\")) {",
+                      "    console.log(\"Skipped: set courierCode from the app log first\");",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 201\", () => pm.expect(pm.response.code).to.eql(201));",
+                      "if (pm.response.code < 400) {",
+                      "    pm.collectionVariables.set(\"courierId\", pm.response.json().id);",
+                      "    pm.collectionVariables.set(\"courierCode\", \"\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "List my couriers",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/partners/v1/vendor/couriers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partners",
+                    "v1",
+                    "vendor",
+                    "couriers"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get courier",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/partners/v1/vendor/couriers/{{courierId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partners",
+                    "v1",
+                    "vendor",
+                    "couriers",
+                    "{{courierId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.collectionVariables.get(\"courierId\")) {",
+                      "    console.log(\"Skipped: add a courier first\");",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Change courier",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/partners/v1/vendor/couriers/{{courierId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partners",
+                    "v1",
+                    "vendor",
+                    "couriers",
+                    "{{courierId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"available\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "vehicleId (own active vehicle; \"\" removes it), status ACTIVE / INACTIVE, available."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.collectionVariables.get(\"courierId\")) {",
+                      "    console.log(\"Skipped: add a courier first\");",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Remove courier",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/partners/v1/vendor/couriers/{{courierId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partners",
+                    "v1",
+                    "vendor",
+                    "couriers",
+                    "{{courierId}}"
+                  ]
+                },
+                "description": "The account loses COURIER and can be added again."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.collectionVariables.get(\"courierId\")) {",
+                      "    console.log(\"Skipped: add a courier first\");",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 204\", () => pm.expect(pm.response.code).to.eql(204));",
+                      "if (pm.response.code < 400) {",
+                      "    pm.collectionVariables.set(\"courierId\", \"\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "name": "Profile changes",
@@ -5505,6 +6114,31 @@
     },
     {
       "key": "scheduleId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "courierPhone",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "courierCode",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "courierId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminCourierPhone",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminCourierId",
       "value": "",
       "type": "string"
     }
