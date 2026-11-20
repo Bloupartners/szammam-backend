@@ -13,17 +13,8 @@
     "description" : "The food type dictionary",
     "name" : "Food types"
   }, {
-    "description" : "Confirmation of own name and e-mail changes",
-    "name" : "Profile changes"
-  }, {
-    "description" : "ADMIN and OWNER: every user",
-    "name" : "Users"
-  }, {
     "description" : "Where and when a vendor sells",
     "name" : "Locations, vehicles and schedule"
-  }, {
-    "description" : "Password sign-in, cookie refresh and logout",
-    "name" : "Auth"
   }, {
     "description" : "ADMIN and OWNER",
     "name" : "Roles and audit"
@@ -34,6 +25,21 @@
     "description" : "ADMIN and OWNER: every vendor",
     "name" : "Vendors"
   }, {
+    "description" : "What a vendor sells",
+    "name" : "Menu, stock and offers"
+  }, {
+    "description" : "Confirmation of own name and e-mail changes",
+    "name" : "Profile changes"
+  }, {
+    "description" : "ADMIN and OWNER: every user",
+    "name" : "Users"
+  }, {
+    "description" : "Password sign-in, cookie refresh and logout",
+    "name" : "Auth"
+  }, {
+    "description" : "ADMIN and OWNER: every order",
+    "name" : "Orders"
+  }, {
     "description" : "ADMIN and OWNER: every courier",
     "name" : "Couriers"
   }, {
@@ -42,9 +48,6 @@
   }, {
     "description" : "The signed-in admin's own record",
     "name" : "Own account"
-  }, {
-    "description" : "What a vendor sells",
-    "name" : "Menu, stock and offers"
   } ],
   "paths" : {
     "/api/admin/v1/allergens" : {
@@ -894,6 +897,386 @@
         } ],
         "summary" : "Change a food type",
         "tags" : [ "Food types" ]
+      }
+    },
+    "/api/admin/v1/orders" : {
+      "get" : {
+        "description" : "Newest first by default. from / to: placing day in Warsaw (yyyy-MM-dd, inclusive).",
+        "operationId" : "list_4",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "vendorId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "ACCEPTED", "REJECTED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "COMPLETED", "CANCELLED", "NO_SHOW" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "fulfillmentType",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PICKUP", "DELIVERY" ]
+          }
+        }, {
+          "description" : "yyyy-MM-dd",
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "yyyy-MM-dd",
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "orderNumber",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "default" : [ "placedAt,DESC" ],
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseAdminOrderSummaryView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad Request. `code`: `invalid_sort`"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `unauthorized`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `forbidden`"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Search orders",
+        "tags" : [ "Orders" ]
+      }
+    },
+    "/api/admin/v1/orders/{id}" : {
+      "get" : {
+        "operationId" : "get_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `unauthorized`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `forbidden`"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Not Found. `code`: `not_found`"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "One order",
+        "tags" : [ "Orders" ]
+      }
+    },
+    "/api/admin/v1/orders/{id}/courier" : {
+      "put" : {
+        "description" : "An ACTIVE courier of the order's vendor; the vehicle defaults to the courier's.",
+        "operationId" : "assignCourier",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AssignCourierRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad Request. `code`: `validation_failed`, `malformed_request`, `vehicle_inactive`"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `unauthorized`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `forbidden`"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Not Found. `code`: `not_found`"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Conflict. `code`: `not_a_delivery`, `invalid_status_transition`, `courier_inactive`"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Assign a courier",
+        "tags" : [ "Orders" ]
+      }
+    },
+    "/api/admin/v1/orders/{id}/status" : {
+      "post" : {
+        "description" : "The same workflow as the vendor's, in any vendor status. REJECTED and CANCELLED need a reason.",
+        "operationId" : "changeStatus_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrderStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad Request. `code`: `validation_failed`, `malformed_request`, `reason_required`"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Unauthorized. `code`: `unauthorized`"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Forbidden. `code`: `forbidden`"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Not Found. `code`: `not_found`"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Conflict. `code`: `invalid_status_transition`, `courier_required`"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Move an order along",
+        "tags" : [ "Orders" ]
       }
     },
     "/api/admin/v1/profile-changes/approvals" : {
@@ -5870,6 +6253,173 @@
           }
         }
       },
+      "AdminOrderSummaryView" : {
+        "type" : "object",
+        "properties" : {
+          "currency" : {
+            "type" : "string"
+          },
+          "customer" : {
+            "$ref" : "#/components/schemas/CustomerView"
+          },
+          "fulfillmentType" : {
+            "type" : "string",
+            "enum" : [ "PICKUP", "DELIVERY" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "paymentMethod" : {
+            "type" : "string",
+            "enum" : [ "ONLINE_BLIK", "ONLINE_CARD", "ONLINE_TRANSFER", "CASH_ON_PICKUP", "CARD_ON_PICKUP" ]
+          },
+          "paymentStatus" : {
+            "type" : "string",
+            "enum" : [ "UNPAID", "PENDING", "PAID", "FAILED", "REFUNDED", "PARTIALLY_REFUNDED" ]
+          },
+          "placedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "scheduledFor" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "ACCEPTED", "REJECTED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "COMPLETED", "CANCELLED", "NO_SHOW" ]
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "vendorId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "AdminOrderView" : {
+        "type" : "object",
+        "properties" : {
+          "acceptedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "cancelReason" : {
+            "type" : "string"
+          },
+          "cancelledAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "completedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "customer" : {
+            "$ref" : "#/components/schemas/CustomerView"
+          },
+          "customerNote" : {
+            "type" : "string"
+          },
+          "delivery" : {
+            "$ref" : "#/components/schemas/DeliveryView"
+          },
+          "deliveryFee" : {
+            "type" : "number"
+          },
+          "discountTotal" : {
+            "type" : "number"
+          },
+          "fulfillmentType" : {
+            "type" : "string",
+            "enum" : [ "PICKUP", "DELIVERY" ]
+          },
+          "history" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StatusChangeView"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrderItemView"
+            }
+          },
+          "locationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "paymentMethod" : {
+            "type" : "string",
+            "enum" : [ "ONLINE_BLIK", "ONLINE_CARD", "ONLINE_TRANSFER", "CASH_ON_PICKUP", "CARD_ON_PICKUP" ]
+          },
+          "paymentStatus" : {
+            "type" : "string",
+            "enum" : [ "UNPAID", "PENDING", "PAID", "FAILED", "REFUNDED", "PARTIALLY_REFUNDED" ]
+          },
+          "pickupCode" : {
+            "$ref" : "#/components/schemas/PickupCodeView"
+          },
+          "placedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "readyAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "scheduledFor" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "ACCEPTED", "REJECTED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "COMPLETED", "CANCELLED", "NO_SHOW" ]
+          },
+          "subtotal" : {
+            "type" : "number"
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "vendorId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
       "AdminScheduleView" : {
         "type" : "object",
         "properties" : {
@@ -6263,6 +6813,20 @@
           }
         },
         "required" : [ "status", "title" ]
+      },
+      "AssignCourierRequest" : {
+        "type" : "object",
+        "properties" : {
+          "courierId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "vehicleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "courierId" ]
       },
       "AuditLogResponse" : {
         "type" : "object",
@@ -6660,6 +7224,64 @@
         },
         "required" : [ "commissionRate", "contactPhone", "name" ]
       },
+      "CustomerView" : {
+        "type" : "object",
+        "properties" : {
+          "fullName" : {
+            "type" : "string"
+          },
+          "phoneNumber" : {
+            "type" : "string"
+          }
+        }
+      },
+      "DeliveryView" : {
+        "type" : "object",
+        "properties" : {
+          "addressLine" : {
+            "type" : "string"
+          },
+          "assignedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "courierId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "deliveredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "failureReason" : {
+            "type" : "string"
+          },
+          "latitude" : {
+            "type" : "number"
+          },
+          "longitude" : {
+            "type" : "number"
+          },
+          "pickedUpAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "postalCode" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "ASSIGNED", "PICKED_UP", "DELIVERED", "FAILED" ]
+          },
+          "vehicleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
       "GrantRoleRequest" : {
         "type" : "object",
         "properties" : {
@@ -6744,6 +7366,57 @@
         },
         "required" : [ "status" ]
       },
+      "OrderItemView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "lineTotal" : {
+            "type" : "number"
+          },
+          "menuItemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "offerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          },
+          "vatRate" : {
+            "type" : "number"
+          }
+        }
+      },
+      "OrderStatusRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "ACCEPTED", "REJECTED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "COMPLETED", "CANCELLED", "NO_SHOW" ]
+          }
+        },
+        "required" : [ "status" ]
+      },
       "PageResponseAdminCourierView" : {
         "type" : "object",
         "properties" : {
@@ -6751,6 +7424,33 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/AdminCourierView"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PageResponseAdminOrderSummaryView" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminOrderSummaryView"
             }
           },
           "page" : {
@@ -6849,6 +7549,22 @@
           "totalPages" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "PickupCodeView" : {
+        "type" : "object",
+        "properties" : {
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "used" : {
+            "type" : "boolean"
+          },
+          "usedAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -7000,6 +7716,30 @@
           }
         },
         "required" : [ "date", "menuItemId", "quantityTotal" ]
+      },
+      "StatusChangeView" : {
+        "type" : "object",
+        "properties" : {
+          "changedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "fromStatus" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "ACCEPTED", "REJECTED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "COMPLETED", "CANCELLED", "NO_SHOW" ]
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "toStatus" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "ACCEPTED", "REJECTED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "COMPLETED", "CANCELLED", "NO_SHOW" ]
+          }
+        }
       },
       "StatusRequest" : {
         "type" : "object",

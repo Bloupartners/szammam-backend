@@ -301,6 +301,27 @@ class OrdersApiTest extends AbstractApiTest {
     }
 
     @Test
+    void theVehicleOfADeliveryMustBeTheVendorsOwnAndActive() throws Exception {
+        TestVendor owner = vendor().create();
+        Panel vendor = vendorPanel(owner);
+        UUID id = deliveryOrder(owner, "accepted");
+        UUID courier = courier(owner, "active").get("courier");
+        UUID foreignVehicle = jdbc.queryForObject("INSERT INTO vehicles (vendor_id, type, name) VALUES (?, 'car', 'Car') RETURNING id",
+                UUID.class, vendor().create().id());
+        UUID parked = jdbc.queryForObject("INSERT INTO vehicles (vendor_id, type, name, is_active) VALUES (?, 'car', 'Old', false) RETURNING id",
+                UUID.class, owner.id());
+        assignCourier(vendor, "/orders", id, "{\"courierId\": \"%s\", \"vehicleId\": \"%s\"}".formatted(courier, foreignVehicle))
+                .andExpect(status().isNotFound());
+        assignCourier(vendor, "/orders", id, "{\"courierId\": \"%s\", \"vehicleId\": \"%s\"}".formatted(courier, parked))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("vehicle_inactive"));
+        // cancelling before it leaves does not fail the delivery
+        assignCourier(vendor, "/orders", id, "{\"courierId\": \"%s\"}".formatted(courier));
+        setStatus(vendor, "/orders", id, "{\"status\": \"CANCELLED\", \"reason\": \"Closing early\"}")
+                .andExpect(jsonPath("$.delivery.status").value("ASSIGNED"));
+    }
+
+    @Test
     void cancellingADeliveryOnTheWayMarksItFailed() throws Exception {
         TestVendor owner = vendor().create();
         Panel vendor = vendorPanel(owner);
