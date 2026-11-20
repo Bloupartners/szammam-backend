@@ -22,6 +22,10 @@
 | GET / PATCH / DELETE | `/vendor/couriers/{id}` | 200 / 200 / 204 | Read, change, remove a courier |
 | GET | `/allergens` | 200 | The 14 EU allergens |
 | GET / POST / PUT / … | `/vendor/menu/...`, `/vendor/stock`, `/vendor/offers` | 200 / 201 / 204 | Own menu, daily stock and offers ([below](#menu-stock-and-offers)) |
+| GET | `/vendor/orders`, `/vendor/orders/{id}` | 200 | Own orders and one order ([below](#orders)) |
+| POST | `/vendor/orders/{id}/status` | 200 | Move an order along |
+| POST | `/vendor/orders/{id}/pickup` | 200 | Hand over with the customer's pickup code |
+| PUT | `/vendor/orders/{id}/courier` | 200 | Assign a courier to a delivery |
 
 No or an invalid token gets `401 unauthorized`; a token from another surface (including the admin panel) too.
 
@@ -361,3 +365,85 @@ export interface Offer {
 - `POST .../status` `{ "status": "ACTIVE" }` publishes a `DRAFT` that has not ended; `{ "status": "CANCELLED" }` cancels a `DRAFT` or `ACTIVE` one. Anything else: `409 invalid_status_transition`.
 - An `ACTIVE` offer past its `endsAt` shows as `EXPIRED`, one that reached its `quantityLimit` as `SOLD_OUT`.
 - `DELETE` only a `DRAFT` (`409 offer_locked`: cancel it instead).
+
+## Orders
+
+Your own orders. Customers place them on mobile in the next round. A `CLOSED` vendor reads them but handles none (`409 vendor_closed`); another vendor's order is `404`.
+
+```ts
+export type OrderStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'PREPARING' | 'READY' | 'OUT_FOR_DELIVERY'
+  | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+export type FulfillmentType = 'PICKUP' | 'DELIVERY';
+export type PaymentMethod = 'ONLINE_BLIK' | 'ONLINE_CARD' | 'ONLINE_TRANSFER' | 'CASH_ON_PICKUP' | 'CARD_ON_PICKUP';
+export type PaymentStatus = 'UNPAID' | 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED' | 'PARTIALLY_REFUNDED';
+export type DeliveryStatus = 'PENDING' | 'ASSIGNED' | 'PICKED_UP' | 'DELIVERED' | 'FAILED';
+
+export interface OrderSummary {
+  id: UUID;
+  orderNumber: string;
+  status: OrderStatus;
+  fulfillmentType: FulfillmentType;
+  customer: { fullName: string | null; phoneNumber: string | null };   // null when the account was deleted
+  total: number;
+  currency: 'PLN';
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  placedAt: IsoDateTime;
+  scheduledFor: IsoDateTime | null;
+}
+
+export interface Order {
+  id: UUID;
+  orderNumber: string;
+  customer: { fullName: string | null; phoneNumber: string | null };
+  fulfillmentType: FulfillmentType;
+  locationId: UUID | null;      // pickup point
+  scheduledFor: IsoDateTime | null;
+  customerNote: string | null;
+  status: OrderStatus;
+  cancelReason: string | null;  // reason of REJECTED / CANCELLED
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  subtotal: number;
+  discountTotal: number;
+  deliveryFee: number;
+  total: number;                // subtotal - discountTotal + deliveryFee
+  currency: 'PLN';
+  placedAt: IsoDateTime;
+  acceptedAt: IsoDateTime | null;
+  readyAt: IsoDateTime | null;
+  completedAt: IsoDateTime | null;
+  cancelledAt: IsoDateTime | null;
+  items: { id: UUID; menuItemId: UUID; offerId: UUID | null; itemName: string; unitPrice: number; vatRate: number;
+           quantity: number; lineTotal: number; note: string | null }[];   // copies made when ordered
+  history: { fromStatus: OrderStatus | null; toStatus: OrderStatus; changedBy: UUID | null; note: string | null;
+             createdAt: IsoDateTime }[];
+  pickupCode: { expiresAt: IsoDateTime; used: boolean; usedAt: IsoDateTime | null } | null;   // pickup orders; never the code
+  delivery: { status: DeliveryStatus; courierId: UUID | null; vehicleId: UUID | null; addressLine: string;
+              city: string; postalCode: string; latitude: number | null; longitude: number | null;
+              assignedAt: IsoDateTime | null; pickedUpAt: IsoDateTime | null; deliveredAt: IsoDateTime | null;
+              failureReason: string | null } | null;   // delivery orders
+}
+```
+
+**List**: `GET /vendor/orders?status=&fulfillmentType=&from=&to=&orderNumber=&page=0&size=20&sort=placedAt,desc` → `PageResponse<OrderSummary>`. `from` / `to`: placing day in Warsaw (`yyyy-MM-dd`, inclusive).
+
+**Workflow**: `POST /vendor/orders/{id}/status` `{ "status", "reason"? }` → `200 Order`.
+
+| From | To |
+|---|---|
+| `PENDING` | `ACCEPTED`, `REJECTED` (reason) |
+| `ACCEPTED` | `PREPARING`, `CANCELLED` (reason) |
+| `PREPARING` | `READY`, `CANCELLED` (reason) |
+| `READY` | pickup: `COMPLETED`, `NO_SHOW`, `CANCELLED`; delivery: `OUT_FOR_DELIVERY` (courier assigned, else `409 courier_required`), `CANCELLED` |
+| `OUT_FOR_DELIVERY` | `COMPLETED`, `CANCELLED` (the delivery becomes `FAILED` with the reason) |
+
+Anything else is `409 invalid_status_transition`; `REJECTED` / `CANCELLED` without `reason` is `400 reason_required`. Each change adds a `history` entry with who made it.
+
+**Completing an order** records what it settles: a `CASH_ON_PICKUP` / `CARD_ON_PICKUP` order becomes `paymentStatus: PAID`, and the platform commission (the vendor's rate × (subtotal − discount)) is recorded. Online payments are not taken in this round.
+
+**Courier**: `PUT /vendor/orders/{id}/courier` `{ "courierId", "vehicleId"? }` on a delivery order that is `ACCEPTED`, `PREPARING` or `READY` → `200`. The courier must belong to the order's vendor (`404`) and be `ACTIVE` (`409 courier_inactive`); the vehicle defaults to the courier's (an own active one: `404` / `400 vehicle_inactive`). Pickup orders: `409 not_a_delivery`. The delivery then follows the order: `ASSIGNED` → `PICKED_UP` → `DELIVERED` / `FAILED`.
+
+Stock and offer counters do not move yet: that comes with customer ordering (next round).
+
+**Pickup code**: `POST /vendor/orders/{id}/pickup` `{ "code" }` on a `READY` pickup order checks the code the customer shows and completes the order (`200 Order`). A wrong, expired or used code is `400 invalid_pickup_code`; after 5 wrong codes the order refuses codes for 15 minutes (`429 too_many_attempts`, `Retry-After`). A delivery order: `409 not_a_pickup`. Without the code you can still complete a `READY` pickup order by hand (`status: COMPLETED`).

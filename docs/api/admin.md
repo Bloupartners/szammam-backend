@@ -35,6 +35,9 @@ The first OWNER is created on backend startup from configuration, never through 
 | GET / PATCH / DELETE | `/couriers/{id}` | all | 200 / 200 / 204 | Read, change, remove a courier |
 | GET | `/allergens` | all | 200 | The 14 EU allergens |
 | GET / POST / PUT / … | `/vendors/{id}/menu/...`, `/vendors/{id}/stock`, `/vendors/{id}/offers` | all | 200 / 201 / 204 | A vendor's menu, daily stock and offers |
+| GET | `/orders`, `/orders/{id}` | all | 200 | Every order; one order |
+| POST | `/orders/{id}/status` | all | 200 | Move an order along |
+| PUT | `/orders/{id}/courier` | all | 200 | Assign a courier to a delivery |
 | GET | `/roles` | all | 200 | Role dictionary |
 | GET | `/audit-logs` | all | 200 | Audit trail |
 | GET | `/profile-changes/approvals` | OWNER | 200 | ADMIN e-mail changes waiting for approval |
@@ -161,7 +164,8 @@ export interface AuditLog {
                                 // confirm_change, reject_change, bootstrap_owner
   entityType: string;           // "users", "profile_changes", "vendors", "food_types", "vendor_locations",
                                 // "vehicles", "vendor_schedules", "couriers", "menu_categories", "menu_items",
-                                // "stock_levels", "offers"
+                                // "stock_levels", "offers", "orders" (courier assignment, failed pickup codes;
+                                // order status changes are in the order's own history)
   entityId: string;
   oldValues: Record<string, unknown> | null;
   newValues: Record<string, unknown> | null;
@@ -443,6 +447,92 @@ export interface AdminOffer {
 - `POST .../status` `{ "status": "ACTIVE" }` publishes a `DRAFT` that has not ended; `{ "status": "CANCELLED" }` cancels a `DRAFT` or `ACTIVE` one. Anything else: `409 invalid_status_transition`.
 - An `ACTIVE` offer past its `endsAt` shows as `EXPIRED`, one that reached its `quantityLimit` as `SOLD_OUT`.
 - `DELETE` only a `DRAFT` (`409 offer_locked`: cancel it instead).
+
+## Orders
+
+Every order, with the same workflow as the vendor's, in any vendor status. Scanning pickup codes is done by the vendor ([partners.md](partners.md#orders)).
+
+```ts
+export type OrderStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'PREPARING' | 'READY' | 'OUT_FOR_DELIVERY'
+  | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+export type FulfillmentType = 'PICKUP' | 'DELIVERY';
+export type PaymentMethod = 'ONLINE_BLIK' | 'ONLINE_CARD' | 'ONLINE_TRANSFER' | 'CASH_ON_PICKUP' | 'CARD_ON_PICKUP';
+export type PaymentStatus = 'UNPAID' | 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED' | 'PARTIALLY_REFUNDED';
+export type DeliveryStatus = 'PENDING' | 'ASSIGNED' | 'PICKED_UP' | 'DELIVERED' | 'FAILED';
+
+export interface AdminOrderSummary {
+  id: UUID;
+  orderNumber: string;
+  vendorId: UUID;
+  userId: UUID;            // the customer account
+  status: OrderStatus;
+  fulfillmentType: FulfillmentType;
+  customer: { fullName: string | null; phoneNumber: string | null };   // null when the account was deleted
+  total: number;
+  currency: 'PLN';
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  placedAt: IsoDateTime;
+  scheduledFor: IsoDateTime | null;
+  updatedAt: IsoDateTime;
+}
+
+export interface AdminOrder {
+  id: UUID;
+  orderNumber: string;
+  vendorId: UUID;
+  userId: UUID;            // the customer account
+  customer: { fullName: string | null; phoneNumber: string | null };
+  fulfillmentType: FulfillmentType;
+  locationId: UUID | null;      // pickup point
+  scheduledFor: IsoDateTime | null;
+  customerNote: string | null;
+  status: OrderStatus;
+  cancelReason: string | null;  // reason of REJECTED / CANCELLED
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  subtotal: number;
+  discountTotal: number;
+  deliveryFee: number;
+  total: number;                // subtotal - discountTotal + deliveryFee
+  currency: 'PLN';
+  placedAt: IsoDateTime;
+  acceptedAt: IsoDateTime | null;
+  readyAt: IsoDateTime | null;
+  completedAt: IsoDateTime | null;
+  cancelledAt: IsoDateTime | null;
+  items: { id: UUID; menuItemId: UUID; offerId: UUID | null; itemName: string; unitPrice: number; vatRate: number;
+           quantity: number; lineTotal: number; note: string | null }[];   // copies made when ordered
+  history: { fromStatus: OrderStatus | null; toStatus: OrderStatus; changedBy: UUID | null; note: string | null;
+             createdAt: IsoDateTime }[];
+  pickupCode: { expiresAt: IsoDateTime; used: boolean; usedAt: IsoDateTime | null } | null;   // pickup orders; never the code
+  delivery: { status: DeliveryStatus; courierId: UUID | null; vehicleId: UUID | null; addressLine: string;
+              city: string; postalCode: string; latitude: number | null; longitude: number | null;
+              assignedAt: IsoDateTime | null; pickedUpAt: IsoDateTime | null; deliveredAt: IsoDateTime | null;
+              failureReason: string | null } | null;   // delivery orders
+  updatedAt: IsoDateTime;
+}
+```
+
+**List**: `GET /orders?vendorId=&status=&fulfillmentType=&from=&to=&orderNumber=&page=0&size=20&sort=placedAt,desc` → `PageResponse<AdminOrderSummary>`.
+
+**Workflow**: `POST /orders/{id}/status` `{ "status", "reason"? }` → `200 AdminOrder`.
+
+| From | To |
+|---|---|
+| `PENDING` | `ACCEPTED`, `REJECTED` (reason) |
+| `ACCEPTED` | `PREPARING`, `CANCELLED` (reason) |
+| `PREPARING` | `READY`, `CANCELLED` (reason) |
+| `READY` | pickup: `COMPLETED`, `NO_SHOW`, `CANCELLED`; delivery: `OUT_FOR_DELIVERY` (courier assigned, else `409 courier_required`), `CANCELLED` |
+| `OUT_FOR_DELIVERY` | `COMPLETED`, `CANCELLED` (the delivery becomes `FAILED` with the reason) |
+
+Anything else is `409 invalid_status_transition`; `REJECTED` / `CANCELLED` without `reason` is `400 reason_required`. Each change adds a `history` entry with who made it.
+
+**Completing an order** records what it settles: a `CASH_ON_PICKUP` / `CARD_ON_PICKUP` order becomes `paymentStatus: PAID`, and the platform commission (the vendor's rate × (subtotal − discount)) is recorded. Online payments are not taken in this round.
+
+**Courier**: `PUT /orders/{id}/courier` `{ "courierId", "vehicleId"? }` on a delivery order that is `ACCEPTED`, `PREPARING` or `READY` → `200`. The courier must belong to the order's vendor (`404`) and be `ACTIVE` (`409 courier_inactive`); the vehicle defaults to the courier's (an own active one: `404` / `400 vehicle_inactive`). Pickup orders: `409 not_a_delivery`. The delivery then follows the order: `ASSIGNED` → `PICKED_UP` → `DELIVERED` / `FAILED`.
+
+Stock and offer counters do not move yet: that comes with customer ordering (next round).
 
 ## Food types
 

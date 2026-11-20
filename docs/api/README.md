@@ -126,6 +126,8 @@ Validation errors add a field → message map:
 | `location_inactive` / `vehicle_inactive` | 400 | an inactive location or vehicle chosen for a schedule entry |
 | `unknown_allergen` | 400 | allergen code that is not one of the 14 EU allergens |
 | `invalid_period` | 400 | offer whose `endsAt` is not after `startsAt`, or an active offer's end moved into the past |
+| `reason_required` | 400 | rejecting or cancelling an order without a `reason` |
+| `invalid_pickup_code` | 400 | wrong, expired or already used pickup code |
 | `unauthorized` | 401 | missing, invalid or expired access token, ended session, or user no longer active |
 | `invalid_credentials` | 401 | panel login: wrong login or password (never says which) |
 | `invalid_refresh_token` | 401 | refresh token missing, invalid, expired, ended or reused |
@@ -163,11 +165,14 @@ Validation errors add a field → message map:
 | `offer_locked` | 409 | changing item, price or start of a published offer, or deleting one (cancel it instead) |
 | `offer_closed` | 409 | changing a sold-out, expired or cancelled offer |
 | `limit_below_sold` | 409 | an offer limit below what is already sold |
+| `courier_required` | 409 | a delivery order sent out without an assigned courier |
+| `courier_inactive` | 409 | assigning an `INACTIVE` courier |
+| `not_a_delivery` / `not_a_pickup` | 409 | a courier for a pickup order, or a pickup code for a delivery order |
 | `data_conflict` | 409 | two requests raced on a unique value; retry or show a generic error |
 | `otp_cooldown` | 429 | new code requested within 60 s; `Retry-After` |
 | `otp_limit` | 429 | 5 codes per hour or 10 per day for this number; `Retry-After` |
 | `otp_attempts_exceeded` | 429 | 5 wrong guesses for this code; request a new one |
-| `too_many_attempts` | 429 | panel login (either panel) locked after 5 wrong passwords in 15 minutes; `Retry-After` |
+| `too_many_attempts` | 429 | panel login (either panel) locked after 5 wrong passwords in 15 minutes, or an order after 5 wrong pickup codes; `Retry-After` |
 
 ## Shared TypeScript types
 
