@@ -65,21 +65,16 @@ Outside the `dev` profile the docs are off; set `OPENAPI_ENABLED=true` to serve 
    $env:SZAMMAM_OWNER_PHONE_NUMBER = "+48500000101"; $env:SZAMMAM_OWNER_PASSWORD = "owner-password-1"; ./mvnw spring-boot:run "-Dspring-boot.run.profiles=dev"
    ```
    This runs only while no OWNER exists. The OWNER then creates admins and vendors with `POST /api/partners/v1/users`, including a `password`.
-2. **Import**: Postman → **Import** → paste `http://localhost:8080/v3/api-docs/partners` (or pick `docs/openapi/partners.json`) → *Postman Collection*. Repeat for `mobile` and `landing`. Each collection gets a `baseUrl` variable and Bearer auth that uses `{{bearerToken}}`.
-3. **Save tokens automatically**: in the collection's **Scripts → Post-response** tab:
-   ```js
-   if (pm.response.code === 200) {
-     const body = pm.response.json();
-     if (body.accessToken) pm.collectionVariables.set('bearerToken', body.accessToken);
-     if (body.refreshToken) pm.collectionVariables.set('refreshToken', body.refreshToken);   // mobile only
-   }
-   ```
-4. **Sign in**:
-   - Partners: `POST /auth/login` with `{"login": "+48500000101", "password": "owner-password-1"}`.
-   - Mobile / landing: `POST /auth/otp/request`, then copy the code from the app log (`[DEV] OTP for +48... (LOGIN): 123456`) into `POST /auth/otp/verify`.
-5. **Refresh**:
-   - Mobile: send `{"refreshToken": "{{refreshToken}}"}`.
-   - Partners / landing: Postman's cookie jar keeps the `szammam_refresh` cookie from sign-in and sends it back. Keep the `X-Requested-With: XMLHttpRequest` header, and turn off the imported `szammam_refresh` cookie parameter so it doesn't overwrite the real cookie.
+2. **Import** [postman/szammam.postman_collection.json](postman/szammam.postman_collection.json): Postman → **Import** → pick the file. It has one request for every endpoint, grouped as **Partners**, **Mobile** and **Landing**, in the order they make sense to run. The collection variables already point at `http://localhost:8080` and the users above (`baseUrl`, `ownerPhone`, `ownerPassword`, `customerPhone`, `landingPhone`); change them in the collection's **Variables** tab if yours differ.
+3. **Sign in** with the first request of a folder; its script saves the tokens, and each folder sends its own bearer token:
+   - Partners: **Auth › Log in**.
+   - Mobile / Landing: **Auth › Request sign-in code**, copy the code from the app log (`[DEV] OTP for +48... (LOGIN): 123456`) into the `otpCode` (mobile) or `landingOtpCode` (landing) variable, then **Verify code and sign in**.
+   Other codes and links go the same way: the request's description names the variable (`emailCode`, `phoneCode`, `confirmToken`).
+4. **Refresh** when a request returns 401 (access tokens last 15 minutes): the folder's **Refresh** request. Mobile sends the saved refresh token in the body; partners and landing use the `szammam_refresh` cookie that Postman's cookie jar keeps, plus the `X-Requested-With` header the requests already have.
+
+Requests that need an id or a code that is not there yet skip themselves (the reason is in the Postman console), so a whole folder or the whole collection can run in the **Collection Runner**. Requests that change a sign-in detail swap the variables on success (**Change my password**: `ownerPassword` ↔ `ownerNewPassword`; **Change phone**: `customerPhone` ↔ `customerNewPhone`), so the next run changes it back. **Remove device** signs the mobile session out (sessions on a removed device end). **Mobile › Danger zone › Delete my account** runs only with `allowDangerous` set to `true`.
+
+The specs can be imported too (Import → `http://localhost:8080/v3/api-docs/partners`, or a file from `docs/openapi/`), but they come without the sign-in scripts.
 
 Limits apply in Postman too:
 - **SMS codes**: one per number every 60 s, 5 per hour.
