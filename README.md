@@ -7,7 +7,7 @@ Four API surfaces for four clients. Who may read or write which field: [docs/acc
 | Surface | Base path | Client | Sign-in |
 |---|---|---|---|
 | Mobile | `/api/mobile/v1` | Android / iOS app, any active user | SMS code → JWT access token + rotating refresh token in the body |
-| Partners panel | `/api/partners/v1` | `partners.szammam.pl`: `VENDOR`, each on their own business (profile, locations, vehicles, schedule, couriers, menu, stock, offers) | phone or e-mail + password → JWT, refresh token in an httpOnly cookie |
+| Partners panel | `/api/partners/v1` | `partners.szammam.pl`: `VENDOR`, each on their own business (profile, locations, vehicles, schedule, couriers, menu, stock, offers, orders) | phone or e-mail + password → JWT, refresh token in an httpOnly cookie |
 | Admin panel | `/api/admin/v1` | `admin.szammam.pl`: `ADMIN`, `OWNER` (users, vendors, food types, audit, approvals) | phone or e-mail + password → JWT, refresh token in an httpOnly cookie |
 | Landing page | `/api/landing/v1` | `szammam.pl`: customer sign-up / sign-in | SMS code → JWT, refresh token in an httpOnly cookie |
 
@@ -71,7 +71,7 @@ Outside the `dev` profile the docs are off; set `OPENAPI_ENABLED=true` to serve 
 ### Testing with Postman
 
 1. **Start the app** with the `dev` profile on a database with szammam-db's dev seed (see above). The seed has an OWNER for the admin panel, **Olga Owner** (`+48500000109`, dev password `OwnerDev-2026!`, documented in szammam-db's `R__dev_seed.sql`), and a vendor, **Wiktor** (`+48500000102`), who has no password yet. Without the seed's OWNER, let the backend create one on startup with `SZAMMAM_OWNER_PHONE_NUMBER` and `SZAMMAM_OWNER_PASSWORD` (it runs only while no OWNER exists).
-2. **Import** [postman/szammam.postman_collection.json](postman/szammam.postman_collection.json): Postman → **Import** → pick the file. It has one request for every endpoint, grouped as **Admin**, **Partners**, **Mobile** and **Landing**, in the order they make sense to run. Run **Admin** first: **Users › Set the seed vendor's password** gives Wiktor the password the **Partners** folder signs in with. **Partners › Couriers** adds a courier with the code their phone received: copy it from the app log into `courierCode`. The collection variables already point at `http://localhost:8080` and the seed users (`ownerPhone`, `ownerPassword`, `vendorPhone`, `vendorPassword`, `customerPhone`, `landingPhone`); change them in the collection's **Variables** tab if yours differ.
+2. **Import** [postman/szammam.postman_collection.json](postman/szammam.postman_collection.json): Postman → **Import** → pick the file. It has one request for every endpoint, grouped as **Admin**, **Partners**, **Mobile** and **Landing**, in the order they make sense to run. Run **Admin** first: **Users › Set the seed vendor's password** gives Wiktor the password the **Partners** folder signs in with. **Partners › Couriers** adds a courier with the code their phone received: copy it from the app log into `courierCode`. The **Orders** folders read orders; to move one along, set `actionOrderId` (and `orderCourierId` / `pickupCode` for those requests), otherwise they skip. The collection variables already point at `http://localhost:8080` and the seed users (`ownerPhone`, `ownerPassword`, `vendorPhone`, `vendorPassword`, `customerPhone`, `landingPhone`); change them in the collection's **Variables** tab if yours differ.
 3. **Sign in** with the first request of a folder; its script saves the tokens, and each folder sends its own bearer token:
    - Admin / Partners: **Auth › Log in**.
    - Mobile / Landing: **Auth › Request sign-in code**, copy the code from the app log (`[DEV] OTP for +48... (LOGIN): 123456`) into the `otpCode` (mobile) or `landingOtpCode` (landing) variable, then **Verify code and sign in**.
@@ -152,6 +152,7 @@ com.szammam
 ├── identity/      domain · repository · service (sign-in, sessions, OTP, users, devices, profile changes, owner bootstrap)
 ├── vendor/        vendors: domain · repository · service (profile and status workflow, locations, vehicles, weekly schedule, couriers)
 ├── catalog/       menu categories and items, daily stock, offers: domain · repository · service
+├── order/         orders (vendor side): workflow, history, pickup codes, deliveries, payment on pickup, commissions
 ├── dictionary/    dictionaries: food types (admin-edited), allergens (EU reference data)
 ├── audit/         append-only audit log
 └── common/        clock, password encoder, enum converters, advisory locks, error handling, paging
@@ -162,5 +163,6 @@ com.szammam
 - **Notifications.** Real SMS and e-mail senders: implement `OtpSender` and `EmailSender` (e.g. https://textbee.dev/free-sms-api for SMS). Until then only the `dev` profile starts.
 - **IP-based rate limiting.** There is none for unknown logins and for code requests across many numbers; put it in front of the app (reverse proxy).
 - **Client IP behind a proxy.** Configure `server.forward-headers-strategy` so audit entries record the client and not the proxy.
-- **Vendor business data, phases E–F** (see docs/access-matrix.md, "Decisions"): orders (vendor side); analytics. Phases A (admin panel, vendor profile, food types), B (locations, vehicles, weekly schedule), C (couriers) and D (menu, allergens, stock, offers) are in place.
+- **Analytics (phase F)**, see docs/access-matrix.md, "Decisions". Phases A–E (admin panel, vendor profile, food types; locations, vehicles, schedule; couriers; menu, allergens, stock, offers; orders, vendor side) are in place.
+- **Customer ordering** (cart and checkout on mobile, pickup codes, stock reservation and offer counters) is the next round; online payments with it.
 - **Courier app.** Couriers can be added and managed, but they do not sign in to update deliveries yet.
