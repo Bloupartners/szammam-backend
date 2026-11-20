@@ -229,6 +229,27 @@ public abstract class AbstractApiTest {
         return new VendorBuilder();
     }
 
+    /**
+     * Where a vendor's sub-resources (locations, vehicles, schedules) live for one caller: the vendor's own
+     * {@code /api/partners/v1/vendor} or an admin's {@code /api/admin/v1/vendors/{id}}.
+     */
+    protected record Panel(String base, String token) {
+
+        public String path(String suffix) {
+            return base + suffix;
+        }
+    }
+
+    /** The vendor's owner, signed in to the partners panel. */
+    protected Panel vendorPanel(TestVendor vendor) throws Exception {
+        return new Panel(PARTNERS + "/vendor", partnersLogin(vendor.owner()).access());
+    }
+
+    /** A new ADMIN, signed in to the admin panel, acting on this vendor. */
+    protected Panel adminPanel(TestVendor vendor) throws Exception {
+        return new Panel(ADMIN + "/vendors/" + vendor.id(), panelUser("ADMIN").access());
+    }
+
     /** Inserts a food type with a unique code (tests share one database) and returns the code. */
     protected String foodType(boolean active) {
         String code = "ft_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
