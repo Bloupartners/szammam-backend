@@ -59,9 +59,15 @@ public class ProfileChangeService {
      */
     public ProfileChange request(User user, ProfileField field, String newValue, ConfirmationType confirmation,
             Surface surface, boolean deliverLink) {
+        return request(user, field, newValue, confirmation, surface, deliverLink, user.getId());
+    }
+
+    /** As above, requested by {@code actorId} (an ADMIN changing another ADMIN's e-mail); audited with that actor. */
+    public ProfileChange request(User user, ProfileField field, String newValue, ConfirmationType confirmation,
+            Surface surface, boolean deliverLink, UUID actorId) {
         Instant now = clock.instant();
         profileChangeRepository.findByUserIdAndFieldAndStatus(user.getId(), field, ProfileChangeStatus.PENDING)
-                .ifPresent(open -> open.decide(ProfileChangeStatus.SUPERSEDED, user.getId(), now));
+                .ifPresent(open -> open.decide(ProfileChangeStatus.SUPERSEDED, actorId, now));
         profileChangeRepository.flush(); // the partial unique index allows one pending change per field
 
         String token = confirmation == ConfirmationType.EMAIL_LINK ? TokenHasher.newToken() : null;
@@ -82,7 +88,7 @@ public class ProfileChangeService {
                 // listed for the OWNER in the partners panel
             }
         }
-        auditService.record(user.getId(), "request_change", ENTITY, change.getId(), null,
+        auditService.record(actorId, "request_change", ENTITY, change.getId(), null,
                 Map.of("field", field.name(), "newValue", newValue, "confirmation", confirmation.name()));
         return change;
     }

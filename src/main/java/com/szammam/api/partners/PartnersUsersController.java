@@ -33,6 +33,7 @@ import com.szammam.identity.domain.User;
 import com.szammam.identity.domain.UserStatus;
 import com.szammam.identity.service.AccountService;
 import com.szammam.identity.service.DeviceService;
+import com.szammam.identity.service.ManagedUserService;
 import com.szammam.identity.service.SessionService;
 import com.szammam.identity.service.UserService;
 import com.szammam.security.AuthUser;
@@ -52,6 +53,7 @@ class PartnersUsersController {
 
     private final UserService userService;
     private final AccountService accountService;
+    private final ManagedUserService managedUserService;
     private final DeviceService deviceService;
     private final SessionService sessionService;
 
@@ -102,8 +104,8 @@ class PartnersUsersController {
     }
 
     /**
-     * On one's own id, the own-record rules apply (an ADMIN's e-mail change waits for the OWNER: 202) and status
-     * cannot be changed.
+     * On one's own id, the own-record rules apply and status cannot be changed. An ADMIN's e-mail, whether changed
+     * by themselves or by another ADMIN, waits for the OWNER (202).
      */
     @PatchMapping("/{id}")
     ResponseEntity<AdminUserView> update(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
@@ -117,8 +119,10 @@ class PartnersUsersController {
             return ResponseEntity.status(result.confirmationPending() ? HttpStatus.ACCEPTED : HttpStatus.OK)
                     .body(AdminUserView.from(result.user()));
         }
-        return ResponseEntity.ok(AdminUserView.from(userService.update(me, id, new UserService.UpdateUserCommand(
-                request.fullName(), request.phoneNumber(), request.email(), request.locale(), request.status()))));
+        ManagedUserService.Result result = managedUserService.update(me, id, new UserService.UpdateUserCommand(
+                request.fullName(), request.phoneNumber(), request.email(), request.locale(), request.status()));
+        return ResponseEntity.status(result.confirmationPending() ? HttpStatus.ACCEPTED : HttpStatus.OK)
+                .body(AdminUserView.from(result.user()));
     }
 
     @DeleteMapping("/{id}")
