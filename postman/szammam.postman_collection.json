@@ -3600,6 +3600,250 @@
           "description": "What a vendor (here the seed vendor) sells: menu, daily stock and offers. The requests create entries, change them and remove them again, so runs leave nothing behind."
         },
         {
+          "name": "Orders",
+          "item": [
+            {
+              "name": "List orders",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/v1/orders?page=0&size=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "v1",
+                    "orders"
+                  ],
+                  "query": [
+                    {
+                      "key": "vendorId",
+                      "value": "{{sellerVendorId}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "READY",
+                      "disabled": true
+                    },
+                    {
+                      "key": "fulfillmentType",
+                      "value": "PICKUP",
+                      "disabled": true
+                    },
+                    {
+                      "key": "from",
+                      "value": "2026-01-01",
+                      "disabled": true,
+                      "description": "Placing day in Warsaw"
+                    },
+                    {
+                      "key": "to",
+                      "value": "2026-12-31",
+                      "disabled": true
+                    },
+                    {
+                      "key": "orderNumber",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "Saves the first order's id as `orderId`."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                      "if (pm.response.code < 400) {",
+                      "    const first = pm.response.json().content[0];",
+                      "    pm.collectionVariables.set(\"orderId\", first ? first.id : \"\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get order",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/v1/orders/{{orderId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "v1",
+                    "orders",
+                    "{{orderId}}"
+                  ]
+                },
+                "description": "Items, status history, pickup-code status (never the code) and delivery."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.collectionVariables.get(\"orderId\")) {",
+                      "    console.log(\"Skipped: no order yet\");",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Move order along",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/v1/orders/{{actionOrderId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "v1",
+                    "orders",
+                    "{{actionOrderId}}",
+                    "status"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"ACCEPTED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "PENDING → ACCEPTED / REJECTED → PREPARING → READY → COMPLETED / NO_SHOW (pickup) or OUT_FOR_DELIVERY → COMPLETED (delivery). REJECTED and CANCELLED need \"reason\". Set `actionOrderId` to an order of yours to try this (e.g. from the list); it is skipped otherwise."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.collectionVariables.get(\"actionOrderId\")) {",
+                      "    console.log(\"Skipped: set actionOrderId to try it\");",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Assign courier",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/v1/orders/{{actionOrderId}}/courier",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "v1",
+                    "orders",
+                    "{{actionOrderId}}",
+                    "courier"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"courierId\": \"{{orderCourierId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "A delivery order that is ACCEPTED, PREPARING or READY; an ACTIVE courier of its vendor (set `orderCourierId`). Set `actionOrderId` to an order of yours to try this (e.g. from the list); it is skipped otherwise."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.collectionVariables.get(\"orderCourierId\")) {",
+                      "    console.log(\"Skipped: set actionOrderId and orderCourierId to try it\");",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "description": "Orders. Customers place them on mobile in the next round; the dev seed has two (one completed delivery, one pickup order that is READY)."
+        },
+        {
           "name": "Profile changes",
           "item": [
             {
@@ -6638,6 +6882,309 @@
           "description": "What the signed-in vendor sells: menu, daily stock and offers. The requests create entries, change them and remove them again, so runs leave nothing behind."
         },
         {
+          "name": "Orders",
+          "item": [
+            {
+              "name": "List orders",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/partners/v1/vendor/orders?page=0&size=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partners",
+                    "v1",
+                    "vendor",
+                    "orders"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "READY",
+                      "disabled": true
+                    },
+                    {
+                      "key": "fulfillmentType",
+                      "value": "PICKUP",
+                      "disabled": true
+                    },
+                    {
+                      "key": "from",
+                      "value": "2026-01-01",
+                      "disabled": true,
+                      "description": "Placing day in Warsaw"
+                    },
+                    {
+                      "key": "to",
+                      "value": "2026-12-31",
+                      "disabled": true
+                    },
+                    {
+                      "key": "orderNumber",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "Saves the first order's id as `orderId`."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                      "if (pm.response.code < 400) {",
+                      "    const first = pm.response.json().content[0];",
+                      "    pm.collectionVariables.set(\"orderId\", first ? first.id : \"\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get order",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/partners/v1/vendor/orders/{{orderId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partners",
+                    "v1",
+                    "vendor",
+                    "orders",
+                    "{{orderId}}"
+                  ]
+                },
+                "description": "Items, status history, pickup-code status (never the code) and delivery."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.collectionVariables.get(\"orderId\")) {",
+                      "    console.log(\"Skipped: no order yet\");",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Move order along",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/partners/v1/vendor/orders/{{actionOrderId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partners",
+                    "v1",
+                    "vendor",
+                    "orders",
+                    "{{actionOrderId}}",
+                    "status"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"ACCEPTED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "PENDING → ACCEPTED / REJECTED → PREPARING → READY → COMPLETED / NO_SHOW (pickup) or OUT_FOR_DELIVERY → COMPLETED (delivery). REJECTED and CANCELLED need \"reason\". Set `actionOrderId` to an order of yours to try this (e.g. from the list); it is skipped otherwise."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.collectionVariables.get(\"actionOrderId\")) {",
+                      "    console.log(\"Skipped: set actionOrderId to try it\");",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Assign courier",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/partners/v1/vendor/orders/{{actionOrderId}}/courier",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partners",
+                    "v1",
+                    "vendor",
+                    "orders",
+                    "{{actionOrderId}}",
+                    "courier"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"courierId\": \"{{orderCourierId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "A delivery order that is ACCEPTED, PREPARING or READY; an ACTIVE courier of its vendor (set `orderCourierId`). Set `actionOrderId` to an order of yours to try this (e.g. from the list); it is skipped otherwise."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.collectionVariables.get(\"orderCourierId\")) {",
+                      "    console.log(\"Skipped: set actionOrderId and orderCourierId to try it\");",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Hand over with pickup code",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/partners/v1/vendor/orders/{{actionOrderId}}/pickup",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "partners",
+                    "v1",
+                    "vendor",
+                    "orders",
+                    "{{actionOrderId}}",
+                    "pickup"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"{{pickupCode}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "A READY pickup order and the code the customer shows (`pickupCode`). 5 wrong codes lock the order for 15 minutes. Set `actionOrderId` to an order of yours to try this (e.g. from the list); it is skipped otherwise."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.collectionVariables.get(\"pickupCode\")) {",
+                      "    console.log(\"Skipped: set actionOrderId and pickupCode to try it\");",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "description": "Orders. Customers place them on mobile in the next round; the dev seed has two (one completed delivery, one pickup order that is READY)."
+        },
+        {
           "name": "Profile changes",
           "item": [
             {
@@ -8409,6 +8956,26 @@
     },
     {
       "key": "offerEndsAt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "actionOrderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderCourierId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pickupCode",
       "value": "",
       "type": "string"
     }
