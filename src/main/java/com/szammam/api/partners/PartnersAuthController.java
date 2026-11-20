@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -43,7 +44,9 @@ class PartnersAuthController {
 
     @PostMapping("/refresh")
     WebTokenResponse refresh(@CookieValue(name = RefreshCookies.NAME, required = false) String token,
+            @RequestHeader(name = RefreshCookies.APP_HEADER, required = false) String appHeader,
             HttpServletResponse response) {
+        RefreshCookies.requireAppHeader(appHeader);
         if (token == null || token.isBlank()) {
             throw ApiException.unauthorized("invalid_refresh_token", "Refresh token is invalid, expired or revoked");
         }
@@ -55,7 +58,9 @@ class PartnersAuthController {
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void logout(@CookieValue(name = RefreshCookies.NAME, required = false) String token,
+            @RequestHeader(name = RefreshCookies.APP_HEADER, required = false) String appHeader,
             HttpServletResponse response) {
+        RefreshCookies.requireAppHeader(appHeader);
         tokenRefreshService.logout(token, Surface.PARTNERS);
         refreshCookies.clear(response, Surface.PARTNERS);
     }

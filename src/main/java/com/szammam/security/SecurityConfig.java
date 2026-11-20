@@ -26,8 +26,9 @@ import com.szammam.identity.service.SessionService;
  * One stateless filter chain per API surface, each accepting only access tokens with its own audience, plus a last
  * chain that denies everything else (only health/info are public).
  *
- * <p>CSRF protection is off because no endpoint authenticates with an ambient credential except the refresh-token
- * cookie, which is {@code SameSite=Strict}, scoped to {@code /auth} and only usable from the allowed CORS origins.
+ * <p>Spring's CSRF tokens are off because no endpoint authenticates with an ambient credential except the
+ * refresh-token cookie, which is {@code SameSite=Strict}, scoped to {@code /auth}, and only accepted together with the
+ * {@code X-Requested-With} header (see {@code RefreshCookies}), which only the allowed CORS origins may send.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableWebSecurity
@@ -130,7 +131,7 @@ class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(origins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
-        config.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
+        config.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE, "X-Requested-With"));
         config.setExposedHeaders(List.of(HttpHeaders.RETRY_AFTER, HttpHeaders.LOCATION));
         config.setAllowCredentials(true);
         config.setMaxAge(Duration.ofHours(1));
