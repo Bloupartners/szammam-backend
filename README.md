@@ -2,7 +2,7 @@
 
 Spring Boot 4.1 · Java 25 · Maven · Spring Security · PostgreSQL 18.
 
-Three API surfaces for three clients. Who may read or write which field: [docs/access-matrix.md](docs/access-matrix.md). Frontend reference: [docs/api/README.md](docs/api/README.md).
+Three API surfaces for three clients. Who may read or write which field: [docs/access-matrix.md](docs/access-matrix.md). Frontend reference: [docs/api/README.md](docs/api/README.md). OpenAPI specs (Postman, Swagger UI): [docs/openapi/](docs/openapi/), see [API docs and Postman](#api-docs-and-postman).
 
 | Surface | Base path | Client | Sign-in |
 |---|---|---|---|
@@ -31,11 +31,60 @@ Enums are native PostgreSQL types with lowercase values (`user_status`, `otp_pur
 
 The `dev` profile:
 - connects to `jdbc:postgresql://localhost:5433/szammam` as `szammam_app` / `app-local`;
-- uses a development JWT secret;
+- uses a development JWT secret and a non-`Secure` refresh cookie (plain http);
+- serves the OpenAPI specs and Swagger UI;
 - allows the local frontends `http://localhost:5173` (panel) and `http://localhost:5174` (landing) in CORS;
 - writes SMS codes and e-mails to the log instead of sending them (`szammam.notifications.log-only`), e.g. `[DEV] OTP for +48500000101 (LOGIN): 123456`.
 
-`GET /actuator/health` is public; everything outside the three APIs is denied.
+`GET /actuator/health` is public; everything outside the three APIs and the API docs is denied.
+
+## API docs and Postman
+
+One OpenAPI 3.1 spec per surface, generated from the code. Each has summaries, request constraints, error codes per status and the auth scheme.
+
+| Spec | Live (dev profile) | File |
+|---|---|---|
+| Mobile | `http://localhost:8080/v3/api-docs/mobile` | [docs/openapi/mobile.json](docs/openapi/mobile.json) |
+| Partners panel | `http://localhost:8080/v3/api-docs/partners` | [docs/openapi/partners.json](docs/openapi/partners.json) |
+| Landing page | `http://localhost:8080/v3/api-docs/landing` | [docs/openapi/landing.json](docs/openapi/landing.json) |
+
+**Swagger UI**: http://localhost:8080/swagger-ui.html. Pick the spec at the top right, sign in with a request, then use **Authorize** and paste the `accessToken`.
+
+The files are kept in step with the code by `OpenApiDocsTest`, which fails when an endpoint changes without them. After changing the API, regenerate them and commit:
+
+```bash
+./mvnw test -Dtest=OpenApiDocsTest -Dopenapi.update=true
+```
+
+Outside the `dev` profile the docs are off; set `OPENAPI_ENABLED=true` to serve them (e.g. on a staging server, with `OPENAPI_SERVER_URL`).
+
+### Testing with Postman
+
+1. **Start the app** with the `dev` profile (database migrated, see above). For the partners panel you need an account with a password. The dev seed users have none, so let the backend make one of them the OWNER on startup (PowerShell):
+   ```powershell
+   $env:SZAMMAM_OWNER_PHONE_NUMBER = "+48500000101"; $env:SZAMMAM_OWNER_PASSWORD = "owner-password-1"; ./mvnw spring-boot:run "-Dspring-boot.run.profiles=dev"
+   ```
+   This runs only while no OWNER exists. The OWNER then creates admins and vendors with `POST /api/partners/v1/users`, including a `password`.
+2. **Import**: Postman → **Import** → paste `http://localhost:8080/v3/api-docs/partners` (or pick `docs/openapi/partners.json`) → *Postman Collection*. Repeat for `mobile` and `landing`. Each collection gets a `baseUrl` variable and Bearer auth that uses `{{bearerToken}}`.
+3. **Save tokens automatically**: in the collection's **Scripts → Post-response** tab:
+   ```js
+   if (pm.response.code === 200) {
+     const body = pm.response.json();
+     if (body.accessToken) pm.collectionVariables.set('bearerToken', body.accessToken);
+     if (body.refreshToken) pm.collectionVariables.set('refreshToken', body.refreshToken);   // mobile only
+   }
+   ```
+4. **Sign in**:
+   - Partners: `POST /auth/login` with `{"login": "+48500000101", "password": "owner-password-1"}`.
+   - Mobile / landing: `POST /auth/otp/request`, then copy the code from the app log (`[DEV] OTP for +48... (LOGIN): 123456`) into `POST /auth/otp/verify`.
+5. **Refresh**:
+   - Mobile: send `{"refreshToken": "{{refreshToken}}"}`.
+   - Partners / landing: Postman's cookie jar keeps the `szammam_refresh` cookie from sign-in and sends it back. Keep the `X-Requested-With: XMLHttpRequest` header, and turn off the imported `szammam_refresh` cookie parameter so it doesn't overwrite the real cookie.
+
+Limits apply in Postman too:
+- **SMS codes**: one per number every 60 s, 5 per hour.
+- **Panel login**: locked for 15 minutes after 5 wrong passwords.
+- **Refresh**: run one at a time; replaying an old refresh token after 10 s signs the user out everywhere.
 
 ## Configuration
 
@@ -48,7 +97,9 @@ The `dev` profile:
 | `PARTNERS_URL` / `LANDING_URL` | `https://partners.szammam.pl` / `https://szammam.pl` | redirect target of `/partners`; base of e-mail confirmation links |
 | `SZAMMAM_OWNER_PHONE_NUMBER`, `SZAMMAM_OWNER_PASSWORD`, `SZAMMAM_OWNER_FULL_NAME`, `SZAMMAM_OWNER_EMAIL` | – | first OWNER, created on startup while no OWNER exists; leave unset afterwards |
 | `szammam.notifications.log-only` | `false` | `true` only for local development. Off, the app **refuses to start** until real `OtpSender` (SMS) and `EmailSender` beans exist |
-| `szammam.security.refresh-cookie.secure` | `true` | set `false` only for plain-http local testing |
+| `szammam.security.refresh-cookie.secure` | `true` | `false` in the `dev` profile (plain http); keep `true` everywhere else |
+| `OPENAPI_ENABLED` | `false` | serve `/v3/api-docs/*` and Swagger UI (always on in the `dev` profile) |
+| `OPENAPI_SERVER_URL` | `http://localhost:8080` | server URL written into the specs |
 
 Limits (in [application.yml](src/main/resources/application.yml)):
 
@@ -92,7 +143,8 @@ com.szammam
 │   ├── common/    shared DTOs and views per role, refresh cookie, own sessions, profile-change confirmation
 │   ├── mobile/    /api/mobile/v1 controllers
 │   ├── partners/  /api/partners/v1 controllers
-│   └── landing/   /api/landing/v1 controllers
+│   ├── landing/   /api/landing/v1 controllers
+│   └── docs/      OpenAPI groups per surface, @ApiErrors → problem responses
 ├── security/      filter chains, JWT issuing and validation, AuthUser principal, 401/403 bodies
 ├── identity/      domain · repository · service (sign-in, sessions, OTP, users, devices, profile changes, owner bootstrap)
 ├── audit/         append-only audit log
