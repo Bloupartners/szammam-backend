@@ -8,7 +8,6 @@ import com.szammam.api.common.ProfileChangeController.ProfileChangeView;
 import com.szammam.api.common.UserViews.VendorUserView;
 import com.szammam.api.docs.ApiErrors;
 import com.szammam.identity.domain.ConfirmationType;
-import com.szammam.identity.domain.User;
 import com.szammam.identity.service.AccountService;
 import com.szammam.identity.service.ProfileChangeService;
 import com.szammam.identity.service.UserService;

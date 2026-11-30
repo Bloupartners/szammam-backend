@@ -10,7 +10,6 @@ import com.szammam.common.web.PageResponse;
 import com.szammam.identity.domain.Role;
 import com.szammam.identity.service.RoleService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;

@@ -3,12 +3,9 @@ package com.szammam.api.admin;
 import java.util.List;
 
 import com.szammam.api.common.AccountDtos;
-import com.szammam.api.common.AccountDtos.EmailCodeRequest;
 import com.szammam.api.common.ProfileChangeController.ProfileChangeView;
 import com.szammam.api.common.UserViews.AdminUserView;
 import com.szammam.api.docs.ApiErrors;
-import com.szammam.identity.domain.ConfirmationType;
-import com.szammam.identity.domain.User;
 import com.szammam.identity.service.AccountService;
 import com.szammam.identity.service.ProfileChangeService;
 import com.szammam.identity.service.UserService;

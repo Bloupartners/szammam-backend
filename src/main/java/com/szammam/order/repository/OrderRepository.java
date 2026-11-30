@@ -1,6 +1,5 @@
 package com.szammam.order.repository;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 

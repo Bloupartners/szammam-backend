@@ -23,7 +23,7 @@ Four API surfaces for four clients. Who may read or write which field: [docs/acc
 
 ## Database
 
-The schema is **not** created here. It is owned by the szammam-db project (Flyway migrations in `db/migration`, all objects in schema `app`), currently at `C:\Users\andre\Downloads\szammam-db\szammam-db`. The API connects as `szammam_app`, which reads and writes data but cannot change the schema; Hibernate only validates its mapping at startup (`ddl-auto: validate`, `default_schema: app`).
+The schema is **not** created here. It is owned by the szammam-db project (Flyway migrations in `db/migration`, all objects in schema `app`). The API connects as `szammam_app`, which reads and writes data but cannot change the schema; Hibernate only validates its mapping at startup (`ddl-auto: validate`, `default_schema: app`).
 
 Enums are native PostgreSQL types with lowercase values (`user_status`, `otp_purpose`, `client_type`, ...); the API uses upper-case names (`ACTIVE`, `LOGIN`, `MOBILE`). The JDBC driver sends strings untyped (`stringtype=unspecified`) so PostgreSQL casts them to these types and to the `phone_e164` domain.
 
