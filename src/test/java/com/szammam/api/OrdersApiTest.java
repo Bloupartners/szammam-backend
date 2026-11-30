@@ -6,10 +6,15 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.szammam.AbstractApiTest;
+import com.szammam.common.web.ApiException;
+import com.szammam.order.service.OrderService;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.ResultActions;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -22,6 +27,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class OrdersApiTest extends AbstractApiTest {
 
 	private static final String PICKUP_CODE = "482913";
+
+	@Autowired
+	private OrderService orderService;
 
 	/**
 	 * An order as the customer app will place it (next round): inserted straight into the
@@ -387,6 +395,92 @@ class OrdersApiTest extends AbstractApiTest {
 		mvc.perform(bearer(get(ADMIN + "/orders/" + UUID.randomUUID()), admin.access()))
 			.andExpect(status().isNotFound());
 		mvc.perform(bearer(get(ADMIN + "/orders"), panelUser("VENDOR").access())).andExpect(status().isUnauthorized());
+	}
+
+	private int count(String table, UUID orderId) {
+		return jdbc.queryForObject("SELECT count(*) FROM " + table + " WHERE order_id = ?", Integer.class, orderId);
+	}
+
+	@Test
+	void aCompletedDeliveryOfAMissingVendorFailsAndKeepsNothing() throws Exception {
+		TestVendor owner = vendor().create();
+		UUID id = deliveryOrder(owner, "ready");
+		Panel vendorPanel = vendorPanel(owner);
+		assignCourier(vendorPanel, "/orders", id,
+				"{\"courierId\": \"%s\"}".formatted(courier(owner, "active").get("courier")));
+		vendorStatus(vendorPanel, id, "OUT_FOR_DELIVERY").andExpect(status().isOk());
+		String delivery = jdbc.queryForObject("SELECT status::text FROM deliveries WHERE order_id = ?", String.class,
+				id);
+		int history = count("order_status_history", id);
+		jdbc.update("UPDATE vendors SET deleted_at = now() WHERE id = ?", owner.id());
+
+		setStatus(new Panel(ADMIN, panelUser("ADMIN").access()), "/orders", id, "{\"status\": \"COMPLETED\"}")
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("not_found"))
+			.andExpect(jsonPath("$.detail").value("Vendor " + owner.id() + " not found"));
+
+		assertThat(jdbc.queryForObject("SELECT status::text FROM orders WHERE id = ?", String.class, id))
+			.isEqualTo("out_for_delivery");
+		assertThat(jdbc.queryForObject("SELECT completed_at IS NULL FROM orders WHERE id = ?", Boolean.class, id))
+			.isTrue();
+		assertThat(jdbc.queryForObject("SELECT status::text FROM deliveries WHERE order_id = ?", String.class, id))
+			.isEqualTo(delivery);
+		assertThat(count("commissions", id)).isZero();
+		assertThat(count("payments", id)).isZero();
+		assertThat(count("order_status_history", id)).isEqualTo(history);
+
+		jdbc.update("UPDATE vendors SET deleted_at = NULL WHERE id = ?", owner.id());
+		setStatus(new Panel(ADMIN, panelUser("ADMIN").access()), "/orders", id, "{\"status\": \"COMPLETED\"}")
+			.andExpect(status().isOk());
+		assertThat(count("commissions", id)).isEqualTo(1);
+	}
+
+	@Test
+	void aDeletedVendorCannotCompleteOrScanViaThePartnerPanel() throws Exception {
+		TestVendor owner = vendor().create();
+		UUID id = pickupOrder(owner, "ready");
+		Panel vendorPanel = vendorPanel(owner);
+		jdbc.update("UPDATE vendors SET deleted_at = now() WHERE id = ?", owner.id());
+
+		scan(vendorPanel, id, PICKUP_CODE).andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("no_vendor"));
+		vendorStatus(vendorPanel, id, "COMPLETED").andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("no_vendor"));
+
+		assertThat(jdbc.queryForObject("SELECT status::text FROM orders WHERE id = ?", String.class, id))
+			.isEqualTo("ready");
+		assertThat(count("payments", id)).isZero();
+		assertThat(count("commissions", id)).isZero();
+		assertThat(
+				jdbc.queryForObject("SELECT used_at IS NULL FROM pickup_codes WHERE order_id = ?", Boolean.class, id))
+			.isTrue();
+	}
+
+	@Test
+	void aPickupScanOfAMissingVendorRollsBackEverything() {
+		TestVendor owner = vendor().create();
+		UUID id = pickupOrder(owner, "ready");
+		int history = count("order_status_history", id);
+		jdbc.update("UPDATE vendors SET deleted_at = now() WHERE id = ?", owner.id());
+
+		assertThatThrownBy(() -> orderService.scanPickupCode(owner.owner().id(), owner.id(), id, PICKUP_CODE))
+			.isInstanceOfSatisfying(ApiException.class, e -> {
+				assertThat(e.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+				assertThat(e.getCode()).isEqualTo("not_found");
+				assertThat(e.getMessage()).isEqualTo("Vendor " + owner.id() + " not found");
+			});
+
+		assertThat(jdbc.queryForObject("SELECT status::text FROM orders WHERE id = ?", String.class, id))
+			.isEqualTo("ready");
+		assertThat(jdbc.queryForObject("SELECT payment_status::text FROM orders WHERE id = ?", String.class, id))
+			.isEqualTo("unpaid");
+		assertThat(count("payments", id)).isZero();
+		assertThat(count("commissions", id)).isZero();
+		assertThat(count("order_status_history", id)).isEqualTo(history);
+		assertThat(jdbc.queryForObject(
+				"SELECT used_at IS NULL AND scanned_by IS NULL FROM pickup_codes WHERE order_id = ?", Boolean.class,
+				id))
+			.isTrue();
 	}
 
 	@Test

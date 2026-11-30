@@ -1,53 +1,48 @@
-# Design: DEV-SETUP (developer setup)
+# Design: GH-23 - missing vendor must fail completion, not charge 0 %
 
-Input: `.factory/artifacts/spec.md` (D1–D4 final). Presets used: none (no API/DB/schema change, no new trust boundary, no hard-to-reverse choice beyond D2 already decided by a human).
+Input: `.factory/artifacts/spec.md` (APPROVED). No API contract, schema, auth or trust-boundary change, so no ADR, STRIDE or migration preset is needed.
 
-## Approach
-Config/docs-only change plus one mechanical reformat. No production logic changes, so no new JUnit tests; every AC is verified by a shell command (listed per task in `tasks.md`).
+## Approach (one site: `OrderService.settle`)
+In `settle` (src/main/java/com/szammam/order/service/OrderService.java:250-252), replace `.orElse(BigDecimal.ZERO)` with an `orElseThrow` that marks the current transaction rollback-only and then returns `ApiException.notFound("Vendor", order.getVendorId())`:
 
-1. **Ignore rules first** (D1). Restore `.gitignore` with `git show HEAD:.gitignore > .gitignore`, then append the 5 current lines (`.factory/logs/`, `.factory/state/*.json`, `.factory/bundle.md`, `.factory/junit.xml`, `__pycache__/`; current file `.gitignore:1-5`). Must land before any `git add` so `.env` / `target/` are never staged.
-2. **README** (D1). Copy current working-tree `README.md` (22-line AI-factory text, headings at `README.md:3,6,9,15,19`) to `docs/AI_FACTORY.md` verbatim, then `git show HEAD:README.md > README.md`. Then edit (task T-7): add `## Prerequisites` and `## Code style`, extend "Run locally" step 1 with the szammam-db bootstrap. Add a one-line link to `docs/AI_FACTORY.md` (no other README restructuring).
-3. **Dev password** (D4). `src/main/resources/application-dev.yml:14` -> `    password: ${DB_PASSWORD:app-local}`. Comment at `application-dev.yml:9` already says defaults match `.env.example`; no change.
-4. **Formatter** (D2, D3). Add `io.spring.javaformat:spring-javaformat-maven-plugin` to `pom.xml` `<build><plugins>` (after jacoco, `pom.xml:220`), version via new property `spring-javaformat.version` in `pom.xml:29-36`. Done in three steps so every commit is green (AC-13):
-   - T-4: declare plugin with no `<executions>` (makes the `spring-javaformat:` prefix resolvable) + Java 25 smoke check.
-   - T-5: `./mvnw spring-javaformat:apply` on `src/` = the reformat commit.
-   - T-6: add execution `<goals><goal>validate</goal></goals>` (plugin default phase `validate`, which `verify` includes, so the build fails fast before tests; satisfies D3/AC-8/AC-9).
-5. **`.editorconfig`** (new, repo root): `root = true`; `[*]` `charset = utf-8`, `insert_final_newline = true`, `trim_trailing_whitespace = true`; `[*.java]` and `[*.xml]` `indent_style = tab` (pom.xml is already tab-indented, `pom.xml:7`); `[*.{yml,yaml}]` `indent_style = space`, `indent_size = 2`; `[mvnw]` `end_of_line = lf`, `[*.cmd]` `end_of_line = crlf` (mirrors `.gitattributes:1-2`). No global `end_of_line` so it does not fight `core.autocrlf`.
-6. **README text for AC-6**: this repo's `.env` is read only by `docker compose` (`compose.yaml:20-21`); `./mvnw spring-boot:run` does not read it. README must say: non-default `SZAMMAM_APP_PASSWORD` -> set `DB_PASSWORD` in this repo's `.env` (compose) and export it as env var for `./mvnw` runs.
+```java
+.orElseThrow(() -> {
+    // scanPickupCode commits on ApiException (audit); a missing vendor must not commit anything
+    TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+    return ApiException.notFound("Vendor", order.getVendorId());
+});
+```
+(`org.springframework.transaction.interceptor.TransactionAspectSupport`; the class is `@Transactional` at OrderService.java:61, so a transaction always exists when `settle` runs.)
+
+Why this covers both paths:
+- `changeStatus` (OrderService.java:166, class-level `@Transactional` default): a RuntimeException already rolls back, and setRollbackOnly does nothing extra there.
+- `scanPickupCode` (OrderService.java:268, `noRollbackFor = ApiException.class`): `TransactionInterceptor` calls `commit`, sees the status is *local* rollback-only and rolls back silently (`AbstractPlatformTransactionManager.commit` -> `processRollback(status, false)`, no `UnexpectedRollbackException`). The original ApiException still reaches `GlobalExceptionHandler.handleApi` (common/web/GlobalExceptionHandler.java:26). The order status, pickup-code burn, on-pickup `Payment` and `PAID` flag are all discarded.
+- Wrong-code audit path (OrderService.java:289-291) never reaches `settle`, so it keeps committing as before.
 
 ## Alternatives rejected
-- Palantir / google-java-format via Spotless: rejected by D2.
-- Single commit (plugin + execution + reformat): AC-13 wants a reformat commit with `verify` green before and after; splitting keeps each step green.
-- Binding check to `verify` phase explicitly: default `validate` phase is earlier and still fails `./mvnw verify`; less config.
-- `maven-enforcer` JDK pin / `.sdkmanrc`: N2, out of scope.
-- `.gitattributes` `*.java text eol=lf`: would renormalise every file; not needed for the formatter.
+- Moving the vendor lookup to the top of `settle`: not enough. Before `settle`, `apply` already changes `order.setStatus` (OrderService.java:206), and `scanPickupCode` changes `pickupCode.setUsedAt/ScannedBy` (OrderService.java:293-294). Those managed entities would still be flushed when the `noRollbackFor` path commits.
+- A vendor pre-check in `scanPickupCode` before line 293: works, but needs a second lookup site plus the `settle` change. It also breaks again if someone adds a write earlier. Same size or bigger, and more fragile.
+- Changing `noRollbackFor` or moving the audit to `REQUIRES_NEW`: changes the wrong-code audit behaviour, which the spec forbids.
+- Reading soft-deleted vendors (native query ignoring `@SQLRestriction`): non-goal in the spec.
 
 ## Data / API changes
-None. No schema, endpoint or config-key change; only the default value of `DB_PASSWORD` in profile `dev`.
+None. The response is the existing 404 ProblemDetail: `code=not_found`, `detail="Vendor <vendorId> not found"` (ApiException.java:33-34). Optional doc touch skipped: `@ApiErrors` at AdminOrdersController.java:70 already lists `not_found`, and so does PartnersOrdersController.java:76/87.
 
 ## Failure modes
-| Risk | Effect | Mitigation |
-|---|---|---|
-| spring-javaformat version cannot parse Java 25 syntax (code uses records, text blocks, pattern `instanceof`; e.g. `AnalyticsService.java:44`) | apply/validate errors on parse | T-4 smoke check before anything depends on it; pick newest release on Maven Central (>= 0.0.47); if no release parses the sources, stop and escalate. Not verifiable offline: no cached artifact in `~/.m2/repository/io/spring/javaformat`. |
-| Line endings: Windows checkout with `core.autocrlf=true` gives CRLF `.java` | validate could flag every file on one OS only | Formatter keeps the file's detected line separator; T-6 verification runs `validate` on Windows; human to rerun AC-8 once on a POSIX shell/WSL. |
-| Text-block re-indentation changes SQL strings | behaviour change | Incidental whitespace is stripped by the compiler; `./mvnw verify` (full Testcontainers suite, 95 % line coverage) after T-5 guards it. |
-| `git add` before T-1 | `.env` committed | T-1 first; verification `git check-ignore` before any staging. |
-| AC-7 on this machine: local szammam-db `.env` uses a non-default app password | health check fails with `app-local` default | Run AC-7 with `DB_PASSWORD` exported to the local value, or against a fresh szammam-db from `.env.example`; that difference is exactly what AC-6 documents. |
-| Reformat touches ~all Java files | merge conflicts with open branches | Reformat is its own commit (T-5), late in the order; pure formatting so `git rebase -X` / re-running apply resolves. |
-| AC-7/AC-8 depend on external szammam-db state | false failure | Out of ticket control (spec risk); report, do not fix here. |
+- Vendor soft-deleted: completion returns 404 until an admin restores the vendor (intended, spec Risks).
+- Commission already exists (`existsByOrderId` true): the lookup is skipped and behaviour is unchanged.
+- `settle` called without a transaction: impossible today because of the class-level `@Transactional`. `currentTransactionStatus()` would throw `NoTransactionException`, which is acceptable as a fail-loud result.
 
-## Test strategy per AC
-| AC | Verified by | Task |
-|---|---|---|
-| AC-1 | `git check-ignore .env target/ .idea szammam-backend.iml .mvn/wrapper/maven-wrapper.jar .factory/logs/` prints 6 lines, exit 0 | T-1 |
-| AC-2 | `git status --porcelain` has no `.env`, `target/`, `.idea/`, `szammam-backend.iml` | T-1 |
-| AC-3 | grep each of the 8 HEAD headings in `README.md` | T-2, re-run T-7 |
-| AC-4 | `grep -x "    password: \${DB_PASSWORD:app-local}" src/main/resources/application-dev.yml` | T-3 |
-| AC-5, AC-6, AC-11 | grep README for required tokens (see tasks) + human read | T-7 |
-| AC-7 | `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` + `curl -s localhost:8080/actuator/health` within 120 s | T-8 |
-| AC-8 | `./mvnw verify` -> `BUILD SUCCESS` from clean clone | T-6, T-8 |
-| AC-9, AC-10 | inject 4-space indent into one file, `./mvnw verify` fails naming it, `./mvnw spring-javaformat:apply`, `./mvnw verify` green | T-6 |
-| AC-12 | grep `.editorconfig` | T-6 |
-| AC-13 | `git diff --stat HEAD~1 -- . ":(exclude)src"` empty for the reformat commit; `./mvnw verify` green before/after | T-4, T-5 |
+## Test setup decision (does the request truly reach `settle`?)
+- Partner endpoints call `vendorService.getOwnForChange(me.id())` first (PartnersOrdersController.java:81, :92) -> `vendorRepository.findByUserId` (VendorService.java:82). With `deleted_at` set, the `@SQLRestriction` hides the vendor, and the request fails with `no_vendor` **before** `settle`. **So partner-panel HTTP tests cannot reach the bug.**
+- Admin endpoint `POST /api/admin/v1/orders/{id}/status` (AdminOrdersController.java:72-75) passes `vendorId = null`, so `load` uses `orderRepository.findById` (OrderService.java:349). `Order.vendorId` is a plain UUID column (order/domain/Order.java:43) with no restriction, and admin auth does not depend on the vendor. **This path reaches `settle`.** Use it for AC-1/AC-2 with a real soft-delete (`UPDATE vendors SET deleted_at = now() WHERE id = ?`, the same pattern as MobileAuthApiTest.java:278).
+- `scanPickupCode` has only a partner endpoint. For AC-3, call the service directly from the test: `@Autowired OrderService` in OrdersApiTest, `orderService.scanPickupCode(owner.owner().id(), owner.id(), id, PICKUP_CODE)`. The test class is not `@Transactional` (AbstractApiTest.java:40-43), so the call goes through the real transaction proxy and the `noRollbackFor` path is exercised for real. Assert `ApiException` status 404, code `not_found`, message `Vendor <id> not found`.
+- Rejected: `@MockitoSpyBean VendorRepository`. It forks the Spring context (slower suite) and fakes the cause instead of using a real soft-delete.
 
-Skipped: CI, git hooks, `.springjavaformatconfig` (defaults suffice), JDK pin (N2).
+## Test strategy per AC (all in src/test/java/com/szammam/api/OrdersApiTest.java)
+- AC-1: admin `COMPLETED` on `deliveryOrder(owner, "out_for_delivery")` after the soft-delete -> `status().isNotFound()`, `$.code == not_found`, `$.detail == "Vendor <id> not found"`.
+- AC-2: same test. Afterwards `orders.status = out_for_delivery`, `completed_at IS NULL`, `deliveries.status` equals the value read before the call, `commissions` count 0, `payments` count 0, and `order_status_history` count unchanged (the spec's `order_status_changes` = table `order_status_history`, see OrdersApiTest.java:53).
+- AC-3: service-level scan on `pickupOrder(owner, "ready")` after the soft-delete -> 404 ApiException. Afterwards `orders.status = ready`, `payment_status = unpaid`, `payments` 0, `commissions` 0, `order_status_history` count unchanged, `pickup_codes.used_at IS NULL AND scanned_by IS NULL`. This test is red before the fix (status COMPLETED with a commission at 0 is committed) and stays red with a plain `orElseThrow`, so it proves the rollback.
+- AC-4: existing assertions OrdersApiTest.java:183-186 and :306-307 stay green, with no new test.
+
+Skipped: no unit test for `settle` in isolation (the API tests cover it); no doc or openapi change.

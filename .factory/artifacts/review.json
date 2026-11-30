@@ -1,10 +1,14 @@
-{"scope": "DEV-SETUP uncommitted behaviour changes (entity mappings, test container config, szammam-db V15/V16)",
- "lenses": {"security": 0, "performance": 0, "correctness": 3, "maintainability": 3},
- "blockers": 0, "majors": 0,
- "findings": [
-  {"severity":"minor","file":"src/test/java/com/szammam/TestcontainersConfiguration.java","title":"Single-arg jdbcUrl overload and magic DB names (szammam, szammam_test_)","fix":"Remove overload if unused; extract constants"},
-  {"severity":"minor","file":"src/test/java/com/szammam/TestcontainersConfiguration.java","title":"CREATE DATABASE TEMPLATE fails if the template has open connections; clones never dropped","fix":"Confirm no open sessions after migrate; keep creation serialized; drop clones at shutdown if needed"},
-  {"severity":"minor","file":"src/main/java/com/szammam/order/domain/Payment.java","title":"status keeps columnDefinition payment_status while other enum-like columns differ; reason undocumented","fix":"Add a comment or align"},
-  {"severity":"minor","file":"src/main/java/com/szammam/identity/domain/User.java","title":"Phone columns lack length=20 to match V16 varchar(20); validate does not check length","fix":"Add length = 20"},
-  {"severity":"minor","file":"src/main/java/com/szammam/identity/domain/User.java","title":"Entities now require szammam-db V15/V16; coupling not documented or enforced","fix":"Document minimum szammam-db version"}
- ]}
+{
+  "ticket": "GH-23",
+  "commit": "9916bf0",
+  "lenses": ["correctness", "security", "maintainability", "performance"],
+  "findings": [
+    {"severity": "minor", "lens": "maintainability", "file": "src/main/java/com/szammam/order/service/OrderService.java", "line": 256, "title": "setRollbackOnly side effect hidden in orElseThrow supplier", "fix": "Explicit lookup + if-block, or resolve vendor rate before any write and drop setRollbackOnly (also removes the outermost-transaction dependency noted by correctness)."},
+    {"severity": "minor", "lens": "maintainability", "file": "src/test/java/com/szammam/api/OrdersApiTest.java", "line": 107, "title": "count() helper concatenates table name and sits mid-file", "fix": "Move next to other helpers; inputs are literals only."},
+    {"severity": "minor", "lens": "maintainability", "file": "src/test/java/com/szammam/api/OrdersApiTest.java", "line": 112, "title": "Raw SQL status / soft-delete duplicated across two new tests", "fix": "Extract orderStatus(id) and softDeleteVendor(owner) helpers."},
+    {"severity": "nit", "lens": "correctness", "file": "src/main/java/com/szammam/order/service/OrderService.java", "line": 256, "title": "Rollback-only relies on settle callers being the outermost transaction", "fix": "Verified correct today (both called from controllers). Optional: load vendor rate before writes."},
+    {"severity": "nit", "lens": "correctness", "file": "src/test/java/com/szammam/api/OrdersApiTest.java", "line": 141, "title": "Scan endpoint HTTP 404 not covered (service called directly)", "fix": "Candidate for stage 6 automation if reachable via an endpoint."}
+  ],
+  "blockers": 0,
+  "majors": 0
+}
