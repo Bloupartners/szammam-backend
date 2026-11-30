@@ -1,0 +1,7 @@
+{
+  "_note": "USD per 1M tokens. PLACEHOLDERS - replace with current pricing from your Anthropic console/pricing page.",
+  "opus":   { "in": 4.0, "out": 20.0 },
+  "sonnet": { "in": 2.0, "out": 10.0 },
+  "haiku":  { "in": 0.5, "out": 2.5 },
+  "default": { "in": 3.0, "out": 15.0 }
+}
