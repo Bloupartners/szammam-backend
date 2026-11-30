@@ -9,7 +9,8 @@ import com.szammam.dictionary.domain.Allergen;
 
 public interface AllergenRepository extends JpaRepository<Allergen, Short> {
 
-    List<Allergen> findAllByActiveTrueOrderBySortOrderAscCodeAsc();
+	List<Allergen> findAllByActiveTrueOrderBySortOrderAscCodeAsc();
 
-    List<Allergen> findAllByActiveTrueAndCodeIn(Collection<String> codes);
+	List<Allergen> findAllByActiveTrueAndCodeIn(Collection<String> codes);
+
 }

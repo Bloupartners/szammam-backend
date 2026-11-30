@@ -18,17 +18,18 @@ import lombok.RequiredArgsConstructor;
 @Transactional(readOnly = true)
 public class RoleService {
 
-    private final RoleRepository roleRepository;
+	private final RoleRepository roleRepository;
 
-    public List<Role> findAll() {
-        return roleRepository.findAll(Sort.by("id"));
-    }
+	public List<Role> findAll() {
+		return roleRepository.findAll(Sort.by("id"));
+	}
 
-    public Optional<Role> findByCode(String code) {
-        return roleRepository.findByCode(code);
-    }
+	public Optional<Role> findByCode(String code) {
+		return roleRepository.findByCode(code);
+	}
 
-    public Role getByCode(String code) {
-        return roleRepository.findByCode(code).orElseThrow(() -> ApiException.notFound("Role", code));
-    }
+	public Role getByCode(String code) {
+		return roleRepository.findByCode(code).orElseThrow(() -> ApiException.notFound("Role", code));
+	}
+
 }

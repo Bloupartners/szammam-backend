@@ -12,7 +12,8 @@ import com.szammam.catalog.domain.MenuCategory;
 
 public interface MenuCategoryRepository extends JpaRepository<MenuCategory, UUID> {
 
-    List<MenuCategory> findAllByVendorIdOrderBySortOrderAscNameAsc(UUID vendorId);
+	List<MenuCategory> findAllByVendorIdOrderBySortOrderAscNameAsc(UUID vendorId);
 
-    Optional<MenuCategory> findByIdAndVendorId(UUID id, UUID vendorId);
+	Optional<MenuCategory> findByIdAndVendorId(UUID id, UUID vendorId);
+
 }

@@ -40,149 +40,170 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
-/** The vendor's own locations, vehicles and weekly schedule. A closed vendor reads but no longer changes them. */
+/**
+ * The vendor's own locations, vehicles and weekly schedule. A closed vendor reads but no
+ * longer changes them.
+ */
 @Tag(name = "Locations, vehicles and schedule", description = "Where and when the vendor sells")
 @RestController
 @RequestMapping("/api/partners/v1/vendor")
 @RequiredArgsConstructor
 class PartnersVendorSetupController {
 
-    private static final String BASE = "/api/partners/v1/vendor";
+	private static final String BASE = "/api/partners/v1/vendor";
 
-    private final VendorService vendorService;
-    private final VendorSetupService setupService;
+	private final VendorService vendorService;
 
-    private UUID own(AuthUser me) {
-        return vendorService.getOwn(me.id()).getId();
-    }
+	private final VendorSetupService setupService;
 
-    private UUID ownForChange(AuthUser me) {
-        return vendorService.getOwnForChange(me.id()).getId();
-    }
+	private UUID own(AuthUser me) {
+		return vendorService.getOwn(me.id()).getId();
+	}
 
-    // ------------------------------------------------------------------ locations
+	private UUID ownForChange(AuthUser me) {
+		return vendorService.getOwnForChange(me.id()).getId();
+	}
 
-    @Operation(summary = "Own locations", description = "By name; inactive ones included.")
-    @ApiErrors({"no_vendor"})
-    @GetMapping("/locations")
-    List<LocationView> locations(@AuthenticationPrincipal AuthUser me) {
-        return setupService.locations(own(me)).stream().map(LocationView::from).toList();
-    }
+	// ------------------------------------------------------------------ locations
 
-    @Operation(summary = "One own location")
-    @ApiErrors({"no_vendor", "not_found"})
-    @GetMapping("/locations/{id}")
-    LocationView location(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-        return LocationView.from(setupService.location(own(me), id));
-    }
+	@Operation(summary = "Own locations", description = "By name; inactive ones included.")
+	@ApiErrors({ "no_vendor" })
+	@GetMapping("/locations")
+	List<LocationView> locations(@AuthenticationPrincipal AuthUser me) {
+		return setupService.locations(own(me)).stream().map(LocationView::from).toList();
+	}
 
-    @Operation(summary = "Add a location", description = "latitude and longitude together or not at all.")
-    @ApiResponse(responseCode = "201", description = "Created", headers = @Header(name = "Location", description = "URL of the new location"), content = @Content(mediaType = "application/json", schema = @Schema(implementation = LocationView.class)))
-    @ApiErrors({"no_vendor", "vendor_closed", "coordinates_incomplete"})
-    @PostMapping("/locations")
-    ResponseEntity<LocationView> createLocation(@AuthenticationPrincipal AuthUser me,
-            @Valid @RequestBody CreateLocationRequest request) {
-        var location = setupService.createLocation(me.id(), ownForChange(me), request.toChanges());
-        return ResponseEntity.created(URI.create(BASE + "/locations/" + location.getId())).body(LocationView.from(location));
-    }
+	@Operation(summary = "One own location")
+	@ApiErrors({ "no_vendor", "not_found" })
+	@GetMapping("/locations/{id}")
+	LocationView location(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
+		return LocationView.from(setupService.location(own(me), id));
+	}
 
-    @Operation(summary = "Change a location", description = "active=false hides it from new schedule entries; existing entries stay.")
-    @ApiErrors({"no_vendor", "vendor_closed", "not_found", "coordinates_incomplete"})
-    @PatchMapping("/locations/{id}")
-    LocationView updateLocation(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
-            @Valid @RequestBody UpdateLocationRequest request) {
-        return LocationView.from(setupService.updateLocation(me.id(), ownForChange(me), id, request.toChanges()));
-    }
+	@Operation(summary = "Add a location", description = "latitude and longitude together or not at all.")
+	@ApiResponse(responseCode = "201", description = "Created",
+			headers = @Header(name = "Location", description = "URL of the new location"),
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = LocationView.class)))
+	@ApiErrors({ "no_vendor", "vendor_closed", "coordinates_incomplete" })
+	@PostMapping("/locations")
+	ResponseEntity<LocationView> createLocation(@AuthenticationPrincipal AuthUser me,
+			@Valid @RequestBody CreateLocationRequest request) {
+		var location = setupService.createLocation(me.id(), ownForChange(me), request.toChanges());
+		return ResponseEntity.created(URI.create(BASE + "/locations/" + location.getId()))
+			.body(LocationView.from(location));
+	}
 
-    @Operation(summary = "Delete an unused location", description = "Refused while a schedule entry, stock or order uses it: deactivate it instead.")
-    @ApiErrors({"no_vendor", "vendor_closed", "not_found", "location_in_use"})
-    @DeleteMapping("/locations/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void deleteLocation(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-        setupService.deleteLocation(me.id(), ownForChange(me), id);
-    }
+	@Operation(summary = "Change a location",
+			description = "active=false hides it from new schedule entries; existing entries stay.")
+	@ApiErrors({ "no_vendor", "vendor_closed", "not_found", "coordinates_incomplete" })
+	@PatchMapping("/locations/{id}")
+	LocationView updateLocation(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
+			@Valid @RequestBody UpdateLocationRequest request) {
+		return LocationView.from(setupService.updateLocation(me.id(), ownForChange(me), id, request.toChanges()));
+	}
 
-    // ------------------------------------------------------------------ vehicles
+	@Operation(summary = "Delete an unused location",
+			description = "Refused while a schedule entry, stock or order uses it: deactivate it instead.")
+	@ApiErrors({ "no_vendor", "vendor_closed", "not_found", "location_in_use" })
+	@DeleteMapping("/locations/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void deleteLocation(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
+		setupService.deleteLocation(me.id(), ownForChange(me), id);
+	}
 
-    @Operation(summary = "Own vehicles", description = "By name; inactive ones included.")
-    @ApiErrors({"no_vendor"})
-    @GetMapping("/vehicles")
-    List<VehicleView> vehicles(@AuthenticationPrincipal AuthUser me) {
-        return setupService.vehicles(own(me)).stream().map(VehicleView::from).toList();
-    }
+	// ------------------------------------------------------------------ vehicles
 
-    @Operation(summary = "One own vehicle")
-    @ApiErrors({"no_vendor", "not_found"})
-    @GetMapping("/vehicles/{id}")
-    VehicleView vehicle(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-        return VehicleView.from(setupService.vehicle(own(me), id));
-    }
+	@Operation(summary = "Own vehicles", description = "By name; inactive ones included.")
+	@ApiErrors({ "no_vendor" })
+	@GetMapping("/vehicles")
+	List<VehicleView> vehicles(@AuthenticationPrincipal AuthUser me) {
+		return setupService.vehicles(own(me)).stream().map(VehicleView::from).toList();
+	}
 
-    @Operation(summary = "Add a vehicle")
-    @ApiResponse(responseCode = "201", description = "Created", headers = @Header(name = "Location", description = "URL of the new vehicle"), content = @Content(mediaType = "application/json", schema = @Schema(implementation = VehicleView.class)))
-    @ApiErrors({"no_vendor", "vendor_closed"})
-    @PostMapping("/vehicles")
-    ResponseEntity<VehicleView> createVehicle(@AuthenticationPrincipal AuthUser me,
-            @Valid @RequestBody CreateVehicleRequest request) {
-        var vehicle = setupService.createVehicle(me.id(), ownForChange(me), request.toChanges());
-        return ResponseEntity.created(URI.create(BASE + "/vehicles/" + vehicle.getId())).body(VehicleView.from(vehicle));
-    }
+	@Operation(summary = "One own vehicle")
+	@ApiErrors({ "no_vendor", "not_found" })
+	@GetMapping("/vehicles/{id}")
+	VehicleView vehicle(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
+		return VehicleView.from(setupService.vehicle(own(me), id));
+	}
 
-    @Operation(summary = "Change a vehicle", description = "\"\" removes the registration number; active=false hides it from new schedule entries.")
-    @ApiErrors({"no_vendor", "vendor_closed", "not_found"})
-    @PatchMapping("/vehicles/{id}")
-    VehicleView updateVehicle(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
-            @Valid @RequestBody UpdateVehicleRequest request) {
-        return VehicleView.from(setupService.updateVehicle(me.id(), ownForChange(me), id, request.toChanges()));
-    }
+	@Operation(summary = "Add a vehicle")
+	@ApiResponse(responseCode = "201", description = "Created",
+			headers = @Header(name = "Location", description = "URL of the new vehicle"),
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = VehicleView.class)))
+	@ApiErrors({ "no_vendor", "vendor_closed" })
+	@PostMapping("/vehicles")
+	ResponseEntity<VehicleView> createVehicle(@AuthenticationPrincipal AuthUser me,
+			@Valid @RequestBody CreateVehicleRequest request) {
+		var vehicle = setupService.createVehicle(me.id(), ownForChange(me), request.toChanges());
+		return ResponseEntity.created(URI.create(BASE + "/vehicles/" + vehicle.getId()))
+			.body(VehicleView.from(vehicle));
+	}
 
-    @Operation(summary = "Delete an unused vehicle", description = "Refused while a schedule entry, courier or delivery uses it: deactivate it instead.")
-    @ApiErrors({"no_vendor", "vendor_closed", "not_found", "vehicle_in_use"})
-    @DeleteMapping("/vehicles/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void deleteVehicle(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-        setupService.deleteVehicle(me.id(), ownForChange(me), id);
-    }
+	@Operation(summary = "Change a vehicle",
+			description = "\"\" removes the registration number; active=false hides it from new schedule entries.")
+	@ApiErrors({ "no_vendor", "vendor_closed", "not_found" })
+	@PatchMapping("/vehicles/{id}")
+	VehicleView updateVehicle(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
+			@Valid @RequestBody UpdateVehicleRequest request) {
+		return VehicleView.from(setupService.updateVehicle(me.id(), ownForChange(me), id, request.toChanges()));
+	}
 
-    // ------------------------------------------------------------------ schedule
+	@Operation(summary = "Delete an unused vehicle",
+			description = "Refused while a schedule entry, courier or delivery uses it: deactivate it instead.")
+	@ApiErrors({ "no_vendor", "vendor_closed", "not_found", "vehicle_in_use" })
+	@DeleteMapping("/vehicles/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void deleteVehicle(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
+		setupService.deleteVehicle(me.id(), ownForChange(me), id);
+	}
 
-    @Operation(summary = "Own weekly schedule", description = "By weekday (1 = Monday), then start time.")
-    @ApiErrors({"no_vendor"})
-    @GetMapping("/schedules")
-    List<ScheduleView> schedule(@AuthenticationPrincipal AuthUser me) {
-        return setupService.schedule(own(me)).stream().map(ScheduleView::from).toList();
-    }
+	// ------------------------------------------------------------------ schedule
 
-    @Operation(summary = "One own schedule entry")
-    @ApiErrors({"no_vendor", "not_found"})
-    @GetMapping("/schedules/{id}")
-    ScheduleView scheduleEntry(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-        return ScheduleView.from(setupService.scheduleEntry(own(me), id));
-    }
+	@Operation(summary = "Own weekly schedule", description = "By weekday (1 = Monday), then start time.")
+	@ApiErrors({ "no_vendor" })
+	@GetMapping("/schedules")
+	List<ScheduleView> schedule(@AuthenticationPrincipal AuthUser me) {
+		return setupService.schedule(own(me)).stream().map(ScheduleView::from).toList();
+	}
 
-    @Operation(summary = "Add a schedule entry", description = "Own active location (and vehicle); end after start; one vehicle never in two places at once.")
-    @ApiResponse(responseCode = "201", description = "Created", headers = @Header(name = "Location", description = "URL of the new entry"), content = @Content(mediaType = "application/json", schema = @Schema(implementation = ScheduleView.class)))
-    @ApiErrors({"no_vendor", "vendor_closed", "not_found", "invalid_time_range", "invalid_date_range", "location_inactive", "vehicle_inactive", "schedule_overlap"})
-    @PostMapping("/schedules")
-    ResponseEntity<ScheduleView> createScheduleEntry(@AuthenticationPrincipal AuthUser me,
-            @Valid @RequestBody ScheduleRequest request) {
-        var entry = setupService.createScheduleEntry(me.id(), ownForChange(me), request.toEntry());
-        return ResponseEntity.created(URI.create(BASE + "/schedules/" + entry.getId())).body(ScheduleView.from(entry));
-    }
+	@Operation(summary = "One own schedule entry")
+	@ApiErrors({ "no_vendor", "not_found" })
+	@GetMapping("/schedules/{id}")
+	ScheduleView scheduleEntry(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
+		return ScheduleView.from(setupService.scheduleEntry(own(me), id));
+	}
 
-    @Operation(summary = "Replace a schedule entry", description = "The whole entry: a field left out (vehicleId, validFrom, validTo) is removed.")
-    @ApiErrors({"no_vendor", "vendor_closed", "not_found", "invalid_time_range", "invalid_date_range", "location_inactive", "vehicle_inactive", "schedule_overlap"})
-    @PutMapping("/schedules/{id}")
-    ScheduleView replaceScheduleEntry(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
-            @Valid @RequestBody ScheduleRequest request) {
-        return ScheduleView.from(setupService.replaceScheduleEntry(me.id(), ownForChange(me), id, request.toEntry()));
-    }
+	@Operation(summary = "Add a schedule entry",
+			description = "Own active location (and vehicle); end after start; one vehicle never in two places at once.")
+	@ApiResponse(responseCode = "201", description = "Created",
+			headers = @Header(name = "Location", description = "URL of the new entry"),
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = ScheduleView.class)))
+	@ApiErrors({ "no_vendor", "vendor_closed", "not_found", "invalid_time_range", "invalid_date_range",
+			"location_inactive", "vehicle_inactive", "schedule_overlap" })
+	@PostMapping("/schedules")
+	ResponseEntity<ScheduleView> createScheduleEntry(@AuthenticationPrincipal AuthUser me,
+			@Valid @RequestBody ScheduleRequest request) {
+		var entry = setupService.createScheduleEntry(me.id(), ownForChange(me), request.toEntry());
+		return ResponseEntity.created(URI.create(BASE + "/schedules/" + entry.getId())).body(ScheduleView.from(entry));
+	}
 
-    @Operation(summary = "Delete a schedule entry")
-    @ApiErrors({"no_vendor", "vendor_closed", "not_found"})
-    @DeleteMapping("/schedules/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void deleteScheduleEntry(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-        setupService.deleteScheduleEntry(me.id(), ownForChange(me), id);
-    }
+	@Operation(summary = "Replace a schedule entry",
+			description = "The whole entry: a field left out (vehicleId, validFrom, validTo) is removed.")
+	@ApiErrors({ "no_vendor", "vendor_closed", "not_found", "invalid_time_range", "invalid_date_range",
+			"location_inactive", "vehicle_inactive", "schedule_overlap" })
+	@PutMapping("/schedules/{id}")
+	ScheduleView replaceScheduleEntry(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
+			@Valid @RequestBody ScheduleRequest request) {
+		return ScheduleView.from(setupService.replaceScheduleEntry(me.id(), ownForChange(me), id, request.toEntry()));
+	}
+
+	@Operation(summary = "Delete a schedule entry")
+	@ApiErrors({ "no_vendor", "vendor_closed", "not_found" })
+	@DeleteMapping("/schedules/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void deleteScheduleEntry(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
+		setupService.deleteScheduleEntry(me.id(), ownForChange(me), id);
+	}
+
 }

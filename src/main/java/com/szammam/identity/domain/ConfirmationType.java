@@ -7,12 +7,16 @@ import jakarta.persistence.Converter;
 
 /** How a {@link ProfileChange} is confirmed. */
 public enum ConfirmationType implements DbEnum {
-    EMAIL_LINK, SMS_OTP, OWNER_APPROVAL;
 
-    @Converter(autoApply = true)
-    public static class JpaConverter extends DbEnumConverter<ConfirmationType> {
-        public JpaConverter() {
-            super(ConfirmationType.class);
-        }
-    }
+	EMAIL_LINK, SMS_OTP, OWNER_APPROVAL;
+
+	@Converter(autoApply = true)
+	public static class JpaConverter extends DbEnumConverter<ConfirmationType> {
+
+		public JpaConverter() {
+			super(ConfirmationType.class);
+		}
+
+	}
+
 }

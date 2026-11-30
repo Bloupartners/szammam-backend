@@ -7,12 +7,16 @@ import jakarta.persistence.Converter;
 
 /** A fixed selling point, or a stop on a route. */
 public enum LocationKind implements DbEnum {
-    FIXED_POINT, ROUTE_STOP;
 
-    @Converter(autoApply = true)
-    public static class JpaConverter extends DbEnumConverter<LocationKind> {
-        public JpaConverter() {
-            super(LocationKind.class);
-        }
-    }
+	FIXED_POINT, ROUTE_STOP;
+
+	@Converter(autoApply = true)
+	public static class JpaConverter extends DbEnumConverter<LocationKind> {
+
+		public JpaConverter() {
+			super(LocationKind.class);
+		}
+
+	}
+
 }

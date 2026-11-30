@@ -7,9 +7,10 @@ import org.springframework.context.annotation.Primary;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestClockConfiguration {
 
-    @Bean
-    @Primary
-    MutableClock testClock() {
-        return new MutableClock();
-    }
+	@Bean
+	@Primary
+	MutableClock testClock() {
+		return new MutableClock();
+	}
+
 }

@@ -32,49 +32,61 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class PartnersAnalyticsController {
 
-    private final VendorService vendorService;
-    private final AnalyticsService analyticsService;
-    private final PayoutRepository payoutRepository;
+	private final VendorService vendorService;
 
-    private UUID own(AuthUser me) {
-        return vendorService.getOwn(me.id()).getId();
-    }
+	private final AnalyticsService analyticsService;
 
-    @Operation(summary = "Sales summary", description = "Orders placed in the period (Warsaw days, inclusive; default the last 30 days, at most 366); money from completed orders only.")
-    @ApiErrors({"no_vendor", "invalid_range"})
-    @GetMapping("/analytics/summary")
-    VendorSummaryView summary(@AuthenticationPrincipal AuthUser me,
-            @Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate from,
-            @Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate to) {
-        return VendorSummaryView.from(analyticsService.summary(own(me), analyticsService.period(from, to)));
-    }
+	private final PayoutRepository payoutRepository;
 
-    @Operation(summary = "Sales by day or week", description = "Completed orders and revenue per day, or per ISO week (period = its Monday). Periods without orders are 0.")
-    @ApiErrors({"no_vendor", "invalid_range"})
-    @GetMapping("/analytics/sales")
-    List<VendorSalesView> sales(@AuthenticationPrincipal AuthUser me,
-            @Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate from,
-            @Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate to,
-            @RequestParam(defaultValue = "DAY") AnalyticsService.GroupBy groupBy) {
-        return analyticsService.sales(own(me), analyticsService.period(from, to), groupBy).stream()
-                .map(VendorSalesView::from).toList();
-    }
+	private UUID own(AuthUser me) {
+		return vendorService.getOwn(me.id()).getId();
+	}
 
-    @Operation(summary = "Best-selling items", description = "By quantity in completed orders. limit 1-50, default 10.")
-    @ApiErrors({"no_vendor", "invalid_range"})
-    @GetMapping("/analytics/top-items")
-    List<TopItemView> topItems(@AuthenticationPrincipal AuthUser me,
-            @Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate from,
-            @Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate to,
-            @RequestParam(required = false) Integer limit) {
-        return analyticsService.topItems(own(me), analyticsService.period(from, to), limit).stream()
-                .map(TopItemView::from).toList();
-    }
+	@Operation(summary = "Sales summary",
+			description = "Orders placed in the period (Warsaw days, inclusive; default the last 30 days, at most 366); money from completed orders only.")
+	@ApiErrors({ "no_vendor", "invalid_range" })
+	@GetMapping("/analytics/summary")
+	VendorSummaryView summary(@AuthenticationPrincipal AuthUser me,
+			@Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate from,
+			@Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate to) {
+		return VendorSummaryView.from(analyticsService.summary(own(me), analyticsService.period(from, to)));
+	}
 
-    @Operation(summary = "Own payouts", description = "Newest period first. Created by settlement; read-only.")
-    @ApiErrors({"no_vendor"})
-    @GetMapping("/payouts")
-    List<PayoutView> payouts(@AuthenticationPrincipal AuthUser me) {
-        return payoutRepository.findAllByVendorIdOrderByPeriodStartDescIdAsc(own(me)).stream().map(PayoutView::from).toList();
-    }
+	@Operation(summary = "Sales by day or week",
+			description = "Completed orders and revenue per day, or per ISO week (period = its Monday). Periods without orders are 0.")
+	@ApiErrors({ "no_vendor", "invalid_range" })
+	@GetMapping("/analytics/sales")
+	List<VendorSalesView> sales(@AuthenticationPrincipal AuthUser me,
+			@Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate from,
+			@Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate to,
+			@RequestParam(defaultValue = "DAY") AnalyticsService.GroupBy groupBy) {
+		return analyticsService.sales(own(me), analyticsService.period(from, to), groupBy)
+			.stream()
+			.map(VendorSalesView::from)
+			.toList();
+	}
+
+	@Operation(summary = "Best-selling items", description = "By quantity in completed orders. limit 1-50, default 10.")
+	@ApiErrors({ "no_vendor", "invalid_range" })
+	@GetMapping("/analytics/top-items")
+	List<TopItemView> topItems(@AuthenticationPrincipal AuthUser me,
+			@Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate from,
+			@Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate to,
+			@RequestParam(required = false) Integer limit) {
+		return analyticsService.topItems(own(me), analyticsService.period(from, to), limit)
+			.stream()
+			.map(TopItemView::from)
+			.toList();
+	}
+
+	@Operation(summary = "Own payouts", description = "Newest period first. Created by settlement; read-only.")
+	@ApiErrors({ "no_vendor" })
+	@GetMapping("/payouts")
+	List<PayoutView> payouts(@AuthenticationPrincipal AuthUser me) {
+		return payoutRepository.findAllByVendorIdOrderByPeriodStartDescIdAsc(own(me))
+			.stream()
+			.map(PayoutView::from)
+			.toList();
+	}
+
 }

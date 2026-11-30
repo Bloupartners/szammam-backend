@@ -11,5 +11,6 @@ import com.szammam.order.domain.Delivery;
 
 public interface DeliveryRepository extends JpaRepository<Delivery, UUID> {
 
-    Optional<Delivery> findByOrderId(UUID orderId);
+	Optional<Delivery> findByOrderId(UUID orderId);
+
 }

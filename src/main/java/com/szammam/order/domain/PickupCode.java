@@ -25,31 +25,32 @@ import lombok.Setter;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class PickupCode {
 
-    @Id
-    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
-    @Setter(AccessLevel.NONE)
-    private UUID id;
+	@Id
+	@UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+	@Setter(AccessLevel.NONE)
+	private UUID id;
 
-    @Column(name = "order_id", nullable = false, updatable = false)
-    private UUID orderId;
+	@Column(name = "order_id", nullable = false, updatable = false)
+	private UUID orderId;
 
-    @Column(name = "code_hash", nullable = false, length = 255)
-    private String codeHash;
+	@Column(name = "code_hash", nullable = false, length = 255)
+	private String codeHash;
 
-    @Column(name = "expires_at", nullable = false)
-    private Instant expiresAt;
+	@Column(name = "expires_at", nullable = false)
+	private Instant expiresAt;
 
-    @Column(name = "used_at")
-    private Instant usedAt;
+	@Column(name = "used_at")
+	private Instant usedAt;
 
-    @Column(name = "scanned_by")
-    private UUID scannedBy;
+	@Column(name = "scanned_by")
+	private UUID scannedBy;
 
-    @CreationTimestamp(source = SourceType.DB)
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
+	@CreationTimestamp(source = SourceType.DB)
+	@Column(name = "created_at", nullable = false, updatable = false)
+	private Instant createdAt;
 
-    @UpdateTimestamp(source = SourceType.DB)
-    @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
+	@UpdateTimestamp(source = SourceType.DB)
+	@Column(name = "updated_at", nullable = false)
+	private Instant updatedAt;
+
 }

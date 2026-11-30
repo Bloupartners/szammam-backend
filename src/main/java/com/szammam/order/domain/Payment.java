@@ -18,7 +18,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** A payment attempt for an order (V12). Never deleted. This round records only payments on pickup. */
+/**
+ * A payment attempt for an order (V12). Never deleted. This round records only payments
+ * on pickup.
+ */
 @Entity
 @Table(name = "payments")
 @Getter
@@ -26,43 +29,44 @@ import lombok.Setter;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Payment {
 
-    @Id
-    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
-    @Setter(AccessLevel.NONE)
-    private UUID id;
+	@Id
+	@UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+	@Setter(AccessLevel.NONE)
+	private UUID id;
 
-    @Column(name = "order_id", nullable = false, updatable = false)
-    private UUID orderId;
+	@Column(name = "order_id", nullable = false, updatable = false)
+	private UUID orderId;
 
-    @Column(nullable = false, updatable = false, columnDefinition = "payment_method")
-    private PaymentMethod method;
+	@Column(nullable = false, updatable = false, columnDefinition = "payment_method")
+	private PaymentMethod method;
 
-    @Column(nullable = false, updatable = false, precision = 10, scale = 2)
-    private BigDecimal amount;
+	@Column(nullable = false, updatable = false, precision = 10, scale = 2)
+	private BigDecimal amount;
 
-    @Column(nullable = false, updatable = false, length = 3, columnDefinition = "currency_code")
-    private String currency;
+	@Column(nullable = false, updatable = false, length = 3, columnDefinition = "currency_code")
+	private String currency;
 
-    @Column(nullable = false, columnDefinition = "payment_status")
-    private PaymentStatus status;
+	@Column(nullable = false, columnDefinition = "payment_status")
+	private PaymentStatus status;
 
-    @Column(name = "paid_at")
-    private Instant paidAt;
+	@Column(name = "paid_at")
+	private Instant paidAt;
 
-    @CreationTimestamp(source = SourceType.DB)
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
+	@CreationTimestamp(source = SourceType.DB)
+	@Column(name = "created_at", nullable = false, updatable = false)
+	private Instant createdAt;
 
-    @UpdateTimestamp(source = SourceType.DB)
-    @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
+	@UpdateTimestamp(source = SourceType.DB)
+	@Column(name = "updated_at", nullable = false)
+	private Instant updatedAt;
 
-    public Payment(UUID orderId, PaymentMethod method, BigDecimal amount, String currency, Instant paidAt) {
-        this.orderId = orderId;
-        this.method = method;
-        this.amount = amount;
-        this.currency = currency;
-        this.status = PaymentStatus.PAID;
-        this.paidAt = paidAt;
-    }
+	public Payment(UUID orderId, PaymentMethod method, BigDecimal amount, String currency, Instant paidAt) {
+		this.orderId = orderId;
+		this.method = method;
+		this.amount = amount;
+		this.currency = currency;
+		this.status = PaymentStatus.PAID;
+		this.paidAt = paidAt;
+	}
+
 }

@@ -9,18 +9,21 @@ import com.szammam.identity.config.OwnerProperties;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Runs {@link OwnerBootstrap} at startup. A separate bean on purpose: the call goes through the Spring proxy, so
- * {@code bootstrap} runs in its transaction (a call from inside {@code OwnerBootstrap} itself would not).
+ * Runs {@link OwnerBootstrap} at startup. A separate bean on purpose: the call goes
+ * through the Spring proxy, so {@code bootstrap} runs in its transaction (a call from
+ * inside {@code OwnerBootstrap} itself would not).
  */
 @Component
 @RequiredArgsConstructor
 public class OwnerBootstrapRunner implements ApplicationRunner {
 
-    private final OwnerProperties properties;
-    private final OwnerBootstrap ownerBootstrap;
+	private final OwnerProperties properties;
 
-    @Override
-    public void run(ApplicationArguments args) {
-        ownerBootstrap.bootstrap(properties);
-    }
+	private final OwnerBootstrap ownerBootstrap;
+
+	@Override
+	public void run(ApplicationArguments args) {
+		ownerBootstrap.bootstrap(properties);
+	}
+
 }

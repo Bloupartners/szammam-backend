@@ -10,5 +10,6 @@ import com.szammam.analytics.domain.Payout;
 
 public interface PayoutRepository extends JpaRepository<Payout, UUID>, JpaSpecificationExecutor<Payout> {
 
-    List<Payout> findAllByVendorIdOrderByPeriodStartDescIdAsc(UUID vendorId);
+	List<Payout> findAllByVendorIdOrderByPeriodStartDescIdAsc(UUID vendorId);
+
 }

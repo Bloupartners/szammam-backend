@@ -11,5 +11,6 @@ import com.szammam.order.domain.Commission;
 
 public interface CommissionRepository extends JpaRepository<Commission, UUID> {
 
-    boolean existsByOrderId(UUID orderId);
+	boolean existsByOrderId(UUID orderId);
+
 }

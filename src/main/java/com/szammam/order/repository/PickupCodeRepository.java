@@ -11,5 +11,6 @@ import com.szammam.order.domain.PickupCode;
 
 public interface PickupCodeRepository extends JpaRepository<PickupCode, UUID> {
 
-    Optional<PickupCode> findByOrderId(UUID orderId);
+	Optional<PickupCode> findByOrderId(UUID orderId);
+
 }

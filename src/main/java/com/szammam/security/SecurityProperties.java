@@ -10,17 +10,20 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties("szammam.security")
 public record SecurityProperties(Jwt jwt, Cors cors, RefreshCookie refreshCookie) {
 
-    /** {@code secret}: Base64 of at least 32 bytes, used for HS256. */
-    public record Jwt(String secret, @DefaultValue("szammam") String issuer,
-            @DefaultValue("15m") Duration accessTokenTtl) {
-    }
+	/** {@code secret}: Base64 of at least 32 bytes, used for HS256. */
+	public record Jwt(String secret, @DefaultValue("szammam") String issuer,
+			@DefaultValue("15m") Duration accessTokenTtl) {
+	}
 
-    /** Browser origins allowed to call the partners panel, admin panel and landing APIs (with credentials). */
-    public record Cors(@DefaultValue List<String> partnersOrigins, @DefaultValue List<String> landingOrigins,
-            @DefaultValue List<String> adminOrigins) {
-    }
+	/**
+	 * Browser origins allowed to call the partners panel, admin panel and landing APIs
+	 * (with credentials).
+	 */
+	public record Cors(@DefaultValue List<String> partnersOrigins, @DefaultValue List<String> landingOrigins,
+			@DefaultValue List<String> adminOrigins) {
+	}
 
-    /** {@code secure=false} only for local http development. */
-    public record RefreshCookie(@DefaultValue("true") boolean secure) {
-    }
+	/** {@code secure=false} only for local http development. */
+	public record RefreshCookie(@DefaultValue("true") boolean secure) {
+	}
 }

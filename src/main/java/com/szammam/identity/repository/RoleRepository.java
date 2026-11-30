@@ -8,5 +8,6 @@ import com.szammam.identity.domain.Role;
 
 public interface RoleRepository extends JpaRepository<Role, Short> {
 
-    Optional<Role> findByCode(String code);
+	Optional<Role> findByCode(String code);
+
 }

@@ -26,158 +26,176 @@ import com.szammam.order.domain.OrderStatus;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Analytics computed live in SQL (docs/access-matrix.md, "Analytics and payouts"). Orders count by the Warsaw day
- * they were placed; money counts only COMPLETED orders. {@code vendorId} null = the whole platform.
+ * Analytics computed live in SQL (docs/access-matrix.md, "Analytics and payouts"). Orders
+ * count by the Warsaw day they were placed; money counts only COMPLETED orders.
+ * {@code vendorId} null = the whole platform.
  */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class AnalyticsService {
 
-    public static final ZoneId ZONE = ZoneId.of("Europe/Warsaw");
-    static final int DEFAULT_DAYS = 30;
-    static final int MAX_DAYS = 366;
-    static final int DEFAULT_LIMIT = 10;
-    static final int MAX_LIMIT = 50;
+	public static final ZoneId ZONE = ZoneId.of("Europe/Warsaw");
+	static final int DEFAULT_DAYS = 30;
+	static final int MAX_DAYS = 366;
+	static final int DEFAULT_LIMIT = 10;
+	static final int MAX_LIMIT = 50;
 
-    /** Placed in the period (Warsaw days), optionally one vendor's. */
-    private static final String IN_PERIOD = """
-            (o.placed_at AT TIME ZONE 'Europe/Warsaw')::date BETWEEN :from AND :to
-            AND (CAST(:vendorId AS uuid) IS NULL OR o.vendor_id = CAST(:vendorId AS uuid))""";
+	/** Placed in the period (Warsaw days), optionally one vendor's. */
+	private static final String IN_PERIOD = """
+			(o.placed_at AT TIME ZONE 'Europe/Warsaw')::date BETWEEN :from AND :to
+			AND (CAST(:vendorId AS uuid) IS NULL OR o.vendor_id = CAST(:vendorId AS uuid))""";
 
-    private final NamedParameterJdbcTemplate jdbc;
-    private final Clock clock;
+	private final NamedParameterJdbcTemplate jdbc;
 
-    public enum GroupBy { DAY, WEEK }
+	private final Clock clock;
 
-    /** Inclusive Warsaw days. */
-    public record Period(LocalDate from, LocalDate to) {
-    }
+	public enum GroupBy {
 
-    public record Summary(Period period, long orders, Map<OrderStatus, Long> ordersByStatus, long completedOrders,
-            BigDecimal revenue, BigDecimal averageOrderValue, BigDecimal commission, BigDecimal cancellationRate,
-            long activeVendors) {
-    }
+		DAY, WEEK
 
-    public record SalesPoint(LocalDate period, long completedOrders, BigDecimal revenue) {
-    }
+	}
 
-    public record TopItem(UUID menuItemId, String itemName, long quantity, BigDecimal revenue) {
-    }
+	/** Inclusive Warsaw days. */
+	public record Period(LocalDate from, LocalDate to) {
+	}
 
-    public record TopVendor(UUID vendorId, String name, long completedOrders, BigDecimal gmv, BigDecimal commission) {
-    }
+	public record Summary(Period period, long orders, Map<OrderStatus, Long> ordersByStatus, long completedOrders,
+			BigDecimal revenue, BigDecimal averageOrderValue, BigDecimal commission, BigDecimal cancellationRate,
+			long activeVendors) {
+	}
 
-    /** Defaults: up to today, 30 days. At most {@value #MAX_DAYS} days, from not after to. */
-    public Period period(LocalDate from, LocalDate to) {
-        LocalDate end = to != null ? to : (from != null ? from.plusDays(DEFAULT_DAYS - 1) : LocalDate.ofInstant(clock.instant(), ZONE));
-        LocalDate start = from != null ? from : end.minusDays(DEFAULT_DAYS - 1);
-        if (end.isBefore(start)) {
-            throw ApiException.badRequest("invalid_range", "to must not be before from");
-        }
-        if (ChronoUnit.DAYS.between(start, end) + 1 > MAX_DAYS) {
-            throw ApiException.badRequest("invalid_range", "A period is at most " + MAX_DAYS + " days");
-        }
-        return new Period(start, end);
-    }
+	public record SalesPoint(LocalDate period, long completedOrders, BigDecimal revenue) {
+	}
 
-    public Summary summary(UUID vendorId, Period period) {
-        MapSqlParameterSource params = params(vendorId, period);
-        Map<OrderStatus, Long> byStatus = new EnumMap<>(OrderStatus.class);
-        for (OrderStatus status : OrderStatus.values()) {
-            byStatus.put(status, 0L);
-        }
-        BigDecimal[] revenue = { BigDecimal.ZERO };
-        jdbc.query("SELECT o.status::text AS status, count(*) AS n, coalesce(sum(o.total), 0) AS total FROM orders o WHERE "
-                + IN_PERIOD + " GROUP BY o.status", params, row -> {
-                    OrderStatus status = OrderStatus.valueOf(row.getString("status").toUpperCase());
-                    byStatus.put(status, row.getLong("n"));
-                    if (status == OrderStatus.COMPLETED) {
-                        revenue[0] = row.getBigDecimal("total");
-                    }
-                });
-        long orders = byStatus.values().stream().mapToLong(Long::longValue).sum();
-        long completed = byStatus.get(OrderStatus.COMPLETED);
-        BigDecimal commission = jdbc.queryForObject("""
-                SELECT coalesce(sum(c.amount), 0) FROM commissions c JOIN orders o ON o.id = c.order_id
-                WHERE o.status = 'completed' AND """ + IN_PERIOD, params, BigDecimal.class);
-        long activeVendors = jdbc.queryForObject("SELECT count(DISTINCT o.vendor_id) FROM orders o WHERE o.status = 'completed' AND "
-                + IN_PERIOD, params, Long.class);
-        long lost = byStatus.get(OrderStatus.CANCELLED) + byStatus.get(OrderStatus.REJECTED) + byStatus.get(OrderStatus.NO_SHOW);
-        return new Summary(period, orders, byStatus, completed, money(revenue[0]),
-                completed == 0 ? money(BigDecimal.ZERO) : revenue[0].divide(BigDecimal.valueOf(completed), 2, RoundingMode.HALF_UP),
-                money(commission),
-                orders == 0 ? BigDecimal.ZERO : BigDecimal.valueOf(lost).divide(BigDecimal.valueOf(orders), 4, RoundingMode.HALF_UP),
-                activeVendors);
-    }
+	public record TopItem(UUID menuItemId, String itemName, long quantity, BigDecimal revenue) {
+	}
 
-    /** Completed orders and revenue per day or ISO week (from Monday); periods without orders are 0. */
-    public List<SalesPoint> sales(UUID vendorId, Period period, GroupBy groupBy) {
-        MapSqlParameterSource params = params(vendorId, period).addValue("unit", groupBy == GroupBy.WEEK ? "week" : "day");
-        Map<LocalDate, SalesPoint> found = new HashMap<>();
-        jdbc.query("""
-                SELECT date_trunc(:unit, o.placed_at AT TIME ZONE 'Europe/Warsaw')::date AS period, count(*) AS n,
-                       sum(o.total) AS total
-                FROM orders o WHERE o.status = 'completed' AND """ + IN_PERIOD + " GROUP BY 1", params, row -> {
-                    LocalDate day = row.getObject("period", LocalDate.class);
-                    found.put(day, new SalesPoint(day, row.getLong("n"), money(row.getBigDecimal("total"))));
-                });
-        List<SalesPoint> series = new ArrayList<>();
-        LocalDate cursor = groupBy == GroupBy.WEEK
-                ? period.from().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)) : period.from();
-        while (!cursor.isAfter(period.to())) {
-            series.add(found.getOrDefault(cursor, new SalesPoint(cursor, 0, money(BigDecimal.ZERO))));
-            cursor = groupBy == GroupBy.WEEK ? cursor.plusWeeks(1) : cursor.plusDays(1);
-        }
-        return series;
-    }
+	public record TopVendor(UUID vendorId, String name, long completedOrders, BigDecimal gmv, BigDecimal commission) {
+	}
 
-    /** Items of completed orders, most sold first; the name is the latest one ordered. */
-    public List<TopItem> topItems(UUID vendorId, Period period, Integer limit) {
-        MapSqlParameterSource params = params(vendorId, period).addValue("limit", limit(limit));
-        return jdbc.query("""
-                SELECT oi.menu_item_id, (array_agg(oi.item_name ORDER BY o.placed_at DESC))[1] AS item_name,
-                       sum(oi.quantity) AS quantity, sum(oi.line_total) AS revenue
-                FROM order_items oi JOIN orders o ON o.id = oi.order_id
-                WHERE o.status = 'completed' AND """ + IN_PERIOD + """
+	/**
+	 * Defaults: up to today, 30 days. At most {@value #MAX_DAYS} days, from not after to.
+	 */
+	public Period period(LocalDate from, LocalDate to) {
+		LocalDate end = to != null ? to
+				: (from != null ? from.plusDays(DEFAULT_DAYS - 1) : LocalDate.ofInstant(clock.instant(), ZONE));
+		LocalDate start = from != null ? from : end.minusDays(DEFAULT_DAYS - 1);
+		if (end.isBefore(start)) {
+			throw ApiException.badRequest("invalid_range", "to must not be before from");
+		}
+		if (ChronoUnit.DAYS.between(start, end) + 1 > MAX_DAYS) {
+			throw ApiException.badRequest("invalid_range", "A period is at most " + MAX_DAYS + " days");
+		}
+		return new Period(start, end);
+	}
 
-                GROUP BY oi.menu_item_id
-                ORDER BY sum(oi.quantity) DESC, sum(oi.line_total) DESC, oi.menu_item_id
-                LIMIT :limit""", params, (row, n) -> new TopItem(row.getObject("menu_item_id", UUID.class),
-                row.getString("item_name"), row.getLong("quantity"), money(row.getBigDecimal("revenue"))));
-    }
+	public Summary summary(UUID vendorId, Period period) {
+		MapSqlParameterSource params = params(vendorId, period);
+		Map<OrderStatus, Long> byStatus = new EnumMap<>(OrderStatus.class);
+		for (OrderStatus status : OrderStatus.values()) {
+			byStatus.put(status, 0L);
+		}
+		BigDecimal[] revenue = { BigDecimal.ZERO };
+		jdbc.query(
+				"SELECT o.status::text AS status, count(*) AS n, coalesce(sum(o.total), 0) AS total FROM orders o WHERE "
+						+ IN_PERIOD + " GROUP BY o.status",
+				params, row -> {
+					OrderStatus status = OrderStatus.valueOf(row.getString("status").toUpperCase());
+					byStatus.put(status, row.getLong("n"));
+					if (status == OrderStatus.COMPLETED) {
+						revenue[0] = row.getBigDecimal("total");
+					}
+				});
+		long orders = byStatus.values().stream().mapToLong(Long::longValue).sum();
+		long completed = byStatus.get(OrderStatus.COMPLETED);
+		BigDecimal commission = jdbc.queryForObject("""
+				SELECT coalesce(sum(c.amount), 0) FROM commissions c JOIN orders o ON o.id = c.order_id
+				WHERE o.status = 'completed' AND """ + IN_PERIOD, params, BigDecimal.class);
+		long activeVendors = jdbc.queryForObject(
+				"SELECT count(DISTINCT o.vendor_id) FROM orders o WHERE o.status = 'completed' AND " + IN_PERIOD,
+				params, Long.class);
+		long lost = byStatus.get(OrderStatus.CANCELLED) + byStatus.get(OrderStatus.REJECTED)
+				+ byStatus.get(OrderStatus.NO_SHOW);
+		return new Summary(period, orders, byStatus, completed, money(revenue[0]), completed == 0
+				? money(BigDecimal.ZERO) : revenue[0].divide(BigDecimal.valueOf(completed), 2, RoundingMode.HALF_UP),
+				money(commission),
+				orders == 0 ? BigDecimal.ZERO
+						: BigDecimal.valueOf(lost).divide(BigDecimal.valueOf(orders), 4, RoundingMode.HALF_UP),
+				activeVendors);
+	}
 
-    /** ADMIN: vendors by GMV of completed orders. */
-    public List<TopVendor> topVendors(Period period, Integer limit) {
-        MapSqlParameterSource params = params(null, period).addValue("limit", limit(limit));
-        return jdbc.query("""
-                SELECT o.vendor_id, v.name, count(*) AS n, sum(o.total) AS gmv, coalesce(sum(c.amount), 0) AS commission
-                FROM orders o JOIN vendors v ON v.id = o.vendor_id LEFT JOIN commissions c ON c.order_id = o.id
-                WHERE o.status = 'completed' AND """ + IN_PERIOD + """
+	/**
+	 * Completed orders and revenue per day or ISO week (from Monday); periods without
+	 * orders are 0.
+	 */
+	public List<SalesPoint> sales(UUID vendorId, Period period, GroupBy groupBy) {
+		MapSqlParameterSource params = params(vendorId, period).addValue("unit",
+				groupBy == GroupBy.WEEK ? "week" : "day");
+		Map<LocalDate, SalesPoint> found = new HashMap<>();
+		jdbc.query("""
+				SELECT date_trunc(:unit, o.placed_at AT TIME ZONE 'Europe/Warsaw')::date AS period, count(*) AS n,
+				       sum(o.total) AS total
+				FROM orders o WHERE o.status = 'completed' AND """ + IN_PERIOD + " GROUP BY 1", params, row -> {
+			LocalDate day = row.getObject("period", LocalDate.class);
+			found.put(day, new SalesPoint(day, row.getLong("n"), money(row.getBigDecimal("total"))));
+		});
+		List<SalesPoint> series = new ArrayList<>();
+		LocalDate cursor = groupBy == GroupBy.WEEK
+				? period.from().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)) : period.from();
+		while (!cursor.isAfter(period.to())) {
+			series.add(found.getOrDefault(cursor, new SalesPoint(cursor, 0, money(BigDecimal.ZERO))));
+			cursor = groupBy == GroupBy.WEEK ? cursor.plusWeeks(1) : cursor.plusDays(1);
+		}
+		return series;
+	}
 
-                GROUP BY o.vendor_id, v.name
-                ORDER BY sum(o.total) DESC, o.vendor_id
-                LIMIT :limit""", params, (row, n) -> new TopVendor(row.getObject("vendor_id", UUID.class),
-                row.getString("name"), row.getLong("n"), money(row.getBigDecimal("gmv")),
-                money(row.getBigDecimal("commission"))));
-    }
+	/** Items of completed orders, most sold first; the name is the latest one ordered. */
+	public List<TopItem> topItems(UUID vendorId, Period period, Integer limit) {
+		MapSqlParameterSource params = params(vendorId, period).addValue("limit", limit(limit));
+		return jdbc.query("""
+				SELECT oi.menu_item_id, (array_agg(oi.item_name ORDER BY o.placed_at DESC))[1] AS item_name,
+				       sum(oi.quantity) AS quantity, sum(oi.line_total) AS revenue
+				FROM order_items oi JOIN orders o ON o.id = oi.order_id
+				WHERE o.status = 'completed' AND """ + IN_PERIOD + """
 
-    private static MapSqlParameterSource params(UUID vendorId, Period period) {
-        return new MapSqlParameterSource()
-                .addValue("from", period.from())
-                .addValue("to", period.to())
-                .addValue("vendorId", vendorId == null ? null : vendorId.toString());
-    }
+				GROUP BY oi.menu_item_id
+				ORDER BY sum(oi.quantity) DESC, sum(oi.line_total) DESC, oi.menu_item_id
+				LIMIT :limit""", params, (row, n) -> new TopItem(row.getObject("menu_item_id", UUID.class),
+				row.getString("item_name"), row.getLong("quantity"), money(row.getBigDecimal("revenue"))));
+	}
 
-    private static int limit(Integer limit) {
-        int value = limit == null ? DEFAULT_LIMIT : limit;
-        if (value < 1 || value > MAX_LIMIT) {
-            throw ApiException.badRequest("invalid_range", "limit is 1-" + MAX_LIMIT);
-        }
-        return value;
-    }
+	/** ADMIN: vendors by GMV of completed orders. */
+	public List<TopVendor> topVendors(Period period, Integer limit) {
+		MapSqlParameterSource params = params(null, period).addValue("limit", limit(limit));
+		return jdbc.query("""
+				SELECT o.vendor_id, v.name, count(*) AS n, sum(o.total) AS gmv, coalesce(sum(c.amount), 0) AS commission
+				FROM orders o JOIN vendors v ON v.id = o.vendor_id LEFT JOIN commissions c ON c.order_id = o.id
+				WHERE o.status = 'completed' AND """ + IN_PERIOD + """
 
-    private static BigDecimal money(BigDecimal value) {
-        return value.setScale(2, RoundingMode.HALF_UP);
-    }
+				GROUP BY o.vendor_id, v.name
+				ORDER BY sum(o.total) DESC, o.vendor_id
+				LIMIT :limit""", params,
+				(row, n) -> new TopVendor(row.getObject("vendor_id", UUID.class), row.getString("name"),
+						row.getLong("n"), money(row.getBigDecimal("gmv")), money(row.getBigDecimal("commission"))));
+	}
+
+	private static MapSqlParameterSource params(UUID vendorId, Period period) {
+		return new MapSqlParameterSource().addValue("from", period.from())
+			.addValue("to", period.to())
+			.addValue("vendorId", vendorId == null ? null : vendorId.toString());
+	}
+
+	private static int limit(Integer limit) {
+		int value = limit == null ? DEFAULT_LIMIT : limit;
+		if (value < 1 || value > MAX_LIMIT) {
+			throw ApiException.badRequest("invalid_range", "limit is 1-" + MAX_LIMIT);
+		}
+		return value;
+	}
+
+	private static BigDecimal money(BigDecimal value) {
+		return value.setScale(2, RoundingMode.HALF_UP);
+	}
+
 }

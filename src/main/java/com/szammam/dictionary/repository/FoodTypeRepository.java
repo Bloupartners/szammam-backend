@@ -9,11 +9,12 @@ import com.szammam.dictionary.domain.FoodType;
 
 public interface FoodTypeRepository extends JpaRepository<FoodType, Short> {
 
-    List<FoodType> findAllByOrderBySortOrderAscCodeAsc();
+	List<FoodType> findAllByOrderBySortOrderAscCodeAsc();
 
-    List<FoodType> findAllByActiveTrueOrderBySortOrderAscCodeAsc();
+	List<FoodType> findAllByActiveTrueOrderBySortOrderAscCodeAsc();
 
-    List<FoodType> findAllByActiveTrueAndCodeIn(Collection<String> codes);
+	List<FoodType> findAllByActiveTrueAndCodeIn(Collection<String> codes);
 
-    boolean existsByCode(String code);
+	boolean existsByCode(String code);
+
 }

@@ -49,59 +49,72 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class AdminVendorsController {
 
-    private final VendorService vendorService;
+	private final VendorService vendorService;
 
-    @Operation(summary = "Search vendors", description = "q matches part of the name, legal name, NIP, contact phone or e-mail. Default sort createdAt,desc; size at most 100.")
-    @ApiErrors({"invalid_sort"})
-    @GetMapping
-    PageResponse<AdminVendorView> search(
-            @Parameter(description = "Part of the name, legal name, NIP, contact phone or e-mail") @RequestParam(required = false) String q,
-            @RequestParam(required = false) VendorStatus status,
-            @Parameter(description = "Food type code") @RequestParam(required = false) String foodType,
-            @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return PageResponse.of(vendorService.search(q, status, foodType, pageable), AdminVendorView::from);
-    }
+	@Operation(summary = "Search vendors",
+			description = "q matches part of the name, legal name, NIP, contact phone or e-mail. Default sort createdAt,desc; size at most 100.")
+	@ApiErrors({ "invalid_sort" })
+	@GetMapping
+	PageResponse<AdminVendorView> search(
+			@Parameter(description = "Part of the name, legal name, NIP, contact phone or e-mail") @RequestParam(
+					required = false) String q,
+			@RequestParam(required = false) VendorStatus status,
+			@Parameter(description = "Food type code") @RequestParam(required = false) String foodType,
+			@ParameterObject @PageableDefault(size = 20, sort = "createdAt",
+					direction = Sort.Direction.DESC) Pageable pageable) {
+		return PageResponse.of(vendorService.search(q, status, foodType, pageable), AdminVendorView::from);
+	}
 
-    @Operation(summary = "One vendor")
-    @ApiErrors({"not_found"})
-    @GetMapping("/{id}")
-    AdminVendorView get(@PathVariable UUID id) {
-        return AdminVendorView.from(vendorService.get(id));
-    }
+	@Operation(summary = "One vendor")
+	@ApiErrors({ "not_found" })
+	@GetMapping("/{id}")
+	AdminVendorView get(@PathVariable UUID id) {
+		return AdminVendorView.from(vendorService.get(id));
+	}
 
-    @Operation(summary = "Create a vendor", description = "For a new account (owner) or an existing user (userId), which gets the VENDOR role. Starts as PENDING_REVIEW. Booleans and amounts left out take the defaults: pickup on, delivery and cash off, fees 0.")
-    @ApiResponse(responseCode = "201", description = "Created", headers = @Header(name = "Location", description = "URL of the new vendor"), content = @Content(mediaType = "application/json", schema = @Schema(implementation = AdminVendorView.class)))
-    @ApiErrors({"account_required", "fulfillment_required", "unknown_food_type", "invalid_phone", "weak_password", "not_found", "vendor_exists", "tax_id_taken", "phone_taken", "email_taken", "cannot_change_own_account", "owner_protected"})
-    @PostMapping
-    ResponseEntity<AdminVendorView> create(@AuthenticationPrincipal AuthUser me,
-            @Valid @RequestBody CreateVendorRequest request) {
-        Vendor vendor = vendorService.create(me, request.userId(),
-                request.owner() == null ? null : request.owner().toCommand(), request.toChanges());
-        return ResponseEntity.created(URI.create("/api/admin/v1/vendors/" + vendor.getId()))
-                .body(AdminVendorView.from(vendor));
-    }
+	@Operation(summary = "Create a vendor",
+			description = "For a new account (owner) or an existing user (userId), which gets the VENDOR role. Starts as PENDING_REVIEW. Booleans and amounts left out take the defaults: pickup on, delivery and cash off, fees 0.")
+	@ApiResponse(responseCode = "201", description = "Created",
+			headers = @Header(name = "Location", description = "URL of the new vendor"),
+			content = @Content(mediaType = "application/json",
+					schema = @Schema(implementation = AdminVendorView.class)))
+	@ApiErrors({ "account_required", "fulfillment_required", "unknown_food_type", "invalid_phone", "weak_password",
+			"not_found", "vendor_exists", "tax_id_taken", "phone_taken", "email_taken", "cannot_change_own_account",
+			"owner_protected" })
+	@PostMapping
+	ResponseEntity<AdminVendorView> create(@AuthenticationPrincipal AuthUser me,
+			@Valid @RequestBody CreateVendorRequest request) {
+		Vendor vendor = vendorService.create(me, request.userId(),
+				request.owner() == null ? null : request.owner().toCommand(), request.toChanges());
+		return ResponseEntity.created(URI.create("/api/admin/v1/vendors/" + vendor.getId()))
+			.body(AdminVendorView.from(vendor));
+	}
 
-    @Operation(summary = "Change a vendor", description = "Any profile field, including the commission, NIP and bank account, in any status. \"\" removes an optional text. Status has its own endpoint.")
-    @ApiErrors({"not_found", "fulfillment_required", "unknown_food_type", "invalid_phone", "tax_id_taken"})
-    @PatchMapping("/{id}")
-    AdminVendorView update(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
-            @Valid @RequestBody AdminUpdateVendorRequest request) {
-        return AdminVendorView.from(vendorService.update(me, id, request.toChanges()));
-    }
+	@Operation(summary = "Change a vendor",
+			description = "Any profile field, including the commission, NIP and bank account, in any status. \"\" removes an optional text. Status has its own endpoint.")
+	@ApiErrors({ "not_found", "fulfillment_required", "unknown_food_type", "invalid_phone", "tax_id_taken" })
+	@PatchMapping("/{id}")
+	AdminVendorView update(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
+			@Valid @RequestBody AdminUpdateVendorRequest request) {
+		return AdminVendorView.from(vendorService.update(me, id, request.toChanges()));
+	}
 
-    @Operation(summary = "Change the status", description = "PENDING_REVIEW → ACTIVE (approve) or CLOSED; ACTIVE ↔ PAUSED; ACTIVE / PAUSED → SUSPENDED; SUSPENDED → ACTIVE; any → CLOSED, which is final. Approving records who and when.")
-    @ApiErrors({"not_found", "invalid_status_transition"})
-    @PostMapping("/{id}/status")
-    AdminVendorView changeStatus(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
-            @Valid @RequestBody StatusRequest request) {
-        return AdminVendorView.from(vendorService.changeStatus(me, id, request.status()));
-    }
+	@Operation(summary = "Change the status",
+			description = "PENDING_REVIEW → ACTIVE (approve) or CLOSED; ACTIVE ↔ PAUSED; ACTIVE / PAUSED → SUSPENDED; SUSPENDED → ACTIVE; any → CLOSED, which is final. Approving records who and when.")
+	@ApiErrors({ "not_found", "invalid_status_transition" })
+	@PostMapping("/{id}/status")
+	AdminVendorView changeStatus(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
+			@Valid @RequestBody StatusRequest request) {
+		return AdminVendorView.from(vendorService.changeStatus(me, id, request.status()));
+	}
 
-    @Operation(summary = "Delete a closed vendor (soft)", description = "Only CLOSED vendors. The account keeps its VENDOR role and may get a new vendor.")
-    @ApiErrors({"not_found", "vendor_not_closed"})
-    @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-        vendorService.delete(me, id);
-    }
+	@Operation(summary = "Delete a closed vendor (soft)",
+			description = "Only CLOSED vendors. The account keeps its VENDOR role and may get a new vendor.")
+	@ApiErrors({ "not_found", "vendor_not_closed" })
+	@DeleteMapping("/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void delete(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
+		vendorService.delete(me, id);
+	}
+
 }

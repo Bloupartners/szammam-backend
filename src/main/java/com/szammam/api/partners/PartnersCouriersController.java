@@ -43,61 +43,72 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class PartnersCouriersController {
 
-    private final VendorService vendorService;
-    private final CourierService courierService;
+	private final VendorService vendorService;
 
-    @Operation(summary = "Own couriers", description = "Oldest first.")
-    @ApiErrors({"no_vendor"})
-    @GetMapping
-    List<CourierView> list(@AuthenticationPrincipal AuthUser me) {
-        return courierService.list(vendorService.getOwn(me.id()).getId()).stream().map(CourierView::from).toList();
-    }
+	private final CourierService courierService;
 
-    @Operation(summary = "One own courier")
-    @ApiErrors({"no_vendor", "not_found"})
-    @GetMapping("/{id}")
-    CourierView get(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-        return CourierView.from(courierService.get(vendorService.getOwn(me.id()).getId(), id));
-    }
+	@Operation(summary = "Own couriers", description = "Oldest first.")
+	@ApiErrors({ "no_vendor" })
+	@GetMapping
+	List<CourierView> list(@AuthenticationPrincipal AuthUser me) {
+		return courierService.list(vendorService.getOwn(me.id()).getId()).stream().map(CourierView::from).toList();
+	}
 
-    @Operation(summary = "Send a code to a future courier", description = "The courier passes the code on to you. The answer is the same whether or not the number has an account. SMS limits: one code per 60 s, 5 per hour, 10 per day.")
-    @ApiResponse(responseCode = "202", description = "Code sent", content = @Content(mediaType = "application/json", schema = @Schema(implementation = OtpSentResponse.class)))
-    @ApiErrors({"no_vendor", "vendor_closed", "invalid_phone", "otp_cooldown", "otp_limit"})
-    @PostMapping("/invite")
-    ResponseEntity<OtpSentResponse> invite(@AuthenticationPrincipal AuthUser me,
-            @Valid @RequestBody InviteCourierRequest request) {
-        vendorService.getOwnForChange(me.id());
-        return ResponseEntity.status(HttpStatus.ACCEPTED)
-                .body(new OtpSentResponse(courierService.invite(me.id(), request.phoneNumber())));
-    }
+	@Operation(summary = "One own courier")
+	@ApiErrors({ "no_vendor", "not_found" })
+	@GetMapping("/{id}")
+	CourierView get(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
+		return CourierView.from(courierService.get(vendorService.getOwn(me.id()).getId(), id));
+	}
 
-    @Operation(summary = "Add the courier with their code", description = "Links the account of that phone (it keeps its name and gets COURIER) or creates one with fullName. The code works only for the vendor who asked for it.")
-    @ApiResponse(responseCode = "201", description = "Added", headers = @Header(name = "Location", description = "URL of the courier"), content = @Content(mediaType = "application/json", schema = @Schema(implementation = CourierView.class)))
-    @ApiErrors({"no_vendor", "vendor_closed", "invalid_phone", "otp_invalid", "otp_attempts_exceeded", "full_name_required", "courier_exists", "user_blocked", "not_found", "vehicle_inactive"})
-    @PostMapping
-    ResponseEntity<CourierView> add(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody AddCourierRequest request) {
-        UUID vendorId = vendorService.getOwnForChange(me.id()).getId();
-        var courier = courierService.addWithCode(me, vendorId, request.phoneNumber(), request.code(),
-                request.fullName(), request.vehicleId());
-        return ResponseEntity.created(URI.create("/api/partners/v1/vendor/couriers/" + courier.courier().getId()))
-                .body(CourierView.from(courier));
-    }
+	@Operation(summary = "Send a code to a future courier",
+			description = "The courier passes the code on to you. The answer is the same whether or not the number has an account. SMS limits: one code per 60 s, 5 per hour, 10 per day.")
+	@ApiResponse(responseCode = "202", description = "Code sent",
+			content = @Content(mediaType = "application/json",
+					schema = @Schema(implementation = OtpSentResponse.class)))
+	@ApiErrors({ "no_vendor", "vendor_closed", "invalid_phone", "otp_cooldown", "otp_limit" })
+	@PostMapping("/invite")
+	ResponseEntity<OtpSentResponse> invite(@AuthenticationPrincipal AuthUser me,
+			@Valid @RequestBody InviteCourierRequest request) {
+		vendorService.getOwnForChange(me.id());
+		return ResponseEntity.status(HttpStatus.ACCEPTED)
+			.body(new OtpSentResponse(courierService.invite(me.id(), request.phoneNumber())));
+	}
 
-    @Operation(summary = "Change a courier", description = "Vehicle (own, active; \"\" removes it), status and availability. Name and phone belong to the courier's account.")
-    @ApiErrors({"no_vendor", "vendor_closed", "not_found", "vehicle_inactive"})
-    @PatchMapping("/{id}")
-    CourierView update(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
-            @Valid @RequestBody UpdateCourierRequest request) {
-        UUID vendorId = vendorService.getOwnForChange(me.id()).getId();
-        return CourierView.from(courierService.update(me.id(), vendorId, id, request.toChanges()));
-    }
+	@Operation(summary = "Add the courier with their code",
+			description = "Links the account of that phone (it keeps its name and gets COURIER) or creates one with fullName. The code works only for the vendor who asked for it.")
+	@ApiResponse(responseCode = "201", description = "Added",
+			headers = @Header(name = "Location", description = "URL of the courier"),
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = CourierView.class)))
+	@ApiErrors({ "no_vendor", "vendor_closed", "invalid_phone", "otp_invalid", "otp_attempts_exceeded",
+			"full_name_required", "courier_exists", "user_blocked", "not_found", "vehicle_inactive" })
+	@PostMapping
+	ResponseEntity<CourierView> add(@AuthenticationPrincipal AuthUser me,
+			@Valid @RequestBody AddCourierRequest request) {
+		UUID vendorId = vendorService.getOwnForChange(me.id()).getId();
+		var courier = courierService.addWithCode(me, vendorId, request.phoneNumber(), request.code(),
+				request.fullName(), request.vehicleId());
+		return ResponseEntity.created(URI.create("/api/partners/v1/vendor/couriers/" + courier.courier().getId()))
+			.body(CourierView.from(courier));
+	}
 
-    @Operation(summary = "Remove a courier", description = "The account stays but loses the COURIER role.")
-    @ApiErrors({"no_vendor", "vendor_closed", "not_found"})
-    @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void remove(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-        UUID vendorId = vendorService.getOwnForChange(me.id()).getId();
-        courierService.remove(me.id(), vendorId, id);
-    }
+	@Operation(summary = "Change a courier",
+			description = "Vehicle (own, active; \"\" removes it), status and availability. Name and phone belong to the courier's account.")
+	@ApiErrors({ "no_vendor", "vendor_closed", "not_found", "vehicle_inactive" })
+	@PatchMapping("/{id}")
+	CourierView update(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
+			@Valid @RequestBody UpdateCourierRequest request) {
+		UUID vendorId = vendorService.getOwnForChange(me.id()).getId();
+		return CourierView.from(courierService.update(me.id(), vendorId, id, request.toChanges()));
+	}
+
+	@Operation(summary = "Remove a courier", description = "The account stays but loses the COURIER role.")
+	@ApiErrors({ "no_vendor", "vendor_closed", "not_found" })
+	@DeleteMapping("/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void remove(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
+		UUID vendorId = vendorService.getOwnForChange(me.id()).getId();
+		courierService.remove(me.id(), vendorId, id);
+	}
+
 }

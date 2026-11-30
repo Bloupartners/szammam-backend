@@ -11,5 +11,6 @@ import com.szammam.order.domain.OrderItem;
 
 public interface OrderItemRepository extends JpaRepository<OrderItem, UUID> {
 
-    List<OrderItem> findAllByOrderIdOrderByCreatedAtAscIdAsc(UUID orderId);
+	List<OrderItem> findAllByOrderIdOrderByCreatedAtAscIdAsc(UUID orderId);
+
 }

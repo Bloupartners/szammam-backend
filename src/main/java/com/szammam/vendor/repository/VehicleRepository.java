@@ -10,7 +10,8 @@ import com.szammam.vendor.domain.Vehicle;
 
 public interface VehicleRepository extends JpaRepository<Vehicle, UUID> {
 
-    List<Vehicle> findAllByVendorIdOrderByNameAscIdAsc(UUID vendorId);
+	List<Vehicle> findAllByVendorIdOrderByNameAscIdAsc(UUID vendorId);
 
-    Optional<Vehicle> findByIdAndVendorId(UUID id, UUID vendorId);
+	Optional<Vehicle> findByIdAndVendorId(UUID id, UUID vendorId);
+
 }

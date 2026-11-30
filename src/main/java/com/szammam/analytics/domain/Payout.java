@@ -15,7 +15,10 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** A periodic settlement with a vendor (V12). Created by settlement outside this API; read-only here. */
+/**
+ * A periodic settlement with a vendor (V12). Created by settlement outside this API;
+ * read-only here.
+ */
 @Entity
 @Table(name = "payouts")
 @Immutable
@@ -23,45 +26,46 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Payout {
 
-    @Id
-    private UUID id;
+	@Id
+	private UUID id;
 
-    @Column(name = "vendor_id", nullable = false)
-    private UUID vendorId;
+	@Column(name = "vendor_id", nullable = false)
+	private UUID vendorId;
 
-    @Column(name = "period_start", nullable = false)
-    private LocalDate periodStart;
+	@Column(name = "period_start", nullable = false)
+	private LocalDate periodStart;
 
-    /** Inclusive. */
-    @Column(name = "period_end", nullable = false)
-    private LocalDate periodEnd;
+	/** Inclusive. */
+	@Column(name = "period_end", nullable = false)
+	private LocalDate periodEnd;
 
-    @Column(name = "gross_amount", nullable = false, precision = 12, scale = 2)
-    private BigDecimal grossAmount;
+	@Column(name = "gross_amount", nullable = false, precision = 12, scale = 2)
+	private BigDecimal grossAmount;
 
-    @Column(name = "commission_amount", nullable = false, precision = 12, scale = 2)
-    private BigDecimal commissionAmount;
+	@Column(name = "commission_amount", nullable = false, precision = 12, scale = 2)
+	private BigDecimal commissionAmount;
 
-    /** Paid to the vendor directly (cash / card on pickup). */
-    @Column(name = "cash_collected", nullable = false, precision = 12, scale = 2)
-    private BigDecimal cashCollected;
+	/** Paid to the vendor directly (cash / card on pickup). */
+	@Column(name = "cash_collected", nullable = false, precision = 12, scale = 2)
+	private BigDecimal cashCollected;
 
-    /** Transferred to the vendor; negative = the vendor owes the platform. */
-    @Column(name = "net_amount", nullable = false, precision = 12, scale = 2)
-    private BigDecimal netAmount;
+	/** Transferred to the vendor; negative = the vendor owes the platform. */
+	@Column(name = "net_amount", nullable = false, precision = 12, scale = 2)
+	private BigDecimal netAmount;
 
-    @Column(nullable = false, columnDefinition = "payout_status")
-    private PayoutStatus status;
+	@Column(nullable = false, columnDefinition = "payout_status")
+	private PayoutStatus status;
 
-    @Column(name = "bank_reference", length = 100)
-    private String bankReference;
+	@Column(name = "bank_reference", length = 100)
+	private String bankReference;
 
-    @Column(name = "paid_at")
-    private Instant paidAt;
+	@Column(name = "paid_at")
+	private Instant paidAt;
 
-    @Column(name = "created_at", nullable = false)
-    private Instant createdAt;
+	@Column(name = "created_at", nullable = false)
+	private Instant createdAt;
 
-    @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
+	@Column(name = "updated_at", nullable = false)
+	private Instant updatedAt;
+
 }

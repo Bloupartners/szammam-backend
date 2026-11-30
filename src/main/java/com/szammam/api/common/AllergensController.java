@@ -18,11 +18,13 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class AllergensController {
 
-    private final MenuService menuService;
+	private final MenuService menuService;
 
-    @Operation(summary = "Allergens", description = "Reference data from the database, in label order; send their codes in a menu item's allergens.")
-    @GetMapping({ "/api/partners/v1/allergens", "/api/admin/v1/allergens" })
-    List<AllergenView> list() {
-        return menuService.allergens().stream().map(AllergenView::from).toList();
-    }
+	@Operation(summary = "Allergens",
+			description = "Reference data from the database, in label order; send their codes in a menu item's allergens.")
+	@GetMapping({ "/api/partners/v1/allergens", "/api/admin/v1/allergens" })
+	List<AllergenView> list() {
+		return menuService.allergens().stream().map(AllergenView::from).toList();
+	}
+
 }

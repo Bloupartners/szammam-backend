@@ -7,12 +7,16 @@ import jakarta.persistence.Converter;
 
 /** Where a payout to a vendor stands. */
 public enum PayoutStatus implements DbEnum {
-    PENDING, PROCESSING, PAID, FAILED;
 
-    @Converter(autoApply = true)
-    public static class JpaConverter extends DbEnumConverter<PayoutStatus> {
-        public JpaConverter() {
-            super(PayoutStatus.class);
-        }
-    }
+	PENDING, PROCESSING, PAID, FAILED;
+
+	@Converter(autoApply = true)
+	public static class JpaConverter extends DbEnumConverter<PayoutStatus> {
+
+		public JpaConverter() {
+			super(PayoutStatus.class);
+		}
+
+	}
+
 }

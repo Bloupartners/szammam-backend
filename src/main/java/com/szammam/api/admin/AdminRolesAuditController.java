@@ -31,32 +31,33 @@ import com.szammam.api.docs.ApiErrors;
 @RequiredArgsConstructor
 class AdminRolesAuditController {
 
-    private final RoleService roleService;
-    private final AuditService auditService;
+	private final RoleService roleService;
 
-    record RoleView(short id, String code, String name) {
+	private final AuditService auditService;
 
-        static RoleView from(Role role) {
-            return new RoleView(role.getId(), role.getCode(), role.getName());
-        }
-    }
+	record RoleView(short id, String code, String name) {
 
-    @Operation(summary = "Role dictionary")
-    @GetMapping("/roles")
-    List<RoleView> roles() {
-        return roleService.findAll().stream().map(RoleView::from).toList();
-    }
+		static RoleView from(Role role) {
+			return new RoleView(role.getId(), role.getCode(), role.getName());
+		}
+	}
 
-    @Operation(summary = "Audit trail", description = "Newest first; every filter is optional. Snapshots never contain passwords.")
-    @ApiErrors({"invalid_sort"})
-    @GetMapping("/audit-logs")
-    PageResponse<AuditLogResponse> auditLogs(
-            @RequestParam(required = false) String entityType,
-            @RequestParam(required = false) String entityId,
-            @RequestParam(required = false) UUID actorUserId,
-            @RequestParam(required = false) String action,
-            @ParameterObject @PageableDefault(size = 50, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
-        return PageResponse.of(auditService.search(entityType, entityId, actorUserId, action, pageable),
-                AuditLogResponse::from);
-    }
+	@Operation(summary = "Role dictionary")
+	@GetMapping("/roles")
+	List<RoleView> roles() {
+		return roleService.findAll().stream().map(RoleView::from).toList();
+	}
+
+	@Operation(summary = "Audit trail",
+			description = "Newest first; every filter is optional. Snapshots never contain passwords.")
+	@ApiErrors({ "invalid_sort" })
+	@GetMapping("/audit-logs")
+	PageResponse<AuditLogResponse> auditLogs(@RequestParam(required = false) String entityType,
+			@RequestParam(required = false) String entityId, @RequestParam(required = false) UUID actorUserId,
+			@RequestParam(required = false) String action, @ParameterObject @PageableDefault(size = 50, sort = "id",
+					direction = Sort.Direction.DESC) Pageable pageable) {
+		return PageResponse.of(auditService.search(entityType, entityId, actorUserId, action, pageable),
+				AuditLogResponse::from);
+	}
+
 }

@@ -16,7 +16,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** One-time SMS code for login and phone verification. Only the hash of the code is stored. */
+/**
+ * One-time SMS code for login and phone verification. Only the hash of the code is
+ * stored.
+ */
 @Entity
 @Table(name = "otp_codes")
 @Getter
@@ -24,49 +27,50 @@ import lombok.Setter;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class OtpCode {
 
-    @Id
-    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
-    private UUID id;
+	@Id
+	@UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+	private UUID id;
 
-    /** Empty before sign-up. FK to users, kept as an id. */
-    @Column(name = "user_id")
-    private UUID userId;
+	/** Empty before sign-up. FK to users, kept as an id. */
+	@Column(name = "user_id")
+	private UUID userId;
 
-    @Column(name = "phone_number", nullable = false, columnDefinition = "phone_e164")
-    private String phoneNumber;
+	@Column(name = "phone_number", nullable = false, columnDefinition = "phone_e164")
+	private String phoneNumber;
 
-    @Column(name = "code_hash", nullable = false, length = 255)
-    private String codeHash;
+	@Column(name = "code_hash", nullable = false, length = 255)
+	private String codeHash;
 
-    @Column(nullable = false, columnDefinition = "otp_purpose")
-    private OtpPurpose purpose;
+	@Column(nullable = false, columnDefinition = "otp_purpose")
+	private OtpPurpose purpose;
 
-    @Column(nullable = false)
-    private short attempts;
+	@Column(nullable = false)
+	private short attempts;
 
-    @Column(name = "expires_at", nullable = false)
-    private Instant expiresAt;
+	@Column(name = "expires_at", nullable = false)
+	private Instant expiresAt;
 
-    @Column(name = "used_at")
-    private Instant usedAt;
+	@Column(name = "used_at")
+	private Instant usedAt;
 
-    @CreationTimestamp(source = SourceType.DB)
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
+	@CreationTimestamp(source = SourceType.DB)
+	@Column(name = "created_at", nullable = false, updatable = false)
+	private Instant createdAt;
 
-    public OtpCode(UUID userId, String phoneNumber, String codeHash, OtpPurpose purpose, Instant expiresAt) {
-        this.userId = userId;
-        this.phoneNumber = phoneNumber;
-        this.codeHash = codeHash;
-        this.purpose = purpose;
-        this.expiresAt = expiresAt;
-    }
+	public OtpCode(UUID userId, String phoneNumber, String codeHash, OtpPurpose purpose, Instant expiresAt) {
+		this.userId = userId;
+		this.phoneNumber = phoneNumber;
+		this.codeHash = codeHash;
+		this.purpose = purpose;
+		this.expiresAt = expiresAt;
+	}
 
-    public boolean isExpired(Instant now) {
-        return !now.isBefore(expiresAt);
-    }
+	public boolean isExpired(Instant now) {
+		return !now.isBefore(expiresAt);
+	}
 
-    public void registerAttempt() {
-        attempts++;
-    }
+	public void registerAttempt() {
+		attempts++;
+	}
+
 }

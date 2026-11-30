@@ -23,26 +23,29 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/api/landing/v1")
 class LandingController {
 
-    private final UserService userService;
-    private final URI partnersUrl;
+	private final UserService userService;
 
-    LandingController(UserService userService, @Value("${szammam.partners-url}") URI partnersUrl) {
-        this.userService = userService;
-        this.partnersUrl = partnersUrl;
-    }
+	private final URI partnersUrl;
 
-    /** "For partners" link: partners sign in on the panel, never on the landing page. */
-    @Operation(summary = "Redirect to the partners panel", description = "Partners never sign in on the landing page.")
-    @SecurityRequirements
-    @ApiResponse(responseCode = "302", description = "Redirect", headers = @Header(name = "Location", description = "https://partners.szammam.pl"))
-    @GetMapping("/partners")
-    ResponseEntity<Void> partners() {
-        return ResponseEntity.status(302).location(partnersUrl).build();
-    }
+	LandingController(UserService userService, @Value("${szammam.partners-url}") URI partnersUrl) {
+		this.userService = userService;
+		this.partnersUrl = partnersUrl;
+	}
 
-    @Operation(summary = "Own account")
-    @GetMapping("/me")
-    CustomerUserView me(@AuthenticationPrincipal AuthUser me) {
-        return CustomerUserView.from(userService.get(me.id()));
-    }
+	/** "For partners" link: partners sign in on the panel, never on the landing page. */
+	@Operation(summary = "Redirect to the partners panel", description = "Partners never sign in on the landing page.")
+	@SecurityRequirements
+	@ApiResponse(responseCode = "302", description = "Redirect",
+			headers = @Header(name = "Location", description = "https://partners.szammam.pl"))
+	@GetMapping("/partners")
+	ResponseEntity<Void> partners() {
+		return ResponseEntity.status(302).location(partnersUrl).build();
+	}
+
+	@Operation(summary = "Own account")
+	@GetMapping("/me")
+	CustomerUserView me(@AuthenticationPrincipal AuthUser me) {
+		return CustomerUserView.from(userService.get(me.id()));
+	}
+
 }

@@ -13,9 +13,10 @@ import com.szammam.catalog.domain.OfferStatus;
 
 public interface OfferRepository extends JpaRepository<Offer, UUID> {
 
-    List<Offer> findAllByVendorIdOrderByStartsAtDescIdAsc(UUID vendorId);
+	List<Offer> findAllByVendorIdOrderByStartsAtDescIdAsc(UUID vendorId);
 
-    Optional<Offer> findByIdAndVendorId(UUID id, UUID vendorId);
+	Optional<Offer> findByIdAndVendorId(UUID id, UUID vendorId);
 
-    List<Offer> findAllByMenuItemIdAndStatusIn(UUID menuItemId, Collection<OfferStatus> statuses);
+	List<Offer> findAllByMenuItemIdAndStatusIn(UUID menuItemId, Collection<OfferStatus> statuses);
+
 }

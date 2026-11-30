@@ -10,9 +10,10 @@ import com.szammam.vendor.domain.VendorSchedule;
 
 public interface VendorScheduleRepository extends JpaRepository<VendorSchedule, UUID> {
 
-    List<VendorSchedule> findAllByVendorIdOrderByWeekdayAscStartTimeAsc(UUID vendorId);
+	List<VendorSchedule> findAllByVendorIdOrderByWeekdayAscStartTimeAsc(UUID vendorId);
 
-    Optional<VendorSchedule> findByIdAndVendorId(UUID id, UUID vendorId);
+	Optional<VendorSchedule> findByIdAndVendorId(UUID id, UUID vendorId);
 
-    List<VendorSchedule> findAllByVendorIdAndVehicleIdAndWeekday(UUID vendorId, UUID vehicleId, short weekday);
+	List<VendorSchedule> findAllByVendorIdAndVehicleIdAndWeekday(UUID vendorId, UUID vehicleId, short weekday);
+
 }

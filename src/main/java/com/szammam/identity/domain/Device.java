@@ -16,7 +16,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Mobile or web install of a user, with its push token. The user is referenced by id (FK cascades deletes). */
+/**
+ * Mobile or web install of a user, with its push token. The user is referenced by id (FK
+ * cascades deletes).
+ */
 @Entity
 @Table(name = "devices")
 @Getter
@@ -24,31 +27,32 @@ import lombok.Setter;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Device {
 
-    @Id
-    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
-    private UUID id;
+	@Id
+	@UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+	private UUID id;
 
-    @Column(name = "user_id", nullable = false)
-    private UUID userId;
+	@Column(name = "user_id", nullable = false)
+	private UUID userId;
 
-    @Column(nullable = false, columnDefinition = "device_platform")
-    private DevicePlatform platform;
+	@Column(nullable = false, columnDefinition = "device_platform")
+	private DevicePlatform platform;
 
-    @Column(name = "push_token", unique = true, length = 255)
-    private String pushToken;
+	@Column(name = "push_token", unique = true, length = 255)
+	private String pushToken;
 
-    @Column(name = "app_version", length = 20)
-    private String appVersion;
+	@Column(name = "app_version", length = 20)
+	private String appVersion;
 
-    @Column(name = "last_seen_at")
-    private Instant lastSeenAt;
+	@Column(name = "last_seen_at")
+	private Instant lastSeenAt;
 
-    @CreationTimestamp(source = SourceType.DB)
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
+	@CreationTimestamp(source = SourceType.DB)
+	@Column(name = "created_at", nullable = false, updatable = false)
+	private Instant createdAt;
 
-    public Device(UUID userId, DevicePlatform platform) {
-        this.userId = userId;
-        this.platform = platform;
-    }
+	public Device(UUID userId, DevicePlatform platform) {
+		this.userId = userId;
+		this.platform = platform;
+	}
+
 }

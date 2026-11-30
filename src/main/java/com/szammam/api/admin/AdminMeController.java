@@ -44,51 +44,61 @@ import com.szammam.api.docs.ApiErrors;
 @RequiredArgsConstructor
 class AdminMeController {
 
-    private final UserService userService;
-    private final AccountService accountService;
-    private final ProfileChangeService profileChangeService;
+	private final UserService userService;
 
-    /** 202 Accepted means the e-mail change waits for OWNER approval (see GET /users/me/pending-changes). */
-    record UpdateMeRequest(
-            @Size(max = 120) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String fullName,
-            @Email @Size(max = 255) String email,
-            @Size(max = 30) String phoneNumber,
-            @Pattern(regexp = AccountDtos.LOCALE, message = "must look like pl or en-GB") String locale) {
-    }
+	private final AccountService accountService;
 
-    record ChangePasswordRequest(@NotBlank @Size(max = 200) String currentPassword,
-            @NotBlank @Size(max = 200) String newPassword) {
-    }
+	private final ProfileChangeService profileChangeService;
 
-    @Operation(summary = "Own account")
-    @GetMapping
-    AdminUserView me(@AuthenticationPrincipal AuthUser me) {
-        return AdminUserView.from(userService.get(me.id()));
-    }
+	/**
+	 * 202 Accepted means the e-mail change waits for OWNER approval (see GET
+	 * /users/me/pending-changes).
+	 */
+	record UpdateMeRequest(
+			@Size(max = 120) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String fullName,
+			@Email @Size(max = 255) String email, @Size(max = 30) String phoneNumber,
+			@Pattern(regexp = AccountDtos.LOCALE, message = "must look like pl or en-GB") String locale) {
+	}
 
-    @Operation(summary = "Change own record", description = "OWNER: everything at once. ADMIN: name, phone, locale at once; e-mail after OWNER approval (202).")
-    @ApiResponse(responseCode = "200", description = "Changed", content = @Content(mediaType = "application/json", schema = @Schema(implementation = AdminUserView.class)))
-    @ApiResponse(responseCode = "202", description = "Saved; the e-mail change waits for OWNER approval", content = @Content(mediaType = "application/json", schema = @Schema(implementation = AdminUserView.class)))
-    @ApiErrors({"email_required", "email_taken", "phone_taken", "invalid_phone"})
-    @PatchMapping
-    ResponseEntity<AdminUserView> update(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody UpdateMeRequest request) {
-        AccountService.SelfUpdate result = accountService.updatePanelSelf(me, request.fullName(), request.email(),
-                request.phoneNumber(), request.locale(), null);
-        return ResponseEntity.status(result.confirmationPending() ? HttpStatus.ACCEPTED : HttpStatus.OK)
-                .body(AdminUserView.from(result.user()));
-    }
+	record ChangePasswordRequest(@NotBlank @Size(max = 200) String currentPassword,
+			@NotBlank @Size(max = 200) String newPassword) {
+	}
 
-    @Operation(summary = "Own changes waiting for confirmation")
-    @GetMapping("/pending-changes")
-    List<ProfileChangeView> pendingChanges(@AuthenticationPrincipal AuthUser me) {
-        return ProfileChangeView.from(profileChangeService.pending(me.id()));
-    }
+	@Operation(summary = "Own account")
+	@GetMapping
+	AdminUserView me(@AuthenticationPrincipal AuthUser me) {
+		return AdminUserView.from(userService.get(me.id()));
+	}
 
-    @Operation(summary = "Change own password", description = "Needs the current password. Every other session of the user ends; this one stays.")
-    @ApiErrors({"invalid_current_password", "weak_password"})
-    @PostMapping("/password")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void changePassword(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody ChangePasswordRequest request) {
-        accountService.changePassword(me, request.currentPassword(), request.newPassword());
-    }
+	@Operation(summary = "Change own record",
+			description = "OWNER: everything at once. ADMIN: name, phone, locale at once; e-mail after OWNER approval (202).")
+	@ApiResponse(responseCode = "200", description = "Changed",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = AdminUserView.class)))
+	@ApiResponse(responseCode = "202", description = "Saved; the e-mail change waits for OWNER approval",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = AdminUserView.class)))
+	@ApiErrors({ "email_required", "email_taken", "phone_taken", "invalid_phone" })
+	@PatchMapping
+	ResponseEntity<AdminUserView> update(@AuthenticationPrincipal AuthUser me,
+			@Valid @RequestBody UpdateMeRequest request) {
+		AccountService.SelfUpdate result = accountService.updatePanelSelf(me, request.fullName(), request.email(),
+				request.phoneNumber(), request.locale(), null);
+		return ResponseEntity.status(result.confirmationPending() ? HttpStatus.ACCEPTED : HttpStatus.OK)
+			.body(AdminUserView.from(result.user()));
+	}
+
+	@Operation(summary = "Own changes waiting for confirmation")
+	@GetMapping("/pending-changes")
+	List<ProfileChangeView> pendingChanges(@AuthenticationPrincipal AuthUser me) {
+		return ProfileChangeView.from(profileChangeService.pending(me.id()));
+	}
+
+	@Operation(summary = "Change own password",
+			description = "Needs the current password. Every other session of the user ends; this one stays.")
+	@ApiErrors({ "invalid_current_password", "weak_password" })
+	@PostMapping("/password")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void changePassword(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody ChangePasswordRequest request) {
+		accountService.changePassword(me, request.currentPassword(), request.newPassword());
+	}
+
 }

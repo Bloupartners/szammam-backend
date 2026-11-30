@@ -10,6 +10,7 @@ import com.szammam.audit.domain.AuditLog;
 
 public interface AuditLogRepository extends JpaRepository<AuditLog, Long>, JpaSpecificationExecutor<AuditLog> {
 
-    List<AuditLog> findAllByActionAndEntityTypeAndEntityIdAndCreatedAtAfterOrderByCreatedAtAsc(String action,
-            String entityType, String entityId, Instant after);
+	List<AuditLog> findAllByActionAndEntityTypeAndEntityIdAndCreatedAtAfterOrderByCreatedAtAsc(String action,
+			String entityType, String entityId, Instant after);
+
 }

@@ -7,12 +7,16 @@ import jakarta.persistence.Converter;
 
 /** State of a delivery run; it follows its order. */
 public enum DeliveryStatus implements DbEnum {
-    PENDING, ASSIGNED, PICKED_UP, DELIVERED, FAILED;
 
-    @Converter(autoApply = true)
-    public static class JpaConverter extends DbEnumConverter<DeliveryStatus> {
-        public JpaConverter() {
-            super(DeliveryStatus.class);
-        }
-    }
+	PENDING, ASSIGNED, PICKED_UP, DELIVERED, FAILED;
+
+	@Converter(autoApply = true)
+	public static class JpaConverter extends DbEnumConverter<DeliveryStatus> {
+
+		public JpaConverter() {
+			super(DeliveryStatus.class);
+		}
+
+	}
+
 }

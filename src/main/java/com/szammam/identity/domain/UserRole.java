@@ -25,31 +25,35 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class UserRole {
 
-    @EmbeddedId
-    private UserRoleId id;
+	@EmbeddedId
+	private UserRoleId id;
 
-    @MapsId("userId")
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id")
-    private User user;
+	@MapsId("userId")
+	@ManyToOne(fetch = FetchType.LAZY, optional = false)
+	@JoinColumn(name = "user_id")
+	private User user;
 
-    @MapsId("roleId")
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "role_id")
-    private Role role;
+	@MapsId("roleId")
+	@ManyToOne(fetch = FetchType.LAZY, optional = false)
+	@JoinColumn(name = "role_id")
+	private Role role;
 
-    /** Admin who granted the role (FK to users, kept as an id so a soft-deleted admin never breaks loading). */
-    @Column(name = "granted_by")
-    private UUID grantedBy;
+	/**
+	 * Admin who granted the role (FK to users, kept as an id so a soft-deleted admin
+	 * never breaks loading).
+	 */
+	@Column(name = "granted_by")
+	private UUID grantedBy;
 
-    @CreationTimestamp(source = SourceType.DB)
-    @Column(name = "granted_at", nullable = false, updatable = false)
-    private Instant grantedAt;
+	@CreationTimestamp(source = SourceType.DB)
+	@Column(name = "granted_at", nullable = false, updatable = false)
+	private Instant grantedAt;
 
-    UserRole(User user, Role role, UUID grantedBy) {
-        this.id = new UserRoleId(user.getId(), role.getId());
-        this.user = user;
-        this.role = role;
-        this.grantedBy = grantedBy;
-    }
+	UserRole(User user, Role role, UUID grantedBy) {
+		this.id = new UserRoleId(user.getId(), role.getId());
+		this.user = user;
+		this.role = role;
+		this.grantedBy = grantedBy;
+	}
+
 }

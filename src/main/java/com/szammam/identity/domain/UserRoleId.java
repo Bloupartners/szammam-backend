@@ -19,9 +19,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class UserRoleId implements Serializable {
 
-    @Column(name = "user_id")
-    private UUID userId;
+	@Column(name = "user_id")
+	private UUID userId;
 
-    @Column(name = "role_id")
-    private Short roleId;
+	@Column(name = "role_id")
+	private Short roleId;
+
 }

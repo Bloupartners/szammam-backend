@@ -13,12 +13,13 @@ import com.szammam.identity.domain.ProfileField;
 
 public interface ProfileChangeRepository extends JpaRepository<ProfileChange, UUID> {
 
-    Optional<ProfileChange> findByTokenHash(String tokenHash);
+	Optional<ProfileChange> findByTokenHash(String tokenHash);
 
-    Optional<ProfileChange> findByUserIdAndFieldAndStatus(UUID userId, ProfileField field, ProfileChangeStatus status);
+	Optional<ProfileChange> findByUserIdAndFieldAndStatus(UUID userId, ProfileField field, ProfileChangeStatus status);
 
-    List<ProfileChange> findAllByUserIdAndStatusOrderByCreatedAtAsc(UUID userId, ProfileChangeStatus status);
+	List<ProfileChange> findAllByUserIdAndStatusOrderByCreatedAtAsc(UUID userId, ProfileChangeStatus status);
 
-    List<ProfileChange> findAllByConfirmationAndStatusOrderByCreatedAtAsc(ConfirmationType confirmation,
-            ProfileChangeStatus status);
+	List<ProfileChange> findAllByConfirmationAndStatusOrderByCreatedAtAsc(ConfirmationType confirmation,
+			ProfileChangeStatus status);
+
 }

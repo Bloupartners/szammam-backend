@@ -10,7 +10,8 @@ import com.szammam.identity.domain.Device;
 
 public interface DeviceRepository extends JpaRepository<Device, UUID> {
 
-    List<Device> findAllByUserIdOrderByCreatedAtDesc(UUID userId);
+	List<Device> findAllByUserIdOrderByCreatedAtDesc(UUID userId);
 
-    Optional<Device> findByPushToken(String pushToken);
+	Optional<Device> findByPushToken(String pushToken);
+
 }

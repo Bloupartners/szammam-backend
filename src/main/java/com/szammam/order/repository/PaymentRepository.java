@@ -10,4 +10,5 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import com.szammam.order.domain.Payment;
 
 public interface PaymentRepository extends JpaRepository<Payment, UUID> {
+
 }

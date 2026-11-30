@@ -11,5 +11,6 @@ import com.szammam.order.domain.Order;
 
 public interface OrderRepository extends JpaRepository<Order, UUID>, JpaSpecificationExecutor<Order> {
 
-    Optional<Order> findByIdAndVendorId(UUID id, UUID vendorId);
+	Optional<Order> findByIdAndVendorId(UUID id, UUID vendorId);
+
 }

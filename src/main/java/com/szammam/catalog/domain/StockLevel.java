@@ -19,8 +19,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * How many of one menu item a vendor has for one day (V10), for the whole vendor or one location. Orders change
- * reserved and sold; reserved + sold never exceeds total.
+ * How many of one menu item a vendor has for one day (V10), for the whole vendor or one
+ * location. Orders change reserved and sold; reserved + sold never exceeds total.
  */
 @Entity
 @Table(name = "stock_levels")
@@ -29,49 +29,50 @@ import lombok.Setter;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class StockLevel {
 
-    @Id
-    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
-    @Setter(AccessLevel.NONE)
-    private UUID id;
+	@Id
+	@UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+	@Setter(AccessLevel.NONE)
+	private UUID id;
 
-    @Column(name = "menu_item_id", nullable = false, updatable = false)
-    @Setter(AccessLevel.NONE)
-    private UUID menuItemId;
+	@Column(name = "menu_item_id", nullable = false, updatable = false)
+	@Setter(AccessLevel.NONE)
+	private UUID menuItemId;
 
-    /** null = the whole vendor. */
-    @Column(name = "vendor_location_id", updatable = false)
-    @Setter(AccessLevel.NONE)
-    private UUID locationId;
+	/** null = the whole vendor. */
+	@Column(name = "vendor_location_id", updatable = false)
+	@Setter(AccessLevel.NONE)
+	private UUID locationId;
 
-    @Column(name = "stock_date", nullable = false, updatable = false)
-    @Setter(AccessLevel.NONE)
-    private LocalDate date;
+	@Column(name = "stock_date", nullable = false, updatable = false)
+	@Setter(AccessLevel.NONE)
+	private LocalDate date;
 
-    @Column(name = "quantity_total", nullable = false)
-    private int quantityTotal;
+	@Column(name = "quantity_total", nullable = false)
+	private int quantityTotal;
 
-    @Column(name = "quantity_reserved", nullable = false)
-    private int quantityReserved;
+	@Column(name = "quantity_reserved", nullable = false)
+	private int quantityReserved;
 
-    @Column(name = "quantity_sold", nullable = false)
-    private int quantitySold;
+	@Column(name = "quantity_sold", nullable = false)
+	private int quantitySold;
 
-    @CreationTimestamp(source = SourceType.DB)
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
+	@CreationTimestamp(source = SourceType.DB)
+	@Column(name = "created_at", nullable = false, updatable = false)
+	private Instant createdAt;
 
-    @UpdateTimestamp(source = SourceType.DB)
-    @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
+	@UpdateTimestamp(source = SourceType.DB)
+	@Column(name = "updated_at", nullable = false)
+	private Instant updatedAt;
 
-    public StockLevel(UUID menuItemId, UUID locationId, LocalDate date) {
-        this.menuItemId = menuItemId;
-        this.locationId = locationId;
-        this.date = date;
-    }
+	public StockLevel(UUID menuItemId, UUID locationId, LocalDate date) {
+		this.menuItemId = menuItemId;
+		this.locationId = locationId;
+		this.date = date;
+	}
 
-    /** Units held by orders: the total can never go below this. */
-    public int committed() {
-        return quantityReserved + quantitySold;
-    }
+	/** Units held by orders: the total can never go below this. */
+	public int committed() {
+		return quantityReserved + quantitySold;
+	}
+
 }

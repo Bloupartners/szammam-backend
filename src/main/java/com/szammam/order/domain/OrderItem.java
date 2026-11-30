@@ -24,36 +24,37 @@ import lombok.Setter;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class OrderItem {
 
-    @Id
-    private UUID id;
+	@Id
+	private UUID id;
 
-    @Column(name = "order_id", nullable = false)
-    private UUID orderId;
+	@Column(name = "order_id", nullable = false)
+	private UUID orderId;
 
-    @Column(name = "menu_item_id", nullable = false)
-    private UUID menuItemId;
+	@Column(name = "menu_item_id", nullable = false)
+	private UUID menuItemId;
 
-    @Column(name = "offer_id")
-    private UUID offerId;
+	@Column(name = "offer_id")
+	private UUID offerId;
 
-    @Column(name = "item_name", nullable = false, length = 120)
-    private String itemName;
+	@Column(name = "item_name", nullable = false, length = 120)
+	private String itemName;
 
-    @Column(name = "unit_price", nullable = false, precision = 10, scale = 2)
-    private BigDecimal unitPrice;
+	@Column(name = "unit_price", nullable = false, precision = 10, scale = 2)
+	private BigDecimal unitPrice;
 
-    @Column(name = "vat_rate", nullable = false, precision = 4, scale = 2)
-    private BigDecimal vatRate;
+	@Column(name = "vat_rate", nullable = false, precision = 4, scale = 2)
+	private BigDecimal vatRate;
 
-    @Column(nullable = false)
-    private int quantity;
+	@Column(nullable = false)
+	private int quantity;
 
-    @Column(name = "line_total", nullable = false, precision = 10, scale = 2)
-    private BigDecimal lineTotal;
+	@Column(name = "line_total", nullable = false, precision = 10, scale = 2)
+	private BigDecimal lineTotal;
 
-    @Column(length = 255)
-    private String note;
+	@Column(length = 255)
+	private String note;
 
-    @Column(name = "created_at", nullable = false)
-    private Instant createdAt;
+	@Column(name = "created_at", nullable = false)
+	private Instant createdAt;
+
 }

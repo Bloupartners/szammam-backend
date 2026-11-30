@@ -43,57 +43,68 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class PartnersOrdersController {
 
-    private final VendorService vendorService;
-    private final OrderService orderService;
+	private final VendorService vendorService;
 
-    @Operation(summary = "Own orders", description = "Newest first by default. from / to: placing day in Warsaw (yyyy-MM-dd, inclusive).")
-    @ApiErrors({"no_vendor", "invalid_sort"})
-    @GetMapping
-    PageResponse<OrderSummaryView> list(@AuthenticationPrincipal AuthUser me,
-            @RequestParam(required = false) OrderStatus status,
-            @RequestParam(required = false) FulfillmentType fulfillmentType,
-            @Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate from,
-            @Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate to,
-            @RequestParam(required = false) String orderNumber,
-            @ParameterObject @PageableDefault(size = 20, sort = "placedAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        UUID vendorId = vendorService.getOwn(me.id()).getId();
-        var page = orderService.search(new OrderService.OrderFilter(vendorId, status, fulfillmentType, from, to,
-                orderNumber), pageable);
-        var customers = orderService.customers(page.getContent());
-        return PageResponse.of(page, order -> OrderSummaryView.from(order, customers.get(order.getUserId())));
-    }
+	private final OrderService orderService;
 
-    @Operation(summary = "One own order", description = "Items, status history, pickup-code status (never the code) and delivery.")
-    @ApiErrors({"no_vendor", "not_found"})
-    @GetMapping("/{id}")
-    OrderView get(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-        return OrderView.from(orderService.details(vendorService.getOwn(me.id()).getId(), id));
-    }
+	@Operation(summary = "Own orders",
+			description = "Newest first by default. from / to: placing day in Warsaw (yyyy-MM-dd, inclusive).")
+	@ApiErrors({ "no_vendor", "invalid_sort" })
+	@GetMapping
+	PageResponse<OrderSummaryView> list(@AuthenticationPrincipal AuthUser me,
+			@RequestParam(required = false) OrderStatus status,
+			@RequestParam(required = false) FulfillmentType fulfillmentType,
+			@Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate from,
+			@Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate to,
+			@RequestParam(required = false) String orderNumber, @ParameterObject @PageableDefault(size = 20,
+					sort = "placedAt", direction = Sort.Direction.DESC) Pageable pageable) {
+		UUID vendorId = vendorService.getOwn(me.id()).getId();
+		var page = orderService
+			.search(new OrderService.OrderFilter(vendorId, status, fulfillmentType, from, to, orderNumber), pageable);
+		var customers = orderService.customers(page.getContent());
+		return PageResponse.of(page, order -> OrderSummaryView.from(order, customers.get(order.getUserId())));
+	}
 
-    @Operation(summary = "Move an order along", description = "PENDING → ACCEPTED / REJECTED; ACCEPTED → PREPARING; PREPARING → READY; READY → COMPLETED or NO_SHOW (pickup), OUT_FOR_DELIVERY (delivery, courier assigned); OUT_FOR_DELIVERY → COMPLETED; CANCELLED from ACCEPTED on. REJECTED and CANCELLED need a reason.")
-    @ApiErrors({"no_vendor", "vendor_closed", "not_found", "invalid_status_transition", "reason_required", "courier_required"})
-    @PostMapping("/{id}/status")
-    OrderView changeStatus(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
-            @Valid @RequestBody OrderStatusRequest request) {
-        UUID vendorId = vendorService.getOwnForChange(me.id()).getId();
-        return OrderView.from(orderService.changeStatus(me.id(), vendorId, id, request.status(), request.reason()));
-    }
+	@Operation(summary = "One own order",
+			description = "Items, status history, pickup-code status (never the code) and delivery.")
+	@ApiErrors({ "no_vendor", "not_found" })
+	@GetMapping("/{id}")
+	OrderView get(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
+		return OrderView.from(orderService.details(vendorService.getOwn(me.id()).getId(), id));
+	}
 
-    @Operation(summary = "Hand over with the pickup code", description = "Checks the code the customer shows and completes the READY pickup order. 5 wrong codes lock the order for 15 minutes.")
-    @ApiErrors({"no_vendor", "vendor_closed", "not_found", "not_a_pickup", "invalid_status_transition", "invalid_pickup_code", "too_many_attempts"})
-    @PostMapping("/{id}/pickup")
-    OrderView scanPickupCode(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
-            @Valid @RequestBody PickupCodeRequest request) {
-        UUID vendorId = vendorService.getOwnForChange(me.id()).getId();
-        return OrderView.from(orderService.scanPickupCode(me.id(), vendorId, id, request.code()));
-    }
+	@Operation(summary = "Move an order along",
+			description = "PENDING → ACCEPTED / REJECTED; ACCEPTED → PREPARING; PREPARING → READY; READY → COMPLETED or NO_SHOW (pickup), OUT_FOR_DELIVERY (delivery, courier assigned); OUT_FOR_DELIVERY → COMPLETED; CANCELLED from ACCEPTED on. REJECTED and CANCELLED need a reason.")
+	@ApiErrors({ "no_vendor", "vendor_closed", "not_found", "invalid_status_transition", "reason_required",
+			"courier_required" })
+	@PostMapping("/{id}/status")
+	OrderView changeStatus(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
+			@Valid @RequestBody OrderStatusRequest request) {
+		UUID vendorId = vendorService.getOwnForChange(me.id()).getId();
+		return OrderView.from(orderService.changeStatus(me.id(), vendorId, id, request.status(), request.reason()));
+	}
 
-    @Operation(summary = "Assign a courier", description = "One of your own ACTIVE couriers, to a delivery order that is ACCEPTED, PREPARING or READY; the vehicle defaults to the courier's.")
-    @ApiErrors({"no_vendor", "vendor_closed", "not_found", "not_a_delivery", "invalid_status_transition", "courier_inactive", "vehicle_inactive"})
-    @PutMapping("/{id}/courier")
-    OrderView assignCourier(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
-            @Valid @RequestBody AssignCourierRequest request) {
-        UUID vendorId = vendorService.getOwnForChange(me.id()).getId();
-        return OrderView.from(orderService.assignCourier(me.id(), vendorId, id, request.courierId(), request.vehicleId()));
-    }
+	@Operation(summary = "Hand over with the pickup code",
+			description = "Checks the code the customer shows and completes the READY pickup order. 5 wrong codes lock the order for 15 minutes.")
+	@ApiErrors({ "no_vendor", "vendor_closed", "not_found", "not_a_pickup", "invalid_status_transition",
+			"invalid_pickup_code", "too_many_attempts" })
+	@PostMapping("/{id}/pickup")
+	OrderView scanPickupCode(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
+			@Valid @RequestBody PickupCodeRequest request) {
+		UUID vendorId = vendorService.getOwnForChange(me.id()).getId();
+		return OrderView.from(orderService.scanPickupCode(me.id(), vendorId, id, request.code()));
+	}
+
+	@Operation(summary = "Assign a courier",
+			description = "One of your own ACTIVE couriers, to a delivery order that is ACCEPTED, PREPARING or READY; the vehicle defaults to the courier's.")
+	@ApiErrors({ "no_vendor", "vendor_closed", "not_found", "not_a_delivery", "invalid_status_transition",
+			"courier_inactive", "vehicle_inactive" })
+	@PutMapping("/{id}/courier")
+	OrderView assignCourier(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
+			@Valid @RequestBody AssignCourierRequest request) {
+		UUID vendorId = vendorService.getOwnForChange(me.id()).getId();
+		return OrderView
+			.from(orderService.assignCourier(me.id(), vendorId, id, request.courierId(), request.vehicleId()));
+	}
+
 }

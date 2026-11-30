@@ -44,63 +44,72 @@ import com.szammam.api.docs.ApiErrors;
 @RequiredArgsConstructor
 class PartnersMeController {
 
-    private final UserService userService;
-    private final AccountService accountService;
-    private final ProfileChangeService profileChangeService;
+	private final UserService userService;
 
-    /**
-     * Every field a vendor may send for their own record; phoneNumber is read-only (403 field_read_only). 202 Accepted
-     * means a change waits for confirmation (see GET /users/me/pending-changes).
-     */
-    record UpdateMeRequest(
-            @Size(max = 120) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String fullName,
-            @Email @Size(max = 255) String email,
-            ConfirmationType emailConfirmation,
-            @Size(max = 30) String phoneNumber,
-            @Pattern(regexp = AccountDtos.LOCALE, message = "must look like pl or en-GB") String locale) {
-    }
+	private final AccountService accountService;
 
-    record ChangePasswordRequest(@NotBlank @Size(max = 200) String currentPassword,
-            @NotBlank @Size(max = 200) String newPassword) {
-    }
+	private final ProfileChangeService profileChangeService;
 
-    @Operation(summary = "Own account")
-    @GetMapping
-    VendorUserView me(@AuthenticationPrincipal AuthUser me) {
-        return VendorUserView.from(userService.get(me.id()));
-    }
+	/**
+	 * Every field a vendor may send for their own record; phoneNumber is read-only (403
+	 * field_read_only). 202 Accepted means a change waits for confirmation (see GET
+	 * /users/me/pending-changes).
+	 */
+	record UpdateMeRequest(
+			@Size(max = 120) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String fullName,
+			@Email @Size(max = 255) String email, ConfirmationType emailConfirmation,
+			@Size(max = 30) String phoneNumber,
+			@Pattern(regexp = AccountDtos.LOCALE, message = "must look like pl or en-GB") String locale) {
+	}
 
-    @Operation(summary = "Change own record", description = "Locale at once; name after an e-mail link to the current address; e-mail after a link to the new address or an SMS code; phone read-only. 202 when something waits for confirmation.")
-    @ApiResponse(responseCode = "200", description = "Changed", content = @Content(mediaType = "application/json", schema = @Schema(implementation = VendorUserView.class)))
-    @ApiResponse(responseCode = "202", description = "Saved; a change waits for confirmation", content = @Content(mediaType = "application/json", schema = @Schema(implementation = VendorUserView.class)))
-    @ApiErrors({"field_read_only", "email_required", "409 email_required", "email_taken", "phone_taken", "invalid_phone", "invalid_confirmation", "otp_cooldown", "otp_limit"})
-    @PatchMapping
-    ResponseEntity<VendorUserView> update(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody UpdateMeRequest request) {
-        AccountService.SelfUpdate result = accountService.updatePanelSelf(me, request.fullName(), request.email(),
-                request.phoneNumber(), request.locale(), request.emailConfirmation());
-        return ResponseEntity.status(result.confirmationPending() ? HttpStatus.ACCEPTED : HttpStatus.OK)
-                .body(VendorUserView.from(result.user()));
-    }
+	record ChangePasswordRequest(@NotBlank @Size(max = 200) String currentPassword,
+			@NotBlank @Size(max = 200) String newPassword) {
+	}
 
-    @Operation(summary = "Own changes waiting for confirmation")
-    @GetMapping("/pending-changes")
-    List<ProfileChangeView> pendingChanges(@AuthenticationPrincipal AuthUser me) {
-        return ProfileChangeView.from(profileChangeService.pending(me.id()));
-    }
+	@Operation(summary = "Own account")
+	@GetMapping
+	VendorUserView me(@AuthenticationPrincipal AuthUser me) {
+		return VendorUserView.from(userService.get(me.id()));
+	}
 
-    /** Confirms the open e-mail change with the SMS code sent to the user's phone. */
-    @Operation(summary = "Confirm an own e-mail change with the SMS code")
-    @ApiErrors({"otp_invalid", "otp_attempts_exceeded", "no_pending_change", "email_taken"})
-    @PostMapping("/email/confirm")
-    VendorUserView confirmEmail(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody EmailCodeRequest request) {
-        return VendorUserView.from(profileChangeService.confirmBySms(me.id(), request.code()));
-    }
+	@Operation(summary = "Change own record",
+			description = "Locale at once; name after an e-mail link to the current address; e-mail after a link to the new address or an SMS code; phone read-only. 202 when something waits for confirmation.")
+	@ApiResponse(responseCode = "200", description = "Changed",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = VendorUserView.class)))
+	@ApiResponse(responseCode = "202", description = "Saved; a change waits for confirmation",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = VendorUserView.class)))
+	@ApiErrors({ "field_read_only", "email_required", "409 email_required", "email_taken", "phone_taken",
+			"invalid_phone", "invalid_confirmation", "otp_cooldown", "otp_limit" })
+	@PatchMapping
+	ResponseEntity<VendorUserView> update(@AuthenticationPrincipal AuthUser me,
+			@Valid @RequestBody UpdateMeRequest request) {
+		AccountService.SelfUpdate result = accountService.updatePanelSelf(me, request.fullName(), request.email(),
+				request.phoneNumber(), request.locale(), request.emailConfirmation());
+		return ResponseEntity.status(result.confirmationPending() ? HttpStatus.ACCEPTED : HttpStatus.OK)
+			.body(VendorUserView.from(result.user()));
+	}
 
-    @Operation(summary = "Change own password", description = "Needs the current password. Every other session of the user ends; this one stays.")
-    @ApiErrors({"invalid_current_password", "weak_password"})
-    @PostMapping("/password")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void changePassword(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody ChangePasswordRequest request) {
-        accountService.changePassword(me, request.currentPassword(), request.newPassword());
-    }
+	@Operation(summary = "Own changes waiting for confirmation")
+	@GetMapping("/pending-changes")
+	List<ProfileChangeView> pendingChanges(@AuthenticationPrincipal AuthUser me) {
+		return ProfileChangeView.from(profileChangeService.pending(me.id()));
+	}
+
+	/** Confirms the open e-mail change with the SMS code sent to the user's phone. */
+	@Operation(summary = "Confirm an own e-mail change with the SMS code")
+	@ApiErrors({ "otp_invalid", "otp_attempts_exceeded", "no_pending_change", "email_taken" })
+	@PostMapping("/email/confirm")
+	VendorUserView confirmEmail(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody EmailCodeRequest request) {
+		return VendorUserView.from(profileChangeService.confirmBySms(me.id(), request.code()));
+	}
+
+	@Operation(summary = "Change own password",
+			description = "Needs the current password. Every other session of the user ends; this one stays.")
+	@ApiErrors({ "invalid_current_password", "weak_password" })
+	@PostMapping("/password")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void changePassword(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody ChangePasswordRequest request) {
+		accountService.changePassword(me, request.currentPassword(), request.newPassword());
+	}
+
 }

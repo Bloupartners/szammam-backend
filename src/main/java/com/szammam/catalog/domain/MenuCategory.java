@@ -25,33 +25,34 @@ import lombok.Setter;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class MenuCategory {
 
-    @Id
-    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
-    @Setter(AccessLevel.NONE)
-    private UUID id;
+	@Id
+	@UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+	@Setter(AccessLevel.NONE)
+	private UUID id;
 
-    @Column(name = "vendor_id", nullable = false, updatable = false)
-    @Setter(AccessLevel.NONE)
-    private UUID vendorId;
+	@Column(name = "vendor_id", nullable = false, updatable = false)
+	@Setter(AccessLevel.NONE)
+	private UUID vendorId;
 
-    @Column(nullable = false, length = 80)
-    private String name;
+	@Column(nullable = false, length = 80)
+	private String name;
 
-    @Column(name = "sort_order", nullable = false)
-    private short sortOrder;
+	@Column(name = "sort_order", nullable = false)
+	private short sortOrder;
 
-    @Column(name = "is_active", nullable = false)
-    private boolean active = true;
+	@Column(name = "is_active", nullable = false)
+	private boolean active = true;
 
-    @CreationTimestamp(source = SourceType.DB)
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
+	@CreationTimestamp(source = SourceType.DB)
+	@Column(name = "created_at", nullable = false, updatable = false)
+	private Instant createdAt;
 
-    @UpdateTimestamp(source = SourceType.DB)
-    @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
+	@UpdateTimestamp(source = SourceType.DB)
+	@Column(name = "updated_at", nullable = false)
+	private Instant updatedAt;
 
-    public MenuCategory(UUID vendorId) {
-        this.vendorId = vendorId;
-    }
+	public MenuCategory(UUID vendorId) {
+		this.vendorId = vendorId;
+	}
+
 }

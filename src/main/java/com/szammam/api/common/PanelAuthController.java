@@ -21,61 +21,78 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * Sign-in model of both web panels (partners and admin): phone or e-mail + password, the access token in the body
- * and the refresh token in the panel's own httpOnly cookie. Each panel is a subclass with its own surface, so the
- * sessions, cookies and tokens of the two panels never mix. Subclasses add the login endpoint, whose errors differ.
+ * Sign-in model of both web panels (partners and admin): phone or e-mail + password, the
+ * access token in the body and the refresh token in the panel's own httpOnly cookie. Each
+ * panel is a subclass with its own surface, so the sessions, cookies and tokens of the
+ * two panels never mix. Subclasses add the login endpoint, whose errors differ.
  */
 public abstract class PanelAuthController {
 
-    private final Surface surface;
-    private final PasswordAuthService passwordAuthService;
-    private final TokenRefreshService tokenRefreshService;
-    private final RefreshCookies refreshCookies;
+	private final Surface surface;
 
-    protected PanelAuthController(Surface surface, PasswordAuthService passwordAuthService,
-            TokenRefreshService tokenRefreshService, RefreshCookies refreshCookies) {
-        this.surface = surface;
-        this.passwordAuthService = passwordAuthService;
-        this.tokenRefreshService = tokenRefreshService;
-        this.refreshCookies = refreshCookies;
-    }
+	private final PasswordAuthService passwordAuthService;
 
-    /** {@code login}: phone number or e-mail. */
-    public record LoginRequest(@NotBlank @Size(max = 255) String login, @NotBlank @Size(max = 200) String password) {
-    }
+	private final TokenRefreshService tokenRefreshService;
 
-    protected WebTokenResponse signIn(LoginRequest request, HttpServletResponse response) {
-        PasswordAuthService.PanelSignIn signIn = passwordAuthService.login(surface, request.login(), request.password());
-        refreshCookies.set(response, surface, signIn.session());
-        return WebTokenResponse.of(signIn.accessToken(), false);
-    }
+	private final RefreshCookies refreshCookies;
 
-    @Operation(summary = "New access token from the refresh cookie", description = "Needs the X-Requested-With header. Replaces the cookie. Checks again that the account may use this panel.")
-    @SecurityRequirements
-    @ApiErrors({"invalid_refresh_token", "csrf_header_required"})
-    @PostMapping("/refresh")
-    public WebTokenResponse refresh(@Parameter(description = "httpOnly refresh cookie set at sign-in; browsers send it with credentials: include") @CookieValue(name = RefreshCookies.NAME, required = false) String token,
-            @Parameter(required = true, description = "Any value, e.g. XMLHttpRequest: proves the call comes from the app (anti-CSRF)", example = "XMLHttpRequest") @RequestHeader(name = RefreshCookies.APP_HEADER, required = false) String appHeader,
-            HttpServletResponse response) {
-        RefreshCookies.requireAppHeader(appHeader);
-        if (token == null || token.isBlank()) {
-            throw ApiException.unauthorized("invalid_refresh_token", "Refresh token is invalid, expired or revoked");
-        }
-        TokenRefreshService.Refreshed refreshed = tokenRefreshService.refresh(token, surface);
-        refreshCookies.set(response, surface, refreshed.session());
-        return WebTokenResponse.of(refreshed.accessToken(), false);
-    }
+	protected PanelAuthController(Surface surface, PasswordAuthService passwordAuthService,
+			TokenRefreshService tokenRefreshService, RefreshCookies refreshCookies) {
+		this.surface = surface;
+		this.passwordAuthService = passwordAuthService;
+		this.tokenRefreshService = tokenRefreshService;
+		this.refreshCookies = refreshCookies;
+	}
 
-    @Operation(summary = "End the session and clear the cookie", description = "Needs the X-Requested-With header.")
-    @SecurityRequirements
-    @ApiErrors({"csrf_header_required"})
-    @PostMapping("/logout")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void logout(@Parameter(description = "httpOnly refresh cookie set at sign-in; browsers send it with credentials: include") @CookieValue(name = RefreshCookies.NAME, required = false) String token,
-            @Parameter(required = true, description = "Any value, e.g. XMLHttpRequest: proves the call comes from the app (anti-CSRF)", example = "XMLHttpRequest") @RequestHeader(name = RefreshCookies.APP_HEADER, required = false) String appHeader,
-            HttpServletResponse response) {
-        RefreshCookies.requireAppHeader(appHeader);
-        tokenRefreshService.logout(token, surface);
-        refreshCookies.clear(response, surface);
-    }
+	/** {@code login}: phone number or e-mail. */
+	public record LoginRequest(@NotBlank @Size(max = 255) String login, @NotBlank @Size(max = 200) String password) {
+	}
+
+	protected WebTokenResponse signIn(LoginRequest request, HttpServletResponse response) {
+		PasswordAuthService.PanelSignIn signIn = passwordAuthService.login(surface, request.login(),
+				request.password());
+		refreshCookies.set(response, surface, signIn.session());
+		return WebTokenResponse.of(signIn.accessToken(), false);
+	}
+
+	@Operation(summary = "New access token from the refresh cookie",
+			description = "Needs the X-Requested-With header. Replaces the cookie. Checks again that the account may use this panel.")
+	@SecurityRequirements
+	@ApiErrors({ "invalid_refresh_token", "csrf_header_required" })
+	@PostMapping("/refresh")
+	public WebTokenResponse refresh(@Parameter(
+			description = "httpOnly refresh cookie set at sign-in; browsers send it with credentials: include") @CookieValue(
+					name = RefreshCookies.NAME, required = false) String token,
+			@Parameter(required = true,
+					description = "Any value, e.g. XMLHttpRequest: proves the call comes from the app (anti-CSRF)",
+					example = "XMLHttpRequest") @RequestHeader(name = RefreshCookies.APP_HEADER,
+							required = false) String appHeader,
+			HttpServletResponse response) {
+		RefreshCookies.requireAppHeader(appHeader);
+		if (token == null || token.isBlank()) {
+			throw ApiException.unauthorized("invalid_refresh_token", "Refresh token is invalid, expired or revoked");
+		}
+		TokenRefreshService.Refreshed refreshed = tokenRefreshService.refresh(token, surface);
+		refreshCookies.set(response, surface, refreshed.session());
+		return WebTokenResponse.of(refreshed.accessToken(), false);
+	}
+
+	@Operation(summary = "End the session and clear the cookie", description = "Needs the X-Requested-With header.")
+	@SecurityRequirements
+	@ApiErrors({ "csrf_header_required" })
+	@PostMapping("/logout")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void logout(@Parameter(
+			description = "httpOnly refresh cookie set at sign-in; browsers send it with credentials: include") @CookieValue(
+					name = RefreshCookies.NAME, required = false) String token,
+			@Parameter(required = true,
+					description = "Any value, e.g. XMLHttpRequest: proves the call comes from the app (anti-CSRF)",
+					example = "XMLHttpRequest") @RequestHeader(name = RefreshCookies.APP_HEADER,
+							required = false) String appHeader,
+			HttpServletResponse response) {
+		RefreshCookies.requireAppHeader(appHeader);
+		tokenRefreshService.logout(token, surface);
+		refreshCookies.clear(response, surface);
+	}
+
 }

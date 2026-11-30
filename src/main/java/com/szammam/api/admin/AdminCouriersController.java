@@ -49,60 +49,70 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class AdminCouriersController {
 
-    private final VendorService vendorService;
-    private final CourierService courierService;
+	private final VendorService vendorService;
 
-    @Operation(summary = "Search couriers", description = "q matches part of the courier's name or phone. Default sort createdAt,desc.")
-    @ApiErrors({"invalid_sort"})
-    @GetMapping("/couriers")
-    PageResponse<AdminCourierView> search(@RequestParam(required = false) UUID vendorId,
-            @RequestParam(required = false) CourierStatus status, @RequestParam(required = false) Boolean available,
-            @Parameter(description = "Part of the name or phone") @RequestParam(required = false) String q,
-            @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return PageResponse.of(courierService.search(vendorId, status, available, q, pageable), AdminCourierView::from);
-    }
+	private final CourierService courierService;
 
-    @Operation(summary = "One courier")
-    @ApiErrors({"not_found"})
-    @GetMapping("/couriers/{id}")
-    AdminCourierView get(@PathVariable UUID id) {
-        return AdminCourierView.from(courierService.get(id));
-    }
+	@Operation(summary = "Search couriers",
+			description = "q matches part of the courier's name or phone. Default sort createdAt,desc.")
+	@ApiErrors({ "invalid_sort" })
+	@GetMapping("/couriers")
+	PageResponse<AdminCourierView> search(@RequestParam(required = false) UUID vendorId,
+			@RequestParam(required = false) CourierStatus status, @RequestParam(required = false) Boolean available,
+			@Parameter(description = "Part of the name or phone") @RequestParam(required = false) String q,
+			@ParameterObject @PageableDefault(size = 20, sort = "createdAt",
+					direction = Sort.Direction.DESC) Pageable pageable) {
+		return PageResponse.of(courierService.search(vendorId, status, available, q, pageable), AdminCourierView::from);
+	}
 
-    @Operation(summary = "Change a courier", description = "Vehicle (the vendor's own, active; \"\" removes it), status and availability.")
-    @ApiErrors({"not_found", "vehicle_inactive"})
-    @PatchMapping("/couriers/{id}")
-    AdminCourierView update(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
-            @Valid @RequestBody UpdateCourierRequest request) {
-        return AdminCourierView.from(courierService.update(me.id(), null, id, request.toChanges()));
-    }
+	@Operation(summary = "One courier")
+	@ApiErrors({ "not_found" })
+	@GetMapping("/couriers/{id}")
+	AdminCourierView get(@PathVariable UUID id) {
+		return AdminCourierView.from(courierService.get(id));
+	}
 
-    @Operation(summary = "Remove a courier", description = "The account stays but loses the COURIER role.")
-    @ApiErrors({"not_found"})
-    @DeleteMapping("/couriers/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void remove(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-        courierService.remove(me.id(), null, id);
-    }
+	@Operation(summary = "Change a courier",
+			description = "Vehicle (the vendor's own, active; \"\" removes it), status and availability.")
+	@ApiErrors({ "not_found", "vehicle_inactive" })
+	@PatchMapping("/couriers/{id}")
+	AdminCourierView update(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
+			@Valid @RequestBody UpdateCourierRequest request) {
+		return AdminCourierView.from(courierService.update(me.id(), null, id, request.toChanges()));
+	}
 
-    @Operation(summary = "A vendor's couriers", description = "Oldest first.")
-    @ApiErrors({"not_found"})
-    @GetMapping("/vendors/{vendorId}/couriers")
-    List<AdminCourierView> list(@PathVariable UUID vendorId) {
-        return courierService.list(vendorService.get(vendorId).getId()).stream().map(AdminCourierView::from).toList();
-    }
+	@Operation(summary = "Remove a courier", description = "The account stays but loses the COURIER role.")
+	@ApiErrors({ "not_found" })
+	@DeleteMapping("/couriers/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void remove(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
+		courierService.remove(me.id(), null, id);
+	}
 
-    @Operation(summary = "Add a courier to a vendor", description = "An existing ACTIVE user (userId) or a new account, no code needed. The account gets COURIER.")
-    @ApiResponse(responseCode = "201", description = "Added", headers = @Header(name = "Location", description = "URL of the courier"), content = @Content(mediaType = "application/json", schema = @Schema(implementation = AdminCourierView.class)))
-    @ApiErrors({"not_found", "account_required", "account_not_active", "courier_exists", "vehicle_inactive", "invalid_phone", "phone_taken", "cannot_change_own_account", "owner_protected"})
-    @PostMapping("/vendors/{vendorId}/couriers")
-    ResponseEntity<AdminCourierView> add(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
-            @Valid @RequestBody AdminAddCourierRequest request) {
-        UUID vendor = vendorService.get(vendorId).getId();
-        var courier = courierService.addDirectly(me, vendor, request.userId(),
-                request.account() == null ? null : request.account().fullName(),
-                request.account() == null ? null : request.account().phoneNumber(), request.vehicleId());
-        return ResponseEntity.created(URI.create("/api/admin/v1/couriers/" + courier.courier().getId()))
-                .body(AdminCourierView.from(courier));
-    }
+	@Operation(summary = "A vendor's couriers", description = "Oldest first.")
+	@ApiErrors({ "not_found" })
+	@GetMapping("/vendors/{vendorId}/couriers")
+	List<AdminCourierView> list(@PathVariable UUID vendorId) {
+		return courierService.list(vendorService.get(vendorId).getId()).stream().map(AdminCourierView::from).toList();
+	}
+
+	@Operation(summary = "Add a courier to a vendor",
+			description = "An existing ACTIVE user (userId) or a new account, no code needed. The account gets COURIER.")
+	@ApiResponse(responseCode = "201", description = "Added",
+			headers = @Header(name = "Location", description = "URL of the courier"),
+			content = @Content(mediaType = "application/json",
+					schema = @Schema(implementation = AdminCourierView.class)))
+	@ApiErrors({ "not_found", "account_required", "account_not_active", "courier_exists", "vehicle_inactive",
+			"invalid_phone", "phone_taken", "cannot_change_own_account", "owner_protected" })
+	@PostMapping("/vendors/{vendorId}/couriers")
+	ResponseEntity<AdminCourierView> add(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
+			@Valid @RequestBody AdminAddCourierRequest request) {
+		UUID vendor = vendorService.get(vendorId).getId();
+		var courier = courierService.addDirectly(me, vendor, request.userId(),
+				request.account() == null ? null : request.account().fullName(),
+				request.account() == null ? null : request.account().phoneNumber(), request.vehicleId());
+		return ResponseEntity.created(URI.create("/api/admin/v1/couriers/" + courier.courier().getId()))
+			.body(AdminCourierView.from(courier));
+	}
+
 }

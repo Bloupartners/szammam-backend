@@ -29,61 +29,64 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class AuditLog {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
 
-    /** Empty for system actions. FK to users, kept as an id. */
-    @Column(name = "actor_user_id")
-    private UUID actorUserId;
+	/** Empty for system actions. FK to users, kept as an id. */
+	@Column(name = "actor_user_id")
+	private UUID actorUserId;
 
-    @Column(nullable = false, length = 50)
-    private String action;
+	@Column(nullable = false, length = 50)
+	private String action;
 
-    @Column(name = "entity_type", nullable = false, length = 50)
-    private String entityType;
+	@Column(name = "entity_type", nullable = false, length = 50)
+	private String entityType;
 
-    @Column(name = "entity_id", nullable = false, length = 40)
-    private String entityId;
+	@Column(name = "entity_id", nullable = false, length = 40)
+	private String entityId;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "old_values")
-    private Map<String, Object> oldValues;
+	@JdbcTypeCode(SqlTypes.JSON)
+	@Column(name = "old_values")
+	private Map<String, Object> oldValues;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "new_values")
-    private Map<String, Object> newValues;
+	@JdbcTypeCode(SqlTypes.JSON)
+	@Column(name = "new_values")
+	private Map<String, Object> newValues;
 
-    @JdbcTypeCode(SqlTypes.INET)
-    @Column(name = "ip_address")
-    private InetAddress ipAddress;
+	@JdbcTypeCode(SqlTypes.INET)
+	@Column(name = "ip_address")
+	private InetAddress ipAddress;
 
-    @Column(name = "user_agent", length = 255)
-    private String userAgent;
+	@Column(name = "user_agent", length = 255)
+	private String userAgent;
 
-    /** Set from the application clock, so time windows over the log (failed logins) use one clock. */
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
+	/**
+	 * Set from the application clock, so time windows over the log (failed logins) use
+	 * one clock.
+	 */
+	@Column(name = "created_at", nullable = false, updatable = false)
+	private Instant createdAt;
 
-    @Builder
-    private AuditLog(UUID actorUserId, String action, String entityType, String entityId,
-            Map<String, Object> oldValues, Map<String, Object> newValues, InetAddress ipAddress, String userAgent,
-            Instant createdAt) {
-        this.createdAt = createdAt;
-        this.actorUserId = actorUserId;
-        this.action = action;
-        this.entityType = entityType;
-        this.entityId = entityId;
-        this.oldValues = oldValues;
-        this.newValues = newValues;
-        this.ipAddress = ipAddress;
-        this.userAgent = userAgent;
-    }
+	@Builder
+	private AuditLog(UUID actorUserId, String action, String entityType, String entityId, Map<String, Object> oldValues,
+			Map<String, Object> newValues, InetAddress ipAddress, String userAgent, Instant createdAt) {
+		this.createdAt = createdAt;
+		this.actorUserId = actorUserId;
+		this.action = action;
+		this.entityType = entityType;
+		this.entityId = entityId;
+		this.oldValues = oldValues;
+		this.newValues = newValues;
+		this.ipAddress = ipAddress;
+		this.userAgent = userAgent;
+	}
 
-    @PrePersist
-    void defaultCreatedAt() {
-        if (createdAt == null) {
-            createdAt = Instant.now();
-        }
-    }
+	@PrePersist
+	void defaultCreatedAt() {
+		if (createdAt == null) {
+			createdAt = Instant.now();
+		}
+	}
+
 }

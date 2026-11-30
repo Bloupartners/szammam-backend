@@ -54,152 +54,171 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springdoc.core.annotations.ParameterObject;
 import com.szammam.api.docs.ApiErrors;
 
-/** ADMIN and OWNER: every user (the "Admin · ADMIN (any user)" column). Secured to those roles in SecurityConfig. */
+/**
+ * ADMIN and OWNER: every user (the "Admin · ADMIN (any user)" column). Secured to those
+ * roles in SecurityConfig.
+ */
 @Tag(name = "Users", description = "ADMIN and OWNER: every user")
 @RestController
 @RequestMapping("/api/admin/v1/users")
 @RequiredArgsConstructor
 class AdminUsersController {
 
-    private final UserService userService;
-    private final AccountService accountService;
-    private final ManagedUserService managedUserService;
-    private final DeviceService deviceService;
-    private final SessionService sessionService;
+	private final UserService userService;
 
-    record CreateUserRequest(
-            @NotBlank @Size(max = 120) String fullName,
-            @NotBlank @Size(max = 30) String phoneNumber,
-            @Email @Size(max = 255) String email,
-            @Size(max = 200) String password,
-            @Pattern(regexp = AccountDtos.LOCALE, message = "must look like pl or en-GB") String locale,
-            UserStatus status,
-            Set<@NotBlank String> roles) {
-    }
+	private final AccountService accountService;
 
-    record UpdateUserRequest(
-            @Size(max = 120) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String fullName,
-            @Size(max = 30) String phoneNumber,
-            @Email @Size(max = 255) String email,
-            @Pattern(regexp = AccountDtos.LOCALE, message = "must look like pl or en-GB") String locale,
-            UserStatus status) {
-    }
+	private final ManagedUserService managedUserService;
 
-    record SetPasswordRequest(@NotBlank @Size(max = 200) String password) {
-    }
+	private final DeviceService deviceService;
 
-    record GrantRoleRequest(@NotBlank @Size(max = 30) String role) {
-    }
+	private final SessionService sessionService;
 
-    @Operation(summary = "Search users", description = "q matches part of the name, e-mail or phone in any letter case. Default sort createdAt,desc; size at most 100.")
-    @ApiErrors({"invalid_sort"})
-    @GetMapping
-    PageResponse<AdminUserView> search(@Parameter(description = "Part of the name, e-mail or phone") @RequestParam(required = false) String q,
-            @RequestParam(required = false) UserStatus status, @RequestParam(required = false) String role,
-            @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return PageResponse.of(userService.search(q, status, role, pageable), AdminUserView::from);
-    }
+	record CreateUserRequest(@NotBlank @Size(max = 120) String fullName, @NotBlank @Size(max = 30) String phoneNumber,
+			@Email @Size(max = 255) String email, @Size(max = 200) String password,
+			@Pattern(regexp = AccountDtos.LOCALE, message = "must look like pl or en-GB") String locale,
+			UserStatus status, Set<@NotBlank String> roles) {
+	}
 
-    @Operation(summary = "One user")
-    @ApiErrors({"not_found"})
-    @GetMapping("/{id}")
-    AdminUserView get(@PathVariable UUID id) {
-        return AdminUserView.from(userService.get(id));
-    }
+	record UpdateUserRequest(
+			@Size(max = 120) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String fullName,
+			@Size(max = 30) String phoneNumber, @Email @Size(max = 255) String email,
+			@Pattern(regexp = AccountDtos.LOCALE, message = "must look like pl or en-GB") String locale,
+			UserStatus status) {
+	}
 
-    @Operation(summary = "Create a user", description = "ACTIVE unless status says otherwise; roles default to CUSTOMER. Only the OWNER grants ADMIN; nobody grants OWNER.")
-    @ApiResponse(responseCode = "201", description = "Created", headers = @Header(name = "Location", description = "URL of the new user"), content = @Content(mediaType = "application/json", schema = @Schema(implementation = AdminUserView.class)))
-    @ApiErrors({"invalid_phone", "weak_password", "unknown_role", "owner_required", "role_not_grantable", "phone_taken", "email_taken"})
-    @PostMapping
-    ResponseEntity<AdminUserView> create(@AuthenticationPrincipal AuthUser me,
-            @Valid @RequestBody CreateUserRequest request) {
-        User user = userService.create(me, new UserService.CreateUserCommand(request.fullName(),
-                request.phoneNumber(), request.email(), request.password(), request.locale(), request.status(),
-                request.roles()));
-        return ResponseEntity.created(URI.create("/api/admin/v1/users/" + user.getId()))
-                .body(AdminUserView.from(user));
-    }
+	record SetPasswordRequest(@NotBlank @Size(max = 200) String password) {
+	}
 
-    /**
-     * On one's own id, the own-record rules apply and status cannot be changed. An ADMIN's e-mail, whether changed
-     * by themselves or by another ADMIN, waits for the OWNER (202).
-     */
-    @Operation(summary = "Change a user", description = "A new phone number is unverified. A non-ACTIVE status signs the user out. Another ADMIN's e-mail changed by an ADMIN waits for OWNER approval (202). On your own id the own-record rules apply and status cannot change.")
-    @ApiResponse(responseCode = "200", description = "Changed", content = @Content(mediaType = "application/json", schema = @Schema(implementation = AdminUserView.class)))
-    @ApiResponse(responseCode = "202", description = "Saved; the e-mail change waits for OWNER approval", content = @Content(mediaType = "application/json", schema = @Schema(implementation = AdminUserView.class)))
-    @ApiErrors({"not_found", "invalid_phone", "owner_required", "owner_protected", "cannot_change_own_account", "phone_taken", "email_taken", "email_required"})
-    @PatchMapping("/{id}")
-    ResponseEntity<AdminUserView> update(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
-            @Valid @RequestBody UpdateUserRequest request) {
-        if (me.id().equals(id)) {
-            if (request.status() != null) {
-                throw ApiException.forbidden("cannot_change_own_account", "You cannot change your own status");
-            }
-            AccountService.SelfUpdate result = accountService.updatePanelSelf(me, request.fullName(), request.email(),
-                    request.phoneNumber(), request.locale(), null);
-            return ResponseEntity.status(result.confirmationPending() ? HttpStatus.ACCEPTED : HttpStatus.OK)
-                    .body(AdminUserView.from(result.user()));
-        }
-        ManagedUserService.Result result = managedUserService.update(me, id, new UserService.UpdateUserCommand(
-                request.fullName(), request.phoneNumber(), request.email(), request.locale(), request.status()));
-        return ResponseEntity.status(result.confirmationPending() ? HttpStatus.ACCEPTED : HttpStatus.OK)
-                .body(AdminUserView.from(result.user()));
-    }
+	record GrantRoleRequest(@NotBlank @Size(max = 30) String role) {
+	}
 
-    @Operation(summary = "Delete a user (soft)", description = "All their sessions end; phone and e-mail become free. Not yourself, not an OWNER.")
-    @ApiErrors({"not_found", "owner_protected", "cannot_change_own_account"})
-    @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-        userService.delete(me, id);
-    }
+	@Operation(summary = "Search users",
+			description = "q matches part of the name, e-mail or phone in any letter case. Default sort createdAt,desc; size at most 100.")
+	@ApiErrors({ "invalid_sort" })
+	@GetMapping
+	PageResponse<AdminUserView> search(
+			@Parameter(description = "Part of the name, e-mail or phone") @RequestParam(required = false) String q,
+			@RequestParam(required = false) UserStatus status, @RequestParam(required = false) String role,
+			@ParameterObject @PageableDefault(size = 20, sort = "createdAt",
+					direction = Sort.Direction.DESC) Pageable pageable) {
+		return PageResponse.of(userService.search(q, status, role, pageable), AdminUserView::from);
+	}
 
-    @Operation(summary = "Set or reset a password", description = "All of the user's sessions end. Not for your own account.")
-    @ApiErrors({"not_found", "weak_password", "owner_protected", "cannot_change_own_account"})
-    @PutMapping("/{id}/password")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void setPassword(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
-            @Valid @RequestBody SetPasswordRequest request) {
-        userService.setPassword(me, id, request.password());
-    }
+	@Operation(summary = "One user")
+	@ApiErrors({ "not_found" })
+	@GetMapping("/{id}")
+	AdminUserView get(@PathVariable UUID id) {
+		return AdminUserView.from(userService.get(id));
+	}
 
-    @Operation(summary = "Grant a role", description = "Only the OWNER grants ADMIN; OWNER is never granted. Not your own roles.")
-    @ApiErrors({"not_found", "unknown_role", "owner_required", "owner_protected", "role_not_grantable", "cannot_change_own_account"})
-    @PostMapping("/{id}/roles")
-    AdminUserView grantRole(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
-            @Valid @RequestBody GrantRoleRequest request) {
-        return AdminUserView.from(userService.grantRole(me, id, request.role()));
-    }
+	@Operation(summary = "Create a user",
+			description = "ACTIVE unless status says otherwise; roles default to CUSTOMER. Only the OWNER grants ADMIN; nobody grants OWNER.")
+	@ApiResponse(responseCode = "201", description = "Created",
+			headers = @Header(name = "Location", description = "URL of the new user"),
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = AdminUserView.class)))
+	@ApiErrors({ "invalid_phone", "weak_password", "unknown_role", "owner_required", "role_not_grantable",
+			"phone_taken", "email_taken" })
+	@PostMapping
+	ResponseEntity<AdminUserView> create(@AuthenticationPrincipal AuthUser me,
+			@Valid @RequestBody CreateUserRequest request) {
+		User user = userService.create(me, new UserService.CreateUserCommand(request.fullName(), request.phoneNumber(),
+				request.email(), request.password(), request.locale(), request.status(), request.roles()));
+		return ResponseEntity.created(URI.create("/api/admin/v1/users/" + user.getId())).body(AdminUserView.from(user));
+	}
 
-    @Operation(summary = "Revoke a role", description = "Only the OWNER revokes ADMIN; OWNER is never revoked. Not your own roles.")
-    @ApiErrors({"not_found", "unknown_role", "owner_required", "owner_protected", "role_not_grantable", "cannot_change_own_account"})
-    @DeleteMapping("/{id}/roles/{role}")
-    AdminUserView revokeRole(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id, @PathVariable String role) {
-        return AdminUserView.from(userService.revokeRole(me, id, role));
-    }
+	/**
+	 * On one's own id, the own-record rules apply and status cannot be changed. An
+	 * ADMIN's e-mail, whether changed by themselves or by another ADMIN, waits for the
+	 * OWNER (202).
+	 */
+	@Operation(summary = "Change a user",
+			description = "A new phone number is unverified. A non-ACTIVE status signs the user out. Another ADMIN's e-mail changed by an ADMIN waits for OWNER approval (202). On your own id the own-record rules apply and status cannot change.")
+	@ApiResponse(responseCode = "200", description = "Changed",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = AdminUserView.class)))
+	@ApiResponse(responseCode = "202", description = "Saved; the e-mail change waits for OWNER approval",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = AdminUserView.class)))
+	@ApiErrors({ "not_found", "invalid_phone", "owner_required", "owner_protected", "cannot_change_own_account",
+			"phone_taken", "email_taken", "email_required" })
+	@PatchMapping("/{id}")
+	ResponseEntity<AdminUserView> update(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
+			@Valid @RequestBody UpdateUserRequest request) {
+		if (me.id().equals(id)) {
+			if (request.status() != null) {
+				throw ApiException.forbidden("cannot_change_own_account", "You cannot change your own status");
+			}
+			AccountService.SelfUpdate result = accountService.updatePanelSelf(me, request.fullName(), request.email(),
+					request.phoneNumber(), request.locale(), null);
+			return ResponseEntity.status(result.confirmationPending() ? HttpStatus.ACCEPTED : HttpStatus.OK)
+				.body(AdminUserView.from(result.user()));
+		}
+		ManagedUserService.Result result = managedUserService.update(me, id, new UserService.UpdateUserCommand(
+				request.fullName(), request.phoneNumber(), request.email(), request.locale(), request.status()));
+		return ResponseEntity.status(result.confirmationPending() ? HttpStatus.ACCEPTED : HttpStatus.OK)
+			.body(AdminUserView.from(result.user()));
+	}
 
-    /** Devices of any user, without push tokens. */
-    @Operation(summary = "Devices of a user", description = "Push tokens are never shown.")
-    @ApiErrors({"not_found"})
-    @GetMapping("/{id}/devices")
-    List<AdminDeviceView> devices(@PathVariable UUID id) {
-        userService.get(id);
-        return deviceService.listForUser(id).stream().map(AdminDeviceView::from).toList();
-    }
+	@Operation(summary = "Delete a user (soft)",
+			description = "All their sessions end; phone and e-mail become free. Not yourself, not an OWNER.")
+	@ApiErrors({ "not_found", "owner_protected", "cannot_change_own_account" })
+	@DeleteMapping("/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void delete(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
+		userService.delete(me, id);
+	}
 
-    @Operation(summary = "Active sessions of a user")
-    @ApiErrors({"not_found"})
-    @GetMapping("/{id}/sessions")
-    List<SessionView> sessions(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-        userService.get(id);
-        return sessionService.active(id).stream().map(token -> SessionView.from(token, me.sessionId())).toList();
-    }
+	@Operation(summary = "Set or reset a password",
+			description = "All of the user's sessions end. Not for your own account.")
+	@ApiErrors({ "not_found", "weak_password", "owner_protected", "cannot_change_own_account" })
+	@PutMapping("/{id}/password")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void setPassword(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
+			@Valid @RequestBody SetPasswordRequest request) {
+		userService.setPassword(me, id, request.password());
+	}
 
-    @Operation(summary = "End a session of a user", description = "The session and its access token end at once.")
-    @ApiErrors({"not_found"})
-    @DeleteMapping("/{id}/sessions/{sessionId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void endSession(@PathVariable UUID id, @PathVariable UUID sessionId) {
-        sessionService.revoke(id, sessionId);
-    }
+	@Operation(summary = "Grant a role",
+			description = "Only the OWNER grants ADMIN; OWNER is never granted. Not your own roles.")
+	@ApiErrors({ "not_found", "unknown_role", "owner_required", "owner_protected", "role_not_grantable",
+			"cannot_change_own_account" })
+	@PostMapping("/{id}/roles")
+	AdminUserView grantRole(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
+			@Valid @RequestBody GrantRoleRequest request) {
+		return AdminUserView.from(userService.grantRole(me, id, request.role()));
+	}
+
+	@Operation(summary = "Revoke a role",
+			description = "Only the OWNER revokes ADMIN; OWNER is never revoked. Not your own roles.")
+	@ApiErrors({ "not_found", "unknown_role", "owner_required", "owner_protected", "role_not_grantable",
+			"cannot_change_own_account" })
+	@DeleteMapping("/{id}/roles/{role}")
+	AdminUserView revokeRole(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id, @PathVariable String role) {
+		return AdminUserView.from(userService.revokeRole(me, id, role));
+	}
+
+	/** Devices of any user, without push tokens. */
+	@Operation(summary = "Devices of a user", description = "Push tokens are never shown.")
+	@ApiErrors({ "not_found" })
+	@GetMapping("/{id}/devices")
+	List<AdminDeviceView> devices(@PathVariable UUID id) {
+		userService.get(id);
+		return deviceService.listForUser(id).stream().map(AdminDeviceView::from).toList();
+	}
+
+	@Operation(summary = "Active sessions of a user")
+	@ApiErrors({ "not_found" })
+	@GetMapping("/{id}/sessions")
+	List<SessionView> sessions(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
+		userService.get(id);
+		return sessionService.active(id).stream().map(token -> SessionView.from(token, me.sessionId())).toList();
+	}
+
+	@Operation(summary = "End a session of a user", description = "The session and its access token end at once.")
+	@ApiErrors({ "not_found" })
+	@DeleteMapping("/{id}/sessions/{sessionId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void endSession(@PathVariable UUID id, @PathVariable UUID sessionId) {
+		sessionService.revoke(id, sessionId);
+	}
+
 }

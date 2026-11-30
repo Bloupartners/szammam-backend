@@ -25,16 +25,18 @@ import jakarta.validation.Valid;
 @RequestMapping("/api/partners/v1/auth")
 class PartnersAuthController extends PanelAuthController {
 
-    PartnersAuthController(PasswordAuthService passwordAuthService, TokenRefreshService tokenRefreshService,
-            RefreshCookies refreshCookies) {
-        super(Surface.PARTNERS, passwordAuthService, tokenRefreshService, refreshCookies);
-    }
+	PartnersAuthController(PasswordAuthService passwordAuthService, TokenRefreshService tokenRefreshService,
+			RefreshCookies refreshCookies) {
+		super(Surface.PARTNERS, passwordAuthService, tokenRefreshService, refreshCookies);
+	}
 
-    @Operation(summary = "Sign in with phone or e-mail and password", description = "VENDOR accounts only (ADMIN and OWNER use the admin panel). Sets the httpOnly szammam_refresh cookie (7 days). Every credential failure is the same 401. Locked for 15 minutes after 5 wrong passwords.")
-    @SecurityRequirements
-    @ApiErrors({"invalid_credentials", "not_a_partner", "user_blocked", "user_not_active", "too_many_attempts"})
-    @PostMapping("/login")
-    WebTokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
-        return signIn(request, response);
-    }
+	@Operation(summary = "Sign in with phone or e-mail and password",
+			description = "VENDOR accounts only (ADMIN and OWNER use the admin panel). Sets the httpOnly szammam_refresh cookie (7 days). Every credential failure is the same 401. Locked for 15 minutes after 5 wrong passwords.")
+	@SecurityRequirements
+	@ApiErrors({ "invalid_credentials", "not_a_partner", "user_blocked", "user_not_active", "too_many_attempts" })
+	@PostMapping("/login")
+	WebTokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
+		return signIn(request, response);
+	}
+
 }

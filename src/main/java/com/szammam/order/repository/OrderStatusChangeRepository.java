@@ -11,5 +11,6 @@ import com.szammam.order.domain.OrderStatusChange;
 
 public interface OrderStatusChangeRepository extends JpaRepository<OrderStatusChange, UUID> {
 
-    List<OrderStatusChange> findAllByOrderIdOrderByCreatedAtAscIdAsc(UUID orderId);
+	List<OrderStatusChange> findAllByOrderIdOrderByCreatedAtAscIdAsc(UUID orderId);
+
 }

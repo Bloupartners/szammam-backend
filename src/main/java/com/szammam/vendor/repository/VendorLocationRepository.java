@@ -10,7 +10,8 @@ import com.szammam.vendor.domain.VendorLocation;
 
 public interface VendorLocationRepository extends JpaRepository<VendorLocation, UUID> {
 
-    List<VendorLocation> findAllByVendorIdOrderByNameAscIdAsc(UUID vendorId);
+	List<VendorLocation> findAllByVendorIdOrderByNameAscIdAsc(UUID vendorId);
 
-    Optional<VendorLocation> findByIdAndVendorId(UUID id, UUID vendorId);
+	Optional<VendorLocation> findByIdAndVendorId(UUID id, UUID vendorId);
+
 }

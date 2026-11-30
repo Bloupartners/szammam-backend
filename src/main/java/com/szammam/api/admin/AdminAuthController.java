@@ -25,16 +25,18 @@ import jakarta.validation.Valid;
 @RequestMapping("/api/admin/v1/auth")
 class AdminAuthController extends PanelAuthController {
 
-    AdminAuthController(PasswordAuthService passwordAuthService, TokenRefreshService tokenRefreshService,
-            RefreshCookies refreshCookies) {
-        super(Surface.ADMIN, passwordAuthService, tokenRefreshService, refreshCookies);
-    }
+	AdminAuthController(PasswordAuthService passwordAuthService, TokenRefreshService tokenRefreshService,
+			RefreshCookies refreshCookies) {
+		super(Surface.ADMIN, passwordAuthService, tokenRefreshService, refreshCookies);
+	}
 
-    @Operation(summary = "Sign in with phone or e-mail and password", description = "ADMIN and OWNER accounts only. Sets the httpOnly szammam_refresh cookie (7 days, path /api/admin/v1/auth). Every credential failure is the same 401. Locked for 15 minutes after 5 wrong passwords.")
-    @SecurityRequirements
-    @ApiErrors({"invalid_credentials", "not_an_admin", "user_blocked", "user_not_active", "too_many_attempts"})
-    @PostMapping("/login")
-    WebTokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
-        return signIn(request, response);
-    }
+	@Operation(summary = "Sign in with phone or e-mail and password",
+			description = "ADMIN and OWNER accounts only. Sets the httpOnly szammam_refresh cookie (7 days, path /api/admin/v1/auth). Every credential failure is the same 401. Locked for 15 minutes after 5 wrong passwords.")
+	@SecurityRequirements
+	@ApiErrors({ "invalid_credentials", "not_an_admin", "user_blocked", "user_not_active", "too_many_attempts" })
+	@PostMapping("/login")
+	WebTokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
+		return signIn(request, response);
+	}
+
 }

@@ -13,9 +13,10 @@ import com.szammam.catalog.domain.MenuItem;
 /** Live items only: soft-deleted ones are filtered out by the entity. */
 public interface MenuItemRepository extends JpaRepository<MenuItem, UUID> {
 
-    List<MenuItem> findAllByVendorIdOrderByNameAscIdAsc(UUID vendorId);
+	List<MenuItem> findAllByVendorIdOrderByNameAscIdAsc(UUID vendorId);
 
-    Optional<MenuItem> findByIdAndVendorId(UUID id, UUID vendorId);
+	Optional<MenuItem> findByIdAndVendorId(UUID id, UUID vendorId);
 
-    boolean existsByCategoryId(UUID categoryId);
+	boolean existsByCategoryId(UUID categoryId);
+
 }

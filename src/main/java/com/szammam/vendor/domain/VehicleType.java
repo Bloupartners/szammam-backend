@@ -7,12 +7,16 @@ import jakarta.persistence.Converter;
 
 /** What a vendor sells from or delivers with. */
 public enum VehicleType implements DbEnum {
-    CART, BIKE, CAR, VAN, FOOD_TRUCK;
 
-    @Converter(autoApply = true)
-    public static class JpaConverter extends DbEnumConverter<VehicleType> {
-        public JpaConverter() {
-            super(VehicleType.class);
-        }
-    }
+	CART, BIKE, CAR, VAN, FOOD_TRUCK;
+
+	@Converter(autoApply = true)
+	public static class JpaConverter extends DbEnumConverter<VehicleType> {
+
+		public JpaConverter() {
+			super(VehicleType.class);
+		}
+
+	}
+
 }

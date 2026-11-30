@@ -30,8 +30,9 @@ import com.szammam.dictionary.domain.Allergen;
 import com.szammam.dictionary.domain.FoodType;
 
 /**
- * A dish or product on a vendor's menu (V10): gross price (VAT included) in PLN. Soft-deleted rows are hidden from
- * every query; orders keep their own copy of name, price and VAT.
+ * A dish or product on a vendor's menu (V10): gross price (VAT included) in PLN.
+ * Soft-deleted rows are hidden from every query; orders keep their own copy of name,
+ * price and VAT.
  */
 @Entity
 @Table(name = "menu_items")
@@ -41,77 +42,77 @@ import com.szammam.dictionary.domain.FoodType;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class MenuItem {
 
-    public static final String CURRENCY = "PLN";
+	public static final String CURRENCY = "PLN";
 
-    @Id
-    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
-    @Setter(AccessLevel.NONE)
-    private UUID id;
+	@Id
+	@UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+	@Setter(AccessLevel.NONE)
+	private UUID id;
 
-    @Column(name = "vendor_id", nullable = false, updatable = false)
-    @Setter(AccessLevel.NONE)
-    private UUID vendorId;
+	@Column(name = "vendor_id", nullable = false, updatable = false)
+	@Setter(AccessLevel.NONE)
+	private UUID vendorId;
 
-    /** The vendor's own category; null = none. */
-    @Column(name = "category_id")
-    private UUID categoryId;
+	/** The vendor's own category; null = none. */
+	@Column(name = "category_id")
+	private UUID categoryId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "food_type_id")
-    private FoodType foodType;
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "food_type_id")
+	private FoodType foodType;
 
-    @Column(nullable = false, length = 120)
-    private String name;
+	@Column(nullable = false, length = 120)
+	private String name;
 
-    @Column(columnDefinition = "text")
-    private String description;
+	@Column(columnDefinition = "text")
+	private String description;
 
-    /** Gross price, VAT included. */
-    @Column(nullable = false, precision = 10, scale = 2)
-    private BigDecimal price;
+	/** Gross price, VAT included. */
+	@Column(nullable = false, precision = 10, scale = 2)
+	private BigDecimal price;
 
-    @Column(nullable = false, length = 3, columnDefinition = "currency_code")
-    @Setter(AccessLevel.NONE)
-    private String currency = CURRENCY;
+	@Column(nullable = false, length = 3, columnDefinition = "currency_code")
+	@Setter(AccessLevel.NONE)
+	private String currency = CURRENCY;
 
-    /** VAT in percent: 8.00 = 8 %. */
-    @Column(name = "vat_rate", nullable = false, precision = 4, scale = 2)
-    private BigDecimal vatRate;
+	/** VAT in percent: 8.00 = 8 %. */
+	@Column(name = "vat_rate", nullable = false, precision = 4, scale = 2)
+	private BigDecimal vatRate;
 
-    @Column(name = "image_url", length = 500)
-    private String imageUrl;
+	@Column(name = "image_url", length = 500)
+	private String imageUrl;
 
-    @Column(name = "is_available", nullable = false)
-    private boolean available = true;
+	@Column(name = "is_available", nullable = false)
+	private boolean available = true;
 
-    @CreationTimestamp(source = SourceType.DB)
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
+	@CreationTimestamp(source = SourceType.DB)
+	@Column(name = "created_at", nullable = false, updatable = false)
+	private Instant createdAt;
 
-    @UpdateTimestamp(source = SourceType.DB)
-    @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
+	@UpdateTimestamp(source = SourceType.DB)
+	@Column(name = "updated_at", nullable = false)
+	private Instant updatedAt;
 
-    @Column(name = "deleted_at")
-    private Instant deletedAt;
+	@Column(name = "deleted_at")
+	private Instant deletedAt;
 
-    @ManyToMany
-    @JoinTable(name = "menu_item_allergens",
-            joinColumns = @JoinColumn(name = "menu_item_id"),
-            inverseJoinColumns = @JoinColumn(name = "allergen_id"))
-    @Setter(AccessLevel.NONE)
-    private Set<Allergen> allergens = new HashSet<>();
+	@ManyToMany
+	@JoinTable(name = "menu_item_allergens", joinColumns = @JoinColumn(name = "menu_item_id"),
+			inverseJoinColumns = @JoinColumn(name = "allergen_id"))
+	@Setter(AccessLevel.NONE)
+	private Set<Allergen> allergens = new HashSet<>();
 
-    public MenuItem(UUID vendorId) {
-        this.vendorId = vendorId;
-    }
+	public MenuItem(UUID vendorId) {
+		this.vendorId = vendorId;
+	}
 
-    public void replaceAllergens(Set<Allergen> values) {
-        allergens.clear();
-        allergens.addAll(values);
-    }
+	public void replaceAllergens(Set<Allergen> values) {
+		allergens.clear();
+		allergens.addAll(values);
+	}
 
-    public void markDeleted(Instant now) {
-        this.deletedAt = now;
-    }
+	public void markDeleted(Instant now) {
+		this.deletedAt = now;
+	}
+
 }
