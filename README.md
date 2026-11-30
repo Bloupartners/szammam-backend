@@ -2,6 +2,8 @@
 
 Spring Boot 4.1 · Java 25 · Maven · Spring Security · PostgreSQL 18.
 
+AI-assisted SDLC pipeline: see [docs/AI_FACTORY.md](docs/AI_FACTORY.md).
+
 Four API surfaces for four clients. Who may read or write which field: [docs/access-matrix.md](docs/access-matrix.md). Frontend reference: [docs/api/README.md](docs/api/README.md). OpenAPI specs (Postman, Swagger UI): [docs/openapi/](docs/openapi/), see [API docs and Postman](#api-docs-and-postman).
 
 | Surface | Base path | Client | Sign-in |
@@ -10,6 +12,14 @@ Four API surfaces for four clients. Who may read or write which field: [docs/acc
 | Partners panel | `/api/partners/v1` | `partners.szammam.pl`: `VENDOR`, each on their own business (profile, locations, vehicles, schedule, couriers, menu, stock, offers, orders, analytics) | phone or e-mail + password → JWT, refresh token in an httpOnly cookie |
 | Admin panel | `/api/admin/v1` | `admin.szammam.pl`: `ADMIN`, `OWNER` (users, vendors, food types, every vendor's data and orders, platform analytics, audit, approvals) | phone or e-mail + password → JWT, refresh token in an httpOnly cookie |
 | Landing page | `/api/landing/v1` | `szammam.pl`: customer sign-up / sign-in | SMS code → JWT, refresh token in an httpOnly cookie |
+
+## Prerequisites
+
+- JDK 25.
+- Docker with Compose v2, running.
+- Git.
+- The szammam-db repo cloned as a sibling `../szammam-db`, or at a path passed via `SZAMMAM_DB_DIR`.
+- Maven is not required: use `./mvnw` (`mvnw.cmd` on Windows).
 
 ## Database
 
@@ -21,9 +31,11 @@ Enums are native PostgreSQL types with lowercase values (`user_status`, `otp_pur
 
 1. In the szammam-db folder, start the database and apply all migrations (Docker DB on **localhost:5433**):
    ```bash
+   cp .env.example .env
+   docker compose up -d
    docker compose run --rm flyway migrate
    ```
-   Run it again whenever szammam-db gets new migrations.
+   Run `migrate` again whenever szammam-db gets new migrations. If you set a non-default `SZAMMAM_APP_PASSWORD` in szammam-db's `.env`, mirror it as `DB_PASSWORD` in this repo's `.env` (read by `docker compose`) and export it as an environment variable for `./mvnw spring-boot:run`, which does not read `.env` (see [compose.yaml](compose.yaml)).
 2. Start the API with the `dev` profile ([application-dev.yml](src/main/resources/application-dev.yml)):
    ```bash
    ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev   # http://localhost:8080
@@ -136,6 +148,13 @@ Limits (in [application.yml](src/main/resources/application.yml)):
 - The szammam-db folder is found via, in order: `-Dszammam.db.dir`, env `SZAMMAM_DB_DIR`, `../szammam-db` (if it has `db/migration`), `~/Downloads/szammam-db/szammam-db`.
 - Most tests are API tests through the full security stack (`AbstractApiTest`), with a controllable clock for expiry and limits. Every access-matrix cell has a test.
 - JaCoCo writes `target/site/jacoco/index.html`. `mvn verify` fails below **95 % line** or **90 % branch** coverage.
+
+## Code style
+
+Formatter: [spring-javaformat](https://github.com/spring-io/spring-javaformat) (Spring style, tabs).
+- Check: `./mvnw spring-javaformat:validate` (also runs in `./mvnw verify`, which fails on unformatted code).
+- Apply: `./mvnw spring-javaformat:apply`.
+- `.editorconfig` is the IDE source of truth (IntelliJ: optionally install the Spring Java Format plugin).
 
 ## Layout
 
