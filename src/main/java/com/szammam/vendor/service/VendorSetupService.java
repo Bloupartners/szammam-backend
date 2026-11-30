@@ -8,10 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.web.ApiException;
 import com.szammam.vendor.domain.LocationKind;
@@ -22,8 +18,10 @@ import com.szammam.vendor.domain.VendorSchedule;
 import com.szammam.vendor.repository.VehicleRepository;
 import com.szammam.vendor.repository.VendorLocationRepository;
 import com.szammam.vendor.repository.VendorScheduleRepository;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Where and when a vendor sells: locations, vehicles and the weekly schedule

@@ -1,24 +1,22 @@
 package com.szammam.api.common;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.CookieValue;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.ResponseStatus;
-
 import com.szammam.api.common.AuthDtos.WebTokenResponse;
 import com.szammam.api.docs.ApiErrors;
 import com.szammam.common.web.ApiException;
 import com.szammam.identity.service.PasswordAuthService;
 import com.szammam.identity.service.TokenRefreshService;
 import com.szammam.security.Surface;
-
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.ResponseStatus;
 
 /**
  * Sign-in model of both web panels (partners and admin): phone or e-mail + password, the

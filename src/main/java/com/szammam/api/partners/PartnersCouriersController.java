@@ -4,6 +4,23 @@ import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
+import com.szammam.api.common.AuthDtos.OtpSentResponse;
+import com.szammam.api.common.CourierViews.AddCourierRequest;
+import com.szammam.api.common.CourierViews.CourierView;
+import com.szammam.api.common.CourierViews.InviteCourierRequest;
+import com.szammam.api.common.CourierViews.UpdateCourierRequest;
+import com.szammam.api.docs.ApiErrors;
+import com.szammam.security.AuthUser;
+import com.szammam.vendor.service.CourierService;
+import com.szammam.vendor.service.VendorService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,25 +33,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.szammam.api.common.AuthDtos.OtpSentResponse;
-import com.szammam.api.common.CourierViews.AddCourierRequest;
-import com.szammam.api.common.CourierViews.CourierView;
-import com.szammam.api.common.CourierViews.InviteCourierRequest;
-import com.szammam.api.common.CourierViews.UpdateCourierRequest;
-import com.szammam.api.docs.ApiErrors;
-import com.szammam.security.AuthUser;
-import com.szammam.vendor.service.CourierService;
-import com.szammam.vendor.service.VendorService;
-
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.headers.Header;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 
 /** The vendor's own couriers, added with the SMS code the courier's phone received. */
 @Tag(name = "Couriers", description = "The vendor's own couriers")

@@ -1,27 +1,25 @@
 package com.szammam.api.mobile;
 
+import com.szammam.api.common.AuthDtos.MobileTokenResponse;
+import com.szammam.api.common.AuthDtos.OtpRequest;
+import com.szammam.api.common.AuthDtos.OtpSentResponse;
+import com.szammam.api.common.AuthDtos.OtpVerifyRequest;
+import com.szammam.api.common.AuthDtos.RefreshRequest;
+import com.szammam.api.docs.ApiErrors;
+import com.szammam.identity.service.CustomerAuthService;
+import com.szammam.identity.service.TokenRefreshService;
+import com.szammam.security.Surface;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.szammam.api.common.AuthDtos.MobileTokenResponse;
-import com.szammam.api.common.AuthDtos.OtpRequest;
-import com.szammam.api.common.AuthDtos.OtpSentResponse;
-import com.szammam.api.common.AuthDtos.OtpVerifyRequest;
-import com.szammam.api.common.AuthDtos.RefreshRequest;
-import com.szammam.identity.service.CustomerAuthService;
-import com.szammam.identity.service.TokenRefreshService;
-import com.szammam.security.Surface;
-
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.security.SecurityRequirements;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import com.szammam.api.docs.ApiErrors;
 
 @Tag(name = "Auth", description = "SMS sign-in, refresh and logout")
 @RestController

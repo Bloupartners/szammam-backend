@@ -8,10 +8,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.szammam.audit.domain.AuditLog;
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.persistence.TransactionLocks;
@@ -22,6 +18,9 @@ import com.szammam.identity.domain.UserStatus;
 import com.szammam.identity.repository.UserRepository;
 import com.szammam.security.JwtService;
 import com.szammam.security.Surface;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Panel sign-in (partners and admin) with phone or e-mail + password. Unknown login,

@@ -6,7 +6,6 @@ import java.util.UUID;
 import com.szammam.vendor.domain.CourierStatus;
 import com.szammam.vendor.service.CourierService.CourierChanges;
 import com.szammam.vendor.service.CourierService.CourierWithAccount;
-
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

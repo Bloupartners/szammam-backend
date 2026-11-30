@@ -7,7 +7,6 @@ import com.szammam.identity.domain.ClientType;
 import com.szammam.identity.domain.Device;
 import com.szammam.identity.domain.DevicePlatform;
 import com.szammam.identity.domain.RefreshToken;
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;

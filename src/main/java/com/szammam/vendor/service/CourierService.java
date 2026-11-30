@@ -11,12 +11,6 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.web.ApiException;
 import com.szammam.identity.domain.OtpCode;
@@ -35,9 +29,13 @@ import com.szammam.vendor.domain.CourierStatus;
 import com.szammam.vendor.domain.Vehicle;
 import com.szammam.vendor.repository.CourierRepository;
 import com.szammam.vendor.repository.VehicleRepository;
-
 import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Couriers (docs/access-matrix.md, "Couriers"). A vendor adds one only with the code the

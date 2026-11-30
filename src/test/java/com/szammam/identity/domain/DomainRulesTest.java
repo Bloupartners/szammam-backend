@@ -1,16 +1,15 @@
 package com.szammam.identity.domain;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 import java.time.Instant;
 import java.util.UUID;
-
-import org.junit.jupiter.api.Test;
 
 import com.szammam.common.web.ApiException;
 import com.szammam.identity.service.Passwords;
 import com.szammam.identity.service.PhoneNumbers;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Small domain rules that need no database. */
 class DomainRulesTest {

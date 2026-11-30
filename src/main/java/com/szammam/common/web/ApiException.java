@@ -2,9 +2,8 @@ package com.szammam.common.web;
 
 import java.time.Duration;
 
-import org.springframework.http.HttpStatus;
-
 import lombok.Getter;
+import org.springframework.http.HttpStatus;
 
 /**
  * Business error rendered as an RFC 9457 problem response with a stable {@code code} by

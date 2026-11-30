@@ -12,13 +12,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.szammam.audit.domain.AuditLog;
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.persistence.TransactionLocks;
@@ -49,8 +42,13 @@ import com.szammam.vendor.domain.Vehicle;
 import com.szammam.vendor.repository.CourierRepository;
 import com.szammam.vendor.repository.VehicleRepository;
 import com.szammam.vendor.repository.VendorRepository;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The vendor side of orders (docs/access-matrix.md, "Orders"): the status workflow with

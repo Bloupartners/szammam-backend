@@ -5,10 +5,6 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.web.ApiException;
 import com.szammam.identity.domain.ConfirmationType;
@@ -19,8 +15,10 @@ import com.szammam.identity.domain.User;
 import com.szammam.identity.repository.UserRepository;
 import com.szammam.security.AuthUser;
 import com.szammam.security.Surface;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Changes a signed-in user makes to their own account. Every change is audited with the

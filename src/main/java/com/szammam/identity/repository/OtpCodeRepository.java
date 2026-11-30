@@ -5,13 +5,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
-
 import com.szammam.identity.domain.OtpCode;
 import com.szammam.identity.domain.OtpPurpose;
-
 import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 
 public interface OtpCodeRepository extends JpaRepository<OtpCode, UUID> {
 

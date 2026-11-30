@@ -13,7 +13,6 @@ import com.szammam.vendor.domain.VehicleType;
 import com.szammam.vendor.domain.VendorLocation;
 import com.szammam.vendor.domain.VendorSchedule;
 import com.szammam.vendor.service.VendorSetupService;
-
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;

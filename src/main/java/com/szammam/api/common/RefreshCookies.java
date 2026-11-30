@@ -2,16 +2,14 @@ package com.szammam.api.common;
 
 import java.time.Duration;
 
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
-import org.springframework.stereotype.Component;
-
 import com.szammam.common.web.ApiException;
 import com.szammam.identity.service.SessionService;
 import com.szammam.security.SecurityProperties;
 import com.szammam.security.Surface;
-
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
+import org.springframework.stereotype.Component;
 
 /**
  * The refresh-token cookie of the browser surfaces: httpOnly (no JavaScript access),

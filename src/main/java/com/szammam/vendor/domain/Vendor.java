@@ -6,14 +6,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.SQLRestriction;
-import org.hibernate.annotations.SourceType;
-import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.annotations.UuidGenerator;
-
 import com.szammam.dictionary.domain.FoodType;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -25,6 +18,11 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.annotations.SourceType;
+import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.annotations.UuidGenerator;
 
 /**
  * A vendor's business profile (V9). One account runs at most one live vendor;
@@ -63,7 +61,7 @@ public class Vendor {
 	@Column(name = "logo_url", length = 500)
 	private String logoUrl;
 
-	@Column(name = "contact_phone", nullable = false, columnDefinition = "phone_e164")
+	@Column(name = "contact_phone", nullable = false)
 	private String contactPhone;
 
 	@Column(name = "contact_email", length = 255)

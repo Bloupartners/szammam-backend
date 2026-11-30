@@ -9,13 +9,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.web.ApiException;
 import com.szammam.identity.domain.Role;
@@ -23,8 +16,13 @@ import com.szammam.identity.domain.User;
 import com.szammam.identity.domain.UserStatus;
 import com.szammam.identity.repository.UserRepository;
 import com.szammam.security.AuthUser;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * User management in the partners panel (ADMIN and OWNER) on any user. Rules beyond the

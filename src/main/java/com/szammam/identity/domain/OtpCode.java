@@ -3,10 +3,6 @@ package com.szammam.identity.domain;
 import java.time.Instant;
 import java.util.UUID;
 
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.SourceType;
-import org.hibernate.annotations.UuidGenerator;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -15,6 +11,9 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SourceType;
+import org.hibernate.annotations.UuidGenerator;
 
 /**
  * One-time SMS code for login and phone verification. Only the hash of the code is
@@ -35,7 +34,7 @@ public class OtpCode {
 	@Column(name = "user_id")
 	private UUID userId;
 
-	@Column(name = "phone_number", nullable = false, columnDefinition = "phone_e164")
+	@Column(name = "phone_number", nullable = false)
 	private String phoneNumber;
 
 	@Column(name = "code_hash", nullable = false, length = 255)

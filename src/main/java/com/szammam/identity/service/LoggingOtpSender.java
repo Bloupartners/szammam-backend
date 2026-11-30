@@ -1,11 +1,9 @@
 package com.szammam.identity.service;
 
+import com.szammam.identity.domain.OtpPurpose;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-
-import com.szammam.identity.domain.OtpPurpose;
-
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Development stand-in for an SMS gateway: writes the code to the log and sends nothing.

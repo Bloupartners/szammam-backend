@@ -1,9 +1,5 @@
 package com.szammam.identity.service;
 
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.web.ApiException;
 import com.szammam.identity.config.OwnerProperties;
@@ -11,9 +7,11 @@ import com.szammam.identity.domain.Role;
 import com.szammam.identity.domain.User;
 import com.szammam.identity.domain.UserStatus;
 import com.szammam.identity.repository.UserRepository;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Creates the first OWNER on startup from {@code szammam.owner.*}, while no OWNER exists.

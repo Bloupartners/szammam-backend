@@ -6,10 +6,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.szammam.catalog.domain.StockLevel;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-
-import com.szammam.catalog.domain.StockLevel;
 
 public interface StockLevelRepository extends JpaRepository<StockLevel, UUID> {
 

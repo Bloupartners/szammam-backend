@@ -1,5 +1,15 @@
 package com.szammam.api;
 
+import java.time.Duration;
+
+import com.szammam.AbstractApiTest;
+import com.szammam.TestData;
+import com.szammam.identity.domain.OtpPurpose;
+import com.szammam.identity.service.EmailSender;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.test.web.servlet.ResultActions;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
@@ -10,17 +20,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import java.time.Duration;
-
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.springframework.test.web.servlet.ResultActions;
-
-import com.szammam.AbstractApiTest;
-import com.szammam.TestData;
-import com.szammam.identity.domain.OtpPurpose;
-import com.szammam.identity.service.EmailSender;
 
 /**
  * Own name / e-mail changes that need confirmation (docs/access-matrix.md): VENDOR

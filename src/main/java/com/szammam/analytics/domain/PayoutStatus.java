@@ -2,7 +2,6 @@ package com.szammam.analytics.domain;
 
 import com.szammam.common.persistence.DbEnum;
 import com.szammam.common.persistence.DbEnumConverter;
-
 import jakarta.persistence.Converter;
 
 /** Where a payout to a vendor stands. */

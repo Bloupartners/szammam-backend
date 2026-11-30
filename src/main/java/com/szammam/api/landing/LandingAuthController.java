@@ -1,5 +1,22 @@
 package com.szammam.api.landing;
 
+import com.szammam.api.common.AuthDtos.OtpRequest;
+import com.szammam.api.common.AuthDtos.OtpSentResponse;
+import com.szammam.api.common.AuthDtos.OtpVerifyRequest;
+import com.szammam.api.common.AuthDtos.WebTokenResponse;
+import com.szammam.api.common.RefreshCookies;
+import com.szammam.api.docs.ApiErrors;
+import com.szammam.common.web.ApiException;
+import com.szammam.identity.service.CustomerAuthService;
+import com.szammam.identity.service.TokenRefreshService;
+import com.szammam.security.Surface;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -8,25 +25,6 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.szammam.api.common.AuthDtos.OtpRequest;
-import com.szammam.api.common.AuthDtos.OtpSentResponse;
-import com.szammam.api.common.AuthDtos.OtpVerifyRequest;
-import com.szammam.api.common.AuthDtos.WebTokenResponse;
-import com.szammam.api.common.RefreshCookies;
-import com.szammam.common.web.ApiException;
-import com.szammam.identity.service.CustomerAuthService;
-import com.szammam.identity.service.TokenRefreshService;
-import com.szammam.security.Surface;
-
-import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.security.SecurityRequirements;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import com.szammam.api.docs.ApiErrors;
 
 /**
  * Customer sign-up and sign-in on szammam.pl: SMS code, refresh token in an httpOnly

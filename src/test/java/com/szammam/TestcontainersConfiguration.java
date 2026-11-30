@@ -2,6 +2,7 @@ package com.szammam;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import org.flywaydb.core.Flyway;
@@ -38,8 +39,22 @@ public class TestcontainersConfiguration {
 
 	private static final String BOOTSTRAP_IN_CONTAINER = "/szammam-db/bootstrap";
 
-	@Bean
-	PostgreSQLContainer postgresContainer() throws Exception {
+	private static final AtomicInteger DB_SEQ = new AtomicInteger();
+
+	/** JDBC URL of the database cloned for one cached Spring context. */
+	public record TestDatabase(String jdbcUrl) {
+	}
+
+	private static PostgreSQLContainer sharedContainer;
+
+	/**
+	 * One Postgres container per JVM, with the template database bootstrapped and
+	 * migrated once.
+	 */
+	static synchronized PostgreSQLContainer sharedContainer() throws Exception {
+		if (sharedContainer != null) {
+			return sharedContainer;
+		}
 		Path dbDir = locateSzammamDb();
 		PostgreSQLContainer container = new PostgreSQLContainer(DockerImageName.parse("postgres:18"))
 			.withCopyFileToContainer(MountableFile.forHostPath(dbDir.resolve("db/bootstrap")), BOOTSTRAP_IN_CONTAINER);
@@ -56,13 +71,27 @@ public class TestcontainersConfiguration {
 			.cleanDisabled(true)
 			.load()
 			.migrate();
+		sharedContainer = container;
 		return container;
 	}
 
+	/**
+	 * Clones the migrated template so each cached Spring context gets its own database.
+	 */
+	@Bean(destroyMethod = "")
+	TestDatabase testDatabase() throws Exception {
+		String name = "szammam_test_" + DB_SEQ.incrementAndGet();
+		// The bootstrap sets the app role's search_path per database, so the clone needs
+		// it too.
+		psql(sharedContainer(), "-c", "CREATE DATABASE " + name + " TEMPLATE szammam", "-c",
+				"ALTER ROLE " + APP_USER + " IN DATABASE " + name + " SET search_path = app, public");
+		return new TestDatabase(jdbcUrl(sharedContainer(), name));
+	}
+
 	@Bean
-	DynamicPropertyRegistrar szammamDatabaseProperties(PostgreSQLContainer postgres) {
+	DynamicPropertyRegistrar szammamDatabaseProperties(TestDatabase database) {
 		return registry -> {
-			registry.add("spring.datasource.url", () -> jdbcUrl(postgres));
+			registry.add("spring.datasource.url", database::jdbcUrl);
 			registry.add("spring.datasource.username", () -> APP_USER);
 			registry.add("spring.datasource.password", () -> APP_PASSWORD);
 		};
@@ -81,8 +110,12 @@ public class TestcontainersConfiguration {
 	}
 
 	private static String jdbcUrl(PostgreSQLContainer container) {
-		return "jdbc:postgresql://%s:%d/szammam".formatted(container.getHost(),
-				container.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT));
+		return jdbcUrl(container, "szammam");
+	}
+
+	private static String jdbcUrl(PostgreSQLContainer container, String database) {
+		return "jdbc:postgresql://%s:%d/%s".formatted(container.getHost(),
+				container.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT), database);
 	}
 
 	private static void psql(PostgreSQLContainer container, String... args) throws Exception {

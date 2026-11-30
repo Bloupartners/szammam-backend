@@ -1,23 +1,22 @@
 package com.szammam.audit.service;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
-
 import java.net.InetAddress;
 import java.util.Map;
 import java.util.UUID;
 
+import com.szammam.audit.domain.AuditLog;
+import com.szammam.audit.repository.AuditLogRepository;
+import com.szammam.audit.web.AuditLogResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-import com.szammam.audit.domain.AuditLog;
-import com.szammam.audit.repository.AuditLogRepository;
-import com.szammam.audit.web.AuditLogResponse;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /** What an audit entry records about the request it came from. */
 class AuditServiceTest {

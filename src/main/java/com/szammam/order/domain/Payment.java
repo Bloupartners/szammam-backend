@@ -4,11 +4,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.SourceType;
-import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.annotations.UuidGenerator;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -17,6 +12,10 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SourceType;
+import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.annotations.UuidGenerator;
 
 /**
  * A payment attempt for an order (V12). Never deleted. This round records only payments
@@ -43,7 +42,7 @@ public class Payment {
 	@Column(nullable = false, updatable = false, precision = 10, scale = 2)
 	private BigDecimal amount;
 
-	@Column(nullable = false, updatable = false, length = 3, columnDefinition = "currency_code")
+	@Column(nullable = false, updatable = false, length = 3)
 	private String currency;
 
 	@Column(nullable = false, columnDefinition = "payment_status")

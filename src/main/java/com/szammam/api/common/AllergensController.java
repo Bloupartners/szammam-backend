@@ -2,15 +2,13 @@ package com.szammam.api.common;
 
 import java.util.List;
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
-
 import com.szammam.api.common.CatalogViews.AllergenView;
 import com.szammam.catalog.service.MenuService;
-
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 /** The 14 EU allergens (reference data), read-only on both panels. */
 @Tag(name = "Allergens", description = "The 14 allergens of EU Regulation 1169/2011")

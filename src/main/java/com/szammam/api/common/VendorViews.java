@@ -10,7 +10,6 @@ import com.szammam.dictionary.domain.FoodType;
 import com.szammam.vendor.domain.Vendor;
 import com.szammam.vendor.domain.VendorStatus;
 import com.szammam.vendor.service.VendorService;
-
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;

@@ -1,7 +1,5 @@
 package com.szammam.common.web;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
@@ -10,6 +8,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /** Error bodies that are hard to provoke over HTTP (races) or need exact headers. */
 class GlobalExceptionHandlerTest {

@@ -1,12 +1,10 @@
 package com.szammam.identity.service;
 
+import com.szammam.identity.config.OwnerProperties;
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
-
-import com.szammam.identity.config.OwnerProperties;
-
-import lombok.RequiredArgsConstructor;
 
 /**
  * Runs {@link OwnerBootstrap} at startup. A separate bean on purpose: the call goes

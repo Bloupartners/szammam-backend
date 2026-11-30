@@ -3,13 +3,12 @@ package com.szammam.security;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
-
-import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * 401 / 403 from the security filters, in the same RFC 9457 shape (with {@code code}) as

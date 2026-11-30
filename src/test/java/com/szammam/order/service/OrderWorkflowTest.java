@@ -1,16 +1,15 @@
 package com.szammam.order.service;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 
+import com.szammam.order.domain.FulfillmentType;
+import com.szammam.order.domain.OrderStatus;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import com.szammam.order.domain.FulfillmentType;
-import com.szammam.order.domain.OrderStatus;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Every from / to pair of the order workflow, against the table in docs/access-matrix.md

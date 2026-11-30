@@ -15,15 +15,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import com.szammam.common.web.ApiException;
+import com.szammam.order.domain.OrderStatus;
+import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import com.szammam.common.web.ApiException;
-import com.szammam.order.domain.OrderStatus;
-
-import lombok.RequiredArgsConstructor;
 
 /**
  * Analytics computed live in SQL (docs/access-matrix.md, "Analytics and payouts"). Orders

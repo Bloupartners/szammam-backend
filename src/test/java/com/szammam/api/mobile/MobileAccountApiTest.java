@@ -1,5 +1,10 @@
 package com.szammam.api.mobile;
 
+import com.szammam.AbstractApiTest;
+import com.szammam.TestData;
+import com.szammam.identity.domain.OtpPurpose;
+import org.junit.jupiter.api.Test;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
@@ -12,12 +17,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import org.junit.jupiter.api.Test;
-
-import com.szammam.AbstractApiTest;
-import com.szammam.TestData;
-import com.szammam.identity.domain.OtpPurpose;
 
 /**
  * Mobile, own account: the "Mobile (own)" column of docs/access-matrix.md, cell by cell.

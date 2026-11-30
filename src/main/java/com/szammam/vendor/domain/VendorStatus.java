@@ -6,7 +6,6 @@ import java.util.Set;
 
 import com.szammam.common.persistence.DbEnum;
 import com.szammam.common.persistence.DbEnumConverter;
-
 import jakarta.persistence.Converter;
 
 /**

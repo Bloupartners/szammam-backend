@@ -3,6 +3,13 @@ package com.szammam.api.common;
 import java.util.List;
 import java.util.UUID;
 
+import com.szammam.api.common.AccountDtos.SessionView;
+import com.szammam.api.docs.ApiErrors;
+import com.szammam.identity.service.SessionService;
+import com.szammam.security.AuthUser;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -11,15 +18,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.szammam.api.common.AccountDtos.SessionView;
-import com.szammam.identity.service.SessionService;
-import com.szammam.security.AuthUser;
-
-import lombok.RequiredArgsConstructor;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import com.szammam.api.docs.ApiErrors;
 
 /**
  * Own active sessions (all surfaces), on the mobile app and both panels. Token values are

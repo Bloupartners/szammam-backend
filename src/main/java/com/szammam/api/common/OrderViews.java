@@ -17,7 +17,6 @@ import com.szammam.order.domain.PaymentMethod;
 import com.szammam.order.domain.PaymentStatus;
 import com.szammam.order.domain.PickupCode;
 import com.szammam.order.service.OrderService.OrderDetails;
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;

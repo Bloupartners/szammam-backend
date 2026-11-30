@@ -16,7 +16,6 @@ import com.szammam.catalog.domain.StockLevel;
 import com.szammam.catalog.service.MenuService;
 import com.szammam.catalog.service.OfferService;
 import com.szammam.dictionary.domain.Allergen;
-
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;

@@ -4,9 +4,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.szammam.common.web.ApiException;
 import com.szammam.identity.domain.RefreshToken;
 import com.szammam.identity.domain.Role;
@@ -15,8 +12,9 @@ import com.szammam.identity.domain.UserStatus;
 import com.szammam.identity.repository.UserRepository;
 import com.szammam.security.JwtService;
 import com.szammam.security.Surface;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Refresh and logout for every surface. The two panels also check the panel's role again

@@ -3,6 +3,9 @@ package com.szammam.security;
 import java.time.Duration;
 import java.util.List;
 
+import com.szammam.identity.domain.Role;
+import com.szammam.identity.repository.UserRepository;
+import com.szammam.identity.service.SessionService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
@@ -17,10 +20,6 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-
-import com.szammam.identity.domain.Role;
-import com.szammam.identity.repository.UserRepository;
-import com.szammam.identity.service.SessionService;
 
 /**
  * One stateless filter chain per API surface, each accepting only access tokens with its

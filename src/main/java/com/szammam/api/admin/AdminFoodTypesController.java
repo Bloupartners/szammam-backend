@@ -3,6 +3,22 @@ package com.szammam.api.admin;
 import java.net.URI;
 import java.util.List;
 
+import com.szammam.api.common.VendorViews.AdminFoodTypeView;
+import com.szammam.api.common.VendorViews.CreateFoodTypeRequest;
+import com.szammam.api.common.VendorViews.UpdateFoodTypeRequest;
+import com.szammam.api.docs.ApiErrors;
+import com.szammam.dictionary.domain.FoodType;
+import com.szammam.dictionary.service.FoodTypeService;
+import com.szammam.dictionary.service.FoodTypeService.FoodTypeChanges;
+import com.szammam.security.AuthUser;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,24 +28,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.szammam.api.common.VendorViews.AdminFoodTypeView;
-import com.szammam.api.common.VendorViews.CreateFoodTypeRequest;
-import com.szammam.api.common.VendorViews.UpdateFoodTypeRequest;
-import com.szammam.api.docs.ApiErrors;
-import com.szammam.dictionary.domain.FoodType;
-import com.szammam.dictionary.service.FoodTypeService;
-import com.szammam.dictionary.service.FoodTypeService.FoodTypeChanges;
-import com.szammam.security.AuthUser;
-
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.headers.Header;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 
 /** ADMIN and OWNER: the food type dictionary. Entries are deactivated, never deleted. */
 @Tag(name = "Food types", description = "The food type dictionary")

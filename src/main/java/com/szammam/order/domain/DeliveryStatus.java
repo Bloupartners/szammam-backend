@@ -2,7 +2,6 @@ package com.szammam.order.domain;
 
 import com.szammam.common.persistence.DbEnum;
 import com.szammam.common.persistence.DbEnumConverter;
-
 import jakarta.persistence.Converter;
 
 /** State of a delivery run; it follows its order. */
