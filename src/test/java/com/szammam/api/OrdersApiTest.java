@@ -428,6 +428,32 @@ class OrdersApiTest extends AbstractApiTest {
 		assertThat(count("commissions", id)).isZero();
 		assertThat(count("payments", id)).isZero();
 		assertThat(count("order_status_history", id)).isEqualTo(history);
+
+		jdbc.update("UPDATE vendors SET deleted_at = NULL WHERE id = ?", owner.id());
+		setStatus(new Panel(ADMIN, panelUser("ADMIN").access()), "/orders", id, "{\"status\": \"COMPLETED\"}")
+			.andExpect(status().isOk());
+		assertThat(count("commissions", id)).isEqualTo(1);
+	}
+
+	@Test
+	void aDeletedVendorCannotCompleteOrScanViaThePartnerPanel() throws Exception {
+		TestVendor owner = vendor().create();
+		UUID id = pickupOrder(owner, "ready");
+		Panel vendorPanel = vendorPanel(owner);
+		jdbc.update("UPDATE vendors SET deleted_at = now() WHERE id = ?", owner.id());
+
+		scan(vendorPanel, id, PICKUP_CODE).andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("no_vendor"));
+		vendorStatus(vendorPanel, id, "COMPLETED").andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("no_vendor"));
+
+		assertThat(jdbc.queryForObject("SELECT status::text FROM orders WHERE id = ?", String.class, id))
+			.isEqualTo("ready");
+		assertThat(count("payments", id)).isZero();
+		assertThat(count("commissions", id)).isZero();
+		assertThat(
+				jdbc.queryForObject("SELECT used_at IS NULL FROM pickup_codes WHERE order_id = ?", Boolean.class, id))
+			.isTrue();
 	}
 
 	@Test

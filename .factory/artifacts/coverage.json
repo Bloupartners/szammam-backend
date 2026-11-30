@@ -1,0 +1,21 @@
+{
+  "percent": 100.0,
+  "scope": "changed executable lines, OrderService.java 253-258 (diff main...HEAD)",
+  "lines_covered": 3,
+  "lines_total": 3,
+  "detail": {
+    "253": {
+      "covered_instr": 3,
+      "missed_instr": 0
+    },
+    "256": {
+      "covered_instr": 2,
+      "missed_instr": 0
+    },
+    "257": {
+      "covered_instr": 5,
+      "missed_instr": 0
+    }
+  },
+  "note": "Project-wide JaCoCo is ~18% (pre-existing, tracked separately); this gate measures the ticket's diff."
+}

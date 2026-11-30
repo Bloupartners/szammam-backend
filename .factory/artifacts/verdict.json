@@ -1,0 +1,16 @@
+{
+  "verdict": "PASS",
+  "checks": {
+    "unit_tests": true,
+    "automation": true,
+    "blockers": true,
+    "majors": true,
+    "coverage": true
+  },
+  "gates": {
+    "min_coverage": 80,
+    "max_blockers": 0,
+    "max_majors": 0,
+    "max_failed_tests": 0
+  }
+}
