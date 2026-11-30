@@ -1,0 +1,68 @@
+{
+  "ticket": "DEV-SETUP",
+  "created": 1796027218.5127134,
+  "stages": {
+    "requirements": {
+      "status": "done",
+      "artifacts": [
+        ".factory/artifacts/spec.md"
+      ],
+      "started": 1796027222.5059142,
+      "finished": 1796027675.257562
+    },
+    "design": {
+      "status": "done",
+      "artifacts": [
+        ".factory/artifacts/tasks.md"
+      ],
+      "started": 1796027683.722538,
+      "finished": 1796027797.9418414
+    },
+    "tdd": {
+      "status": "done",
+      "artifacts": [
+        ".factory/artifacts/test_result.json"
+      ],
+      "started": 1796027798.3817286,
+      "finished": 1796033817.0025692
+    },
+    "review": {
+      "status": "done",
+      "artifacts": [
+        ".factory/artifacts/review.json"
+      ],
+      "finished": 1796033869.512418
+    },
+    "qa_plan": {
+      "status": "done",
+      "artifacts": [
+        ".factory/artifacts/qa_plan.md"
+      ],
+      "started": 1796033873.9603562,
+      "finished": 1796033938.4046018
+    },
+    "automation": {
+      "status": "done",
+      "artifacts": [
+        ".factory/artifacts/automation_result.json"
+      ],
+      "started": 1796033938.6095417,
+      "finished": 1796034471.3042505
+    },
+    "report": {
+      "status": "done",
+      "artifacts": [
+        ".factory/artifacts/report.md"
+      ],
+      "started": 1796034471.4935293,
+      "finished": 1796034523.4573617
+    },
+    "release": {
+      "status": "done",
+      "artifacts": [
+        ".factory/artifacts/report.md"
+      ],
+      "finished": 1796034578.4217246
+    }
+  }
+}
