@@ -34,3 +34,10 @@ build/
 
 ### Local secrets ###
 .env
+
+### AI factory ###
+.factory/logs/
+.factory/state/*.json
+.factory/bundle.md
+.factory/junit.xml
+__pycache__/
