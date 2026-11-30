@@ -2,9 +2,6 @@ package com.szammam.identity.service;
 
 import java.util.UUID;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.szammam.common.web.ApiException;
 import com.szammam.identity.domain.ConfirmationType;
 import com.szammam.identity.domain.ProfileField;
@@ -12,8 +9,9 @@ import com.szammam.identity.domain.Role;
 import com.szammam.identity.domain.User;
 import com.szammam.security.AuthUser;
 import com.szammam.security.Surface;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * An ADMIN or OWNER editing another user in the admin panel. Like an ADMIN's own e-mail,

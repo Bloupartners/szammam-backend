@@ -1,18 +1,17 @@
 package com.szammam.api.partners;
 
+import java.time.Duration;
+
+import com.szammam.AbstractApiTest;
+import com.szammam.TestData;
+import org.junit.jupiter.api.Test;
+
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import java.time.Duration;
-
-import org.junit.jupiter.api.Test;
-
-import com.szammam.AbstractApiTest;
-import com.szammam.TestData;
 
 /** Partners panel, own record: the "Partners · VENDOR (own)" column. */
 class PartnersSelfApiTest extends AbstractApiTest {

@@ -3,9 +3,8 @@ package com.szammam.dictionary.repository;
 import java.util.Collection;
 import java.util.List;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import com.szammam.dictionary.domain.FoodType;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface FoodTypeRepository extends JpaRepository<FoodType, Short> {
 

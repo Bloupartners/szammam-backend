@@ -6,16 +6,12 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-import org.hibernate.annotations.SQLRestriction;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.SourceType;
-import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.annotations.UuidGenerator;
-
+import com.szammam.dictionary.domain.Allergen;
+import com.szammam.dictionary.domain.FoodType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
@@ -25,9 +21,11 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import com.szammam.dictionary.domain.Allergen;
-import com.szammam.dictionary.domain.FoodType;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.annotations.SourceType;
+import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.annotations.UuidGenerator;
 
 /**
  * A dish or product on a vendor's menu (V10): gross price (VAT included) in PLN.
@@ -71,7 +69,7 @@ public class MenuItem {
 	@Column(nullable = false, precision = 10, scale = 2)
 	private BigDecimal price;
 
-	@Column(nullable = false, length = 3, columnDefinition = "currency_code")
+	@Column(nullable = false, length = 3)
 	@Setter(AccessLevel.NONE)
 	private String currency = CURRENCY;
 

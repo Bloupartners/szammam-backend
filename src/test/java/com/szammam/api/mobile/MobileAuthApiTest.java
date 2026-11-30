@@ -1,5 +1,14 @@
 package com.szammam.api.mobile;
 
+import java.time.Duration;
+
+import com.szammam.AbstractApiTest;
+import com.szammam.TestData;
+import com.szammam.identity.domain.OtpPurpose;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.test.web.servlet.ResultActions;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.mockito.ArgumentMatchers.any;
@@ -10,16 +19,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import java.time.Duration;
-
-import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpHeaders;
-import org.springframework.test.web.servlet.ResultActions;
-
-import com.szammam.AbstractApiTest;
-import com.szammam.TestData;
-import com.szammam.identity.domain.OtpPurpose;
 
 /**
  * Mobile sign-in: SMS OTP, then a short-lived JWT access token and a rotating refresh

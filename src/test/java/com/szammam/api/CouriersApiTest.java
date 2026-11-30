@@ -1,5 +1,14 @@
 package com.szammam.api;
 
+import java.time.Duration;
+import java.util.UUID;
+
+import com.szammam.AbstractApiTest;
+import com.szammam.TestData;
+import com.szammam.identity.domain.OtpPurpose;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.ResultActions;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
@@ -14,16 +23,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import java.time.Duration;
-import java.util.UUID;
-
-import org.junit.jupiter.api.Test;
-import org.springframework.test.web.servlet.ResultActions;
-
-import com.szammam.AbstractApiTest;
-import com.szammam.TestData;
-import com.szammam.identity.domain.OtpPurpose;
 
 /**
  * Couriers (docs/access-matrix.md, "Couriers"): vendors add them with SMS-code consent,

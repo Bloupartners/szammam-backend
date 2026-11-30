@@ -1,5 +1,11 @@
 package com.szammam.api;
 
+import java.util.UUID;
+
+import com.szammam.AbstractApiTest;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.ResultActions;
+
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -7,13 +13,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import java.util.UUID;
-
-import org.junit.jupiter.api.Test;
-import org.springframework.test.web.servlet.ResultActions;
-
-import com.szammam.AbstractApiTest;
 
 /**
  * Vehicles (docs/access-matrix.md, "Locations, vehicles and schedule"), on both panels.

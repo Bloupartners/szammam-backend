@@ -4,15 +4,13 @@ import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.szammam.common.web.ApiException;
 import com.szammam.identity.domain.Device;
 import com.szammam.identity.domain.DevicePlatform;
 import com.szammam.identity.repository.DeviceRepository;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Devices are always accessed through their owner: another user's device is reported as

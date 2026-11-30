@@ -2,6 +2,28 @@ package com.szammam.api.admin;
 
 import java.util.List;
 
+import com.szammam.api.common.AccountDtos;
+import com.szammam.api.common.AccountDtos.EmailCodeRequest;
+import com.szammam.api.common.ProfileChangeController.ProfileChangeView;
+import com.szammam.api.common.UserViews.AdminUserView;
+import com.szammam.api.docs.ApiErrors;
+import com.szammam.identity.domain.ConfirmationType;
+import com.szammam.identity.domain.User;
+import com.szammam.identity.service.AccountService;
+import com.szammam.identity.service.ProfileChangeService;
+import com.szammam.identity.service.UserService;
+import com.szammam.security.AuthUser;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -12,30 +34,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.szammam.api.common.AccountDtos;
-import com.szammam.api.common.AccountDtos.EmailCodeRequest;
-import com.szammam.api.common.ProfileChangeController.ProfileChangeView;
-import com.szammam.api.common.UserViews.AdminUserView;
-import com.szammam.identity.domain.ConfirmationType;
-import com.szammam.identity.domain.User;
-import com.szammam.identity.service.AccountService;
-import com.szammam.identity.service.ProfileChangeService;
-import com.szammam.identity.service.UserService;
-import com.szammam.security.AuthUser;
-
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
-import lombok.RequiredArgsConstructor;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import com.szammam.api.docs.ApiErrors;
 
 /** The signed-in ADMIN's or OWNER's own account in the admin panel (every field). */
 @Tag(name = "Own account", description = "The signed-in admin's own record")

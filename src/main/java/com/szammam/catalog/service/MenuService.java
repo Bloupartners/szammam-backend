@@ -11,11 +11,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import org.hibernate.Hibernate;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.szammam.audit.service.AuditService;
 import com.szammam.catalog.domain.MenuCategory;
 import com.szammam.catalog.domain.MenuItem;
@@ -28,8 +23,11 @@ import com.szammam.dictionary.domain.Allergen;
 import com.szammam.dictionary.domain.FoodType;
 import com.szammam.dictionary.repository.AllergenRepository;
 import com.szammam.dictionary.service.FoodTypeService;
-
 import lombok.RequiredArgsConstructor;
+import org.hibernate.Hibernate;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * A vendor's menu: categories and items with allergens (docs/access-matrix.md, "Menu,

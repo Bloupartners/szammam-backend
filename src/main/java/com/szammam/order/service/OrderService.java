@@ -12,13 +12,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.szammam.audit.domain.AuditLog;
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.persistence.TransactionLocks;
@@ -49,8 +42,14 @@ import com.szammam.vendor.domain.Vehicle;
 import com.szammam.vendor.repository.CourierRepository;
 import com.szammam.vendor.repository.VehicleRepository;
 import com.szammam.vendor.repository.VendorRepository;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 /**
  * The vendor side of orders (docs/access-matrix.md, "Orders"): the status workflow with
@@ -251,7 +250,12 @@ public class OrderService {
 		if (!commissionRepository.existsByOrderId(order.getId())) {
 			BigDecimal rate = vendorRepository.findById(order.getVendorId())
 				.map(vendor -> vendor.getCommissionRate())
-				.orElse(BigDecimal.ZERO);
+				.orElseThrow(() -> {
+					// scanPickupCode commits on ApiException (audit); a missing vendor
+					// must not commit anything
+					TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+					return ApiException.notFound("Vendor", order.getVendorId());
+				});
 			BigDecimal base = order.getSubtotal().subtract(order.getDiscountTotal());
 			BigDecimal amount = base.multiply(rate).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
 			commissionRepository.save(new Commission(order.getId(), order.getVendorId(), rate, base, amount));

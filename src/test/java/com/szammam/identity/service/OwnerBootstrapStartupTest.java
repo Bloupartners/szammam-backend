@@ -1,18 +1,17 @@
 package com.szammam.identity.service;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import java.util.List;
 import java.util.Map;
 
+import com.szammam.AbstractApiTest;
+import com.szammam.TestData;
+import com.szammam.identity.config.OwnerProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import com.szammam.AbstractApiTest;
-import com.szammam.TestData;
-import com.szammam.identity.config.OwnerProperties;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The OWNER bootstrap the way it runs at startup: from the {@code ApplicationRunner},

@@ -4,9 +4,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import com.szammam.vendor.domain.VendorLocation;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface VendorLocationRepository extends JpaRepository<VendorLocation, UUID> {
 

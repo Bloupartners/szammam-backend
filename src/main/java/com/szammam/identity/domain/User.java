@@ -6,12 +6,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.SQLRestriction;
-import org.hibernate.annotations.SourceType;
-import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.annotations.UuidGenerator;
-
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -22,6 +16,11 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.annotations.SourceType;
+import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.annotations.UuidGenerator;
 
 /**
  * Every account: customer, vendor, courier, admin. Soft-deleted rows are hidden from all
@@ -42,7 +41,7 @@ public class User {
 	@Column(name = "full_name", nullable = false, length = 120)
 	private String fullName;
 
-	@Column(name = "phone_number", nullable = false, columnDefinition = "phone_e164")
+	@Column(name = "phone_number", nullable = false)
 	private String phoneNumber;
 
 	@Column(length = 255)

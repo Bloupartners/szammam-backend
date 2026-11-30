@@ -5,7 +5,6 @@ import java.time.Instant;
 import com.szammam.identity.service.CustomerAuthService;
 import com.szammam.identity.service.TokenRefreshService;
 import com.szammam.security.JwtService;
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;

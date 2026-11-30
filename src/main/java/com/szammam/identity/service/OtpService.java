@@ -6,19 +6,17 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.szammam.common.persistence.TransactionLocks;
 import com.szammam.common.web.ApiException;
 import com.szammam.identity.config.IdentityProperties;
 import com.szammam.identity.domain.OtpCode;
 import com.szammam.identity.domain.OtpPurpose;
 import com.szammam.identity.repository.OtpCodeRepository;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * SMS one-time codes. Codes are stored as bcrypt hashes and expire after

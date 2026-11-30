@@ -2,7 +2,6 @@ package com.szammam.order.domain;
 
 import com.szammam.common.persistence.DbEnum;
 import com.szammam.common.persistence.DbEnumConverter;
-
 import jakarta.persistence.Converter;
 
 /** How an order is paid; this round takes only the on-pickup methods. */

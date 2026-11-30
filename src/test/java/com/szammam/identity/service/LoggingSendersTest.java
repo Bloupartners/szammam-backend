@@ -1,14 +1,13 @@
 package com.szammam.identity.service;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
+import com.szammam.identity.domain.OtpPurpose;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
-import com.szammam.identity.domain.OtpPurpose;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The logging SMS and e-mail senders write codes and confirmation links to the log and

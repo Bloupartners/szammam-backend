@@ -3,11 +3,10 @@ package com.szammam.identity.repository;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.szammam.identity.domain.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
-
-import com.szammam.identity.domain.User;
 
 /**
  * Soft-deleted users are excluded from every query by {@code @SQLRestriction} on

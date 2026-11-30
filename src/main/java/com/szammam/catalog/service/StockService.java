@@ -8,17 +8,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.szammam.audit.service.AuditService;
 import com.szammam.catalog.domain.StockLevel;
 import com.szammam.catalog.repository.MenuItemRepository;
 import com.szammam.catalog.repository.StockLevelRepository;
 import com.szammam.common.web.ApiException;
 import com.szammam.vendor.repository.VendorLocationRepository;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Daily stock per menu item, for the whole vendor or one location. Vendors set the total;

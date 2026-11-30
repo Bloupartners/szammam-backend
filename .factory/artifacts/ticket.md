@@ -1,15 +1,17 @@
-# DEV-SETUP – Developer setup for the Spring Boot API
+Source: https://github.com/Szammam/szammam-backend/issues/23
 
-(Translated from Polish. All artifacts in English.)
+# GH-23: Commission silently becomes 0 when the vendor row is missing
 
-## Goal
-Make it possible to start work on the Spring Boot API.
+Labels: bug · Severity: minor · Lens: correctness · Split from #11.
 
-## Scope
-- Project repository (initialise if missing)
-- JDK / Gradle / Maven configuration (consistent with the project)
-- Agree on formatting conventions (e.g. Spotless / Checkstyle) + instructions for running them
+## Description
+Location: `src/main/java/com/szammam/order/service/OrderService.java:250`
 
-## Acceptance
-- A new developer can clone the repo and run the application and tests locally
-- README contains the setup steps
+Problem: `vendorRepository.findById(...).map(getCommissionRate).orElse(BigDecimal.ZERO)` records a zero-rate commission without error if the vendor is not found (e.g. hidden by soft-delete filters).
+
+Fix (verbatim hint): Use `orElseThrow(() -> ApiException.notFound("Vendor", order.getVendorId()))` so completing the order rolls back instead of losing revenue.
+
+Source: whole-project factory review, branch `api-review` @ bb1fbfd (line numbers may differ on main).
+
+## Comments
+None. Attachments: none.

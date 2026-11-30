@@ -6,9 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.web.ApiException;
 import com.szammam.identity.config.ProfileChangeProperties;
@@ -23,8 +20,9 @@ import com.szammam.identity.repository.ProfileChangeRepository;
 import com.szammam.identity.repository.UserRepository;
 import com.szammam.security.AuthUser;
 import com.szammam.security.Surface;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Own name / e-mail changes that need confirmation. An e-mail link goes to the new

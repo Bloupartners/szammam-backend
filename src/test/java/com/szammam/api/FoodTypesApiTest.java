@@ -1,5 +1,10 @@
 package com.szammam.api;
 
+import java.util.UUID;
+
+import com.szammam.AbstractApiTest;
+import org.junit.jupiter.api.Test;
+
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -8,12 +13,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import java.util.UUID;
-
-import org.junit.jupiter.api.Test;
-
-import com.szammam.AbstractApiTest;
 
 /**
  * The food type dictionary: ADMIN edits it in the admin panel, vendors read the active

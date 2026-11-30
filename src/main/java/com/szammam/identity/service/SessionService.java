@@ -6,17 +6,15 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.szammam.common.web.ApiException;
 import com.szammam.identity.config.IdentityProperties;
 import com.szammam.identity.domain.ClientType;
 import com.szammam.identity.domain.RefreshToken;
 import com.szammam.identity.repository.RefreshTokenRepository;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Sessions (refresh tokens). Tokens are opaque, rotated on every refresh, accepted only

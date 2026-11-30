@@ -1,14 +1,13 @@
 package com.szammam.api.admin;
 
+import com.szammam.AbstractApiTest;
+import org.junit.jupiter.api.Test;
+
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import org.junit.jupiter.api.Test;
-
-import com.szammam.AbstractApiTest;
 
 /**
  * Audit log (admin panel): ADMIN reads every field; the partners panel and mobile have no

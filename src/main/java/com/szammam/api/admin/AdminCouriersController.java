@@ -4,6 +4,24 @@ import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
+import com.szammam.api.common.CourierViews.AdminAddCourierRequest;
+import com.szammam.api.common.CourierViews.AdminCourierView;
+import com.szammam.api.common.CourierViews.UpdateCourierRequest;
+import com.szammam.api.docs.ApiErrors;
+import com.szammam.common.web.PageResponse;
+import com.szammam.security.AuthUser;
+import com.szammam.vendor.domain.CourierStatus;
+import com.szammam.vendor.service.CourierService;
+import com.szammam.vendor.service.VendorService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -21,26 +39,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.szammam.api.common.CourierViews.AdminAddCourierRequest;
-import com.szammam.api.common.CourierViews.AdminCourierView;
-import com.szammam.api.common.CourierViews.UpdateCourierRequest;
-import com.szammam.api.docs.ApiErrors;
-import com.szammam.common.web.PageResponse;
-import com.szammam.security.AuthUser;
-import com.szammam.vendor.domain.CourierStatus;
-import com.szammam.vendor.service.CourierService;
-import com.szammam.vendor.service.VendorService;
-
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.headers.Header;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 
 /** ADMIN and OWNER: every courier, and adding couriers to any vendor without a code. */
 @Tag(name = "Couriers", description = "ADMIN and OWNER: every courier")

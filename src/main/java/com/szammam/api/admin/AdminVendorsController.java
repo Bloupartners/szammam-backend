@@ -3,6 +3,25 @@ package com.szammam.api.admin;
 import java.net.URI;
 import java.util.UUID;
 
+import com.szammam.api.common.VendorViews.AdminUpdateVendorRequest;
+import com.szammam.api.common.VendorViews.AdminVendorView;
+import com.szammam.api.common.VendorViews.CreateVendorRequest;
+import com.szammam.api.common.VendorViews.StatusRequest;
+import com.szammam.api.docs.ApiErrors;
+import com.szammam.common.web.PageResponse;
+import com.szammam.security.AuthUser;
+import com.szammam.vendor.domain.Vendor;
+import com.szammam.vendor.domain.VendorStatus;
+import com.szammam.vendor.service.VendorService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -20,27 +39,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.szammam.api.common.VendorViews.AdminUpdateVendorRequest;
-import com.szammam.api.common.VendorViews.AdminVendorView;
-import com.szammam.api.common.VendorViews.CreateVendorRequest;
-import com.szammam.api.common.VendorViews.StatusRequest;
-import com.szammam.api.docs.ApiErrors;
-import com.szammam.common.web.PageResponse;
-import com.szammam.security.AuthUser;
-import com.szammam.vendor.domain.Vendor;
-import com.szammam.vendor.domain.VendorStatus;
-import com.szammam.vendor.service.VendorService;
-
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.headers.Header;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 
 /** ADMIN and OWNER: every vendor (the "Admin · ADMIN (any vendor)" column). */
 @Tag(name = "Vendors", description = "ADMIN and OWNER: every vendor")

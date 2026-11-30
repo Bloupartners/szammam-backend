@@ -1,18 +1,17 @@
 package com.szammam.identity.service;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 import java.util.UUID;
 
+import com.szammam.AbstractApiTest;
+import com.szammam.TestData;
+import com.szammam.identity.config.OwnerProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.szammam.AbstractApiTest;
-import com.szammam.TestData;
-import com.szammam.identity.config.OwnerProperties;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The first OWNER is created on startup from {@code szammam.owner.*}. Runs in a

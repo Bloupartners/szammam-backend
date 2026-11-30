@@ -3,6 +3,16 @@ package com.szammam.api.mobile;
 import java.util.List;
 import java.util.UUID;
 
+import com.szammam.api.common.AccountDtos.OwnDeviceView;
+import com.szammam.api.common.AccountDtos.RegisterDeviceRequest;
+import com.szammam.api.common.AccountDtos.UpdateDeviceRequest;
+import com.szammam.api.docs.ApiErrors;
+import com.szammam.identity.service.DeviceService;
+import com.szammam.security.AuthUser;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -14,18 +24,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.szammam.api.common.AccountDtos.OwnDeviceView;
-import com.szammam.api.common.AccountDtos.RegisterDeviceRequest;
-import com.szammam.api.common.AccountDtos.UpdateDeviceRequest;
-import com.szammam.identity.service.DeviceService;
-import com.szammam.security.AuthUser;
-
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import com.szammam.api.docs.ApiErrors;
 
 /** The signed-in user's own devices (register, heartbeat, delete). */
 @Tag(name = "Devices", description = "Own app installs and push tokens")

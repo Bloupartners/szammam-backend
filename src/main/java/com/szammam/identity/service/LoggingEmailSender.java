@@ -1,9 +1,8 @@
 package com.szammam.identity.service;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Development stand-in for an e-mail provider: writes the message (including confirmation

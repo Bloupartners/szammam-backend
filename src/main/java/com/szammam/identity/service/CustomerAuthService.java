@@ -6,9 +6,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.web.ApiException;
 import com.szammam.identity.domain.OtpCode;
@@ -19,8 +16,9 @@ import com.szammam.identity.domain.UserStatus;
 import com.szammam.identity.repository.UserRepository;
 import com.szammam.security.JwtService;
 import com.szammam.security.Surface;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * SMS sign-in for the mobile app and the landing page. A phone with no account signs up

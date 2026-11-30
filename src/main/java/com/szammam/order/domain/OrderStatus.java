@@ -2,7 +2,6 @@ package com.szammam.order.domain;
 
 import com.szammam.common.persistence.DbEnum;
 import com.szammam.common.persistence.DbEnumConverter;
-
 import jakarta.persistence.Converter;
 
 /** Life cycle of an order (docs/access-matrix.md, "Orders"). */

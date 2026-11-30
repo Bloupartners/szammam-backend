@@ -3,15 +3,13 @@ package com.szammam.identity.service;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.domain.Sort;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.szammam.common.web.ApiException;
 import com.szammam.identity.domain.Role;
 import com.szammam.identity.repository.RoleRepository;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor

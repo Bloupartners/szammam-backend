@@ -3,6 +3,17 @@ package com.szammam.api.admin;
 import java.util.List;
 import java.util.UUID;
 
+import com.szammam.api.docs.ApiErrors;
+import com.szammam.audit.service.AuditService;
+import com.szammam.audit.web.AuditLogResponse;
+import com.szammam.common.web.PageResponse;
+import com.szammam.identity.domain.Role;
+import com.szammam.identity.service.RoleService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -10,19 +21,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.szammam.audit.service.AuditService;
-import com.szammam.audit.web.AuditLogResponse;
-import com.szammam.common.web.PageResponse;
-import com.szammam.identity.domain.Role;
-import com.szammam.identity.service.RoleService;
-
-import lombok.RequiredArgsConstructor;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springdoc.core.annotations.ParameterObject;
-import com.szammam.api.docs.ApiErrors;
 
 /** ADMIN and OWNER: role dictionary and audit log (every field). */
 @Tag(name = "Roles and audit", description = "ADMIN and OWNER")
