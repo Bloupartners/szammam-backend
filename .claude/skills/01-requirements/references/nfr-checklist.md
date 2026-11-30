@@ -1,0 +1,11 @@
+# NFR checklist – tick or write "n/a: reason" for each, in spec.md "Constraints"
+- **Performance:** p95 latency, throughput, payload sizes (give numbers)
+- **Scalability:** expected data volume / growth
+- **Availability & resilience:** timeouts, retries, idempotency, degradation
+- **Security:** authN/authZ roles, input validation, secrets, audit log
+- **Privacy / GDPR:** personal data fields, retention, consent, right to erasure, DPA impact
+- **Accessibility:** WCAG 2.1 AA where UI is touched
+- **Compatibility:** API versions, browsers, Java/Kotlin and DB versions
+- **Observability:** logs, metrics, alerts, trace IDs
+- **Operability:** config flags, migration/rollback, runbook
+- **Localisation:** languages, time zones, number/date formats
