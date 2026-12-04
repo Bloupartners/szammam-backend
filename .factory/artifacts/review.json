@@ -1,0 +1,13 @@
+{
+  "ticket": "GH-50",
+  "commit": "6fee54d",
+  "lenses": ["correctness", "security", "maintainability", "performance"],
+  "findings": [
+    {"severity": "minor", "lens": "maintainability", "file": "src/test/java/com/szammam/identity/repository/IdentityRepositoryTest.java", "line": 130, "title": "Profile name \"test\" is a literal in 4 places", "fix": "Optional @TestProfile meta-annotation or constant; acceptable at 3 usages + README rule."},
+    {"severity": "nit", "lens": "maintainability+correctness", "file": "src/test/java/com/szammam/SzammamBackendApplicationTests.java", "line": 83, "title": "contextLoads hard-codes the test JWT secret (duplicates yml, breaks on rotation)", "fix": "Assert a non-secret marker (e.g. springdoc.api-docs.enabled) or only the active profile."},
+    {"severity": "nit", "lens": "correctness", "file": "src/test/java/com/szammam/TestSzammamBackendApplication.java", "line": 10, "title": "withAdditionalProfiles(\"test\") is additive with -Dspring.profiles.active=dev; test values then override dev ones", "fix": "Intended per approved AC-6 (keeps pre-change behaviour). Revisit if devs want dev settings in the local runner."},
+    {"severity": "nit", "lens": "performance", "file": "src/test/java/com/szammam/SzammamBackendApplicationTests.java", "line": 13, "title": "Three distinct Spring contexts, unchanged by GH-50; one shared Postgres container", "fix": "None required."}
+  ],
+  "blockers": 0,
+  "majors": 0
+}

@@ -1,0 +1,6 @@
+{
+  "percent": 100.0,
+  "scope": "changed production lines (diff main...HEAD -- src/main)",
+  "lines_total": 0,
+  "note": "GH-50 changes only test sources, test resources and README; no production lines to cover. Project-wide JaCoCo (~18% vs 95%) is pre-existing and out of scope."
+}
