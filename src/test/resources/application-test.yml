@@ -1,4 +1,4 @@
-# Test-only overrides (classpath:/config/ wins over classpath:/application.yml).
+# Test-only overrides, loaded by Spring profile `test` (profile-specific file beats classpath:application.yml).
 springdoc:
   api-docs:
     enabled: true

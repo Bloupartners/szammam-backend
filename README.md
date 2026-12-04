@@ -146,6 +146,7 @@ Limits (in [application.yml](src/main/resources/application.yml)):
 
 - Tests build their database the way every environment is built: szammam-db's `db/bootstrap/bootstrap.sql` as superuser, then its Flyway migrations as `szammam_owner` (no dev seed). They connect as `szammam_app`.
 - The szammam-db folder is found via, in order: `-Dszammam.db.dir`, env `SZAMMAM_DB_DIR`, `../szammam-db` (if it has `db/migration`), `~/Downloads/szammam-db/szammam-db`.
+- Test overrides live in `src/test/resources/application-test.yml`; every Spring test runs with profile `test` (`@ActiveProfiles("test")` on `AbstractApiTest`, or on the class itself if it does not extend it).
 - Most tests are API tests through the full security stack (`AbstractApiTest`), with a controllable clock for expiry and limits. Every access-matrix cell has a test.
 - JaCoCo writes `target/site/jacoco/index.html`. `mvn verify` fails below **95 % line** or **90 % branch** coverage.
 

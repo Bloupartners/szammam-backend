@@ -1,32 +1,37 @@
-# Report: GH-23 — Commission silently becomes 0 when the vendor row is missing
+# Report: GH-50 — Align Testcontainers test config with Jira SZAM-406
 
-Source: https://github.com/Szammam/szammam-backend/issues/23 · Branch `fix/gh-23-missing-vendor-commission`
+Source: https://github.com/Bloupartners/szammam-backend/issues/50 · Branch `docs/gh-50-test-config-alignment`
 
 **Verdict: PASS** (`scripts/verdict.py`; all five checks true).
 
 ## Change
-`OrderService.settle` no longer falls back to a 0 commission rate. A missing vendor marks the transaction rollback-only and throws `ApiException.notFound("Vendor", id)`, so `scanPickupCode`'s `noRollbackFor = ApiException.class` cannot commit a half-completed order.
+Human decision: rename in repo. `src/test/resources/config/application.yml` → `src/test/resources/application-test.yml` (git mv, header comment only). `@ActiveProfiles("test")` on the three Spring test roots (AbstractApiTest, SzammamBackendApplicationTests, IdentityRepositoryTest); `TestSzammamBackendApplication` adds the `test` profile. README names the new file. No production code changed.
 
 ## Gates
 | check | result |
 |---|---|
-| Unit/integration tests | 351/351 at TDD; 352/352 after automation (`mvnw test`) |
-| Review | 0 blockers, 0 majors (3 minor, 2 nit) |
-| Coverage | 100% of the ticket's changed executable lines (3/3, OrderService.java 253-258) |
+| Tests | 352/352 (`mvnw test`); `OpenApiDocsTest` alone exit 0 |
+| Automation | 360/360 (8 static checks in `scripts/check_gh50.py` + full suite) |
+| Review | 0 blockers, 0 majors (1 minor, 3 nit) |
+| Coverage | no production lines changed (test-only diff) |
 
 ## AC coverage
-| AC | test (OrdersApiTest.java) |
+| AC | check |
 |---|---|
-| AC-1, AC-2 | admin COMPLETED with soft-deleted vendor → 404, nothing persisted |
-| AC-3 | `OrderService.scanPickupCode` direct call → ApiException, full rollback (pickup code unused, no payment/commission) |
-| AC-4 | existing commission assertions; TC-5 restore-then-complete → 200 with correct commission |
-| TC-4 | partner panel with soft-deleted vendor → 404 `no_vendor`, no state change |
+| AC-1 old file gone, new file same keys | check_gh50.py |
+| AC-2 profile `test` + test secret active | `SzammamBackendApplicationTests.contextLoads` |
+| AC-3 OpenApiDocsTest passes alone | `mvnw test -Dtest=OpenApiDocsTest` |
+| AC-4 full suite + formatter | `mvnw test` 352/352 |
+| AC-5 README path, no old-path refs | check_gh50.py greps |
+| AC-6 local runner uses `test` | review (withAdditionalProfiles) + check_gh50.py |
+| AC-7 header comment | check_gh50.py |
 
 ## Open minors / nits (not fixed)
-- `setRollbackOnly` is a side effect inside an `orElseThrow` supplier; it relies on `changeStatus`/`scanPickupCode` being the outermost transaction (true today: called from controllers). Alternative: resolve the vendor rate before any write.
-- Test helpers (`count()`, raw-SQL status/soft-delete) could be tidied.
+- `"test"` literal in 4 places (optional meta-annotation).
+- `contextLoads` hard-codes the test JWT secret; breaks if rotated.
+- Local runner started with `dev` gets `dev`+`test`; test values win (intended per AC-6).
 
-## Known risks
-- Orders of a soft-deleted vendor can't be completed until the vendor is restored (intended).
-- Existing zero-rate commission rows from this bug are not backfilled (out of scope).
-- Project-wide JaCoCo is ~18% vs the 95% `verify` threshold, which was the case before this ticket. `mvnw verify` therefore still fails on coverage; this pipeline used `mvnw test`.
+## Known risks / not done
+- Jira SZAM-406 itself was not edited (repo now matches it).
+- A new Spring test that neither extends `AbstractApiTest` nor carries `@ActiveProfiles("test")` won't start (no JWT secret); README states the rule.
+- Not run: env-override cases (`SPRING_PROFILES_ACTIVE=dev`, `JWT_SECRET` set). Project-wide JaCoCo `verify` gate still fails (pre-existing).
