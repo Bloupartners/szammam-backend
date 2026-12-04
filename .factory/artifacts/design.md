@@ -1,48 +1,39 @@
-# Design: GH-23 - missing vendor must fail completion, not charge 0 %
+# Design: GH-50 – test config -> `application-test.yml` + `test` profile
 
-Input: `.factory/artifacts/spec.md` (APPROVED). No API contract, schema, auth or trust-boundary change, so no ADR, STRIDE or migration preset is needed.
+Spec: `.factory/artifacts/spec.md` (approved). Test-infra only; no API, schema, trust-boundary or production change (no presets loaded).
 
-## Approach (one site: `OrderService.settle`)
-In `settle` (src/main/java/com/szammam/order/service/OrderService.java:250-252), replace `.orElse(BigDecimal.ZERO)` with an `orElseThrow` that marks the current transaction rollback-only and then returns `ApiException.notFound("Vendor", order.getVendorId())`:
+## Approach
+1. `git mv src/test/resources/config/application.yml src/test/resources/application-test.yml`; remove empty `config/`. Only line 1 (header comment) changes: "Test-only overrides, loaded by Spring profile `test` (profile-specific file beats classpath:application.yml)." Keys/values (`src/test/resources/config/application.yml:2-12`) byte-identical.
+2. `@ActiveProfiles("test")` on the three Spring test roots:
+   - `src/test/java/com/szammam/AbstractApiTest.java:40` (next to `@SpringBootTest`; subclasses inherit -> single cached context kept)
+   - `src/test/java/com/szammam/SzammamBackendApplicationTests.java:8`
+   - `src/test/java/com/szammam/identity/repository/IdentityRepositoryTest.java:39`
+3. `src/test/java/com/szammam/TestSzammamBackendApplication.java:8`: `SpringApplication.from(...).with(TestcontainersConfiguration.class).withAdditionalProfiles("test").run(args)`.
+4. `README.md:149` area (Tests section): one bullet – "Test overrides live in `src/test/resources/application-test.yml`; every Spring test runs with profile `test` (`@ActiveProfiles(\"test\")` on `AbstractApiTest`, or on the class itself if it does not extend it)."
 
-```java
-.orElseThrow(() -> {
-    // scanPickupCode commits on ApiException (audit); a missing vendor must not commit anything
-    TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
-    return ApiException.notFound("Vendor", order.getVendorId());
-});
-```
-(`org.springframework.transaction.interceptor.TransactionAspectSupport`; the class is `@Transactional` at OrderService.java:61, so a transaction always exists when `settle` runs.)
-
-Why this covers both paths:
-- `changeStatus` (OrderService.java:166, class-level `@Transactional` default): a RuntimeException already rolls back, and setRollbackOnly does nothing extra there.
-- `scanPickupCode` (OrderService.java:268, `noRollbackFor = ApiException.class`): `TransactionInterceptor` calls `commit`, sees the status is *local* rollback-only and rolls back silently (`AbstractPlatformTransactionManager.commit` -> `processRollback(status, false)`, no `UnexpectedRollbackException`). The original ApiException still reaches `GlobalExceptionHandler.handleApi` (common/web/GlobalExceptionHandler.java:26). The order status, pickup-code burn, on-pickup `Payment` and `PAID` flag are all discarded.
-- Wrong-code audit path (OrderService.java:289-291) never reaches `settle`, so it keeps committing as before.
+## AC-2 carrier (cheapest)
+`SzammamBackendApplicationTests.contextLoads()` (`SzammamBackendApplicationTests.java:12`) – already starts its own context and has an empty body, so no extra context and no new class. Inject `Environment`; assert `getActiveProfiles()` contains `"test"` and `getProperty("szammam.security.jwt.secret")` equals the literal from `application-test.yml:12`. AbstractApiTest subclasses / `IdentityRepositoryTest` are evidenced by the annotation plus the fact their contexts start (JWT secret has no default in main).
 
 ## Alternatives rejected
-- Moving the vendor lookup to the top of `settle`: not enough. Before `settle`, `apply` already changes `order.setStatus` (OrderService.java:206), and `scanPickupCode` changes `pickupCode.setUsedAt/ScannedBy` (OrderService.java:293-294). Those managed entities would still be flushed when the `noRollbackFor` path commits.
-- A vendor pre-check in `scanPickupCode` before line 293: works, but needs a second lookup site plus the `settle` change. It also breaks again if someone adds a write earlier. Same size or bigger, and more fragile.
-- Changing `noRollbackFor` or moving the audit to `REQUIRES_NEW`: changes the wrong-code audit behaviour, which the spec forbids.
-- Reading soft-deleted vendors (native query ignoring `@SQLRestriction`): non-goal in the spec.
-
-## Data / API changes
-None. The response is the existing 404 ProblemDetail: `code=not_found`, `detail="Vendor <vendorId> not found"` (ApiException.java:33-34). Optional doc touch skipped: `@ApiErrors` at AdminOrdersController.java:70 already lists `not_found`, and so does PartnersOrdersController.java:76/87.
+- surefire `systemPropertyVariables`/`spring.profiles.active` in pom: IntelliJ single-test runs ignore it (spec non-goal).
+- `src/test/resources/application.yml`: shadows main `application.yml` (spec forbids).
+- `spring.profiles.active` inside a test yml / `@TestPropertySource`: needs a non-profile file to bootstrap; more moving parts.
+- Separate new profile-check test class: extra context start; not cheaper than the empty `contextLoads`.
 
 ## Failure modes
-- Vendor soft-deleted: completion returns 404 until an admin restores the vendor (intended, spec Risks).
-- Commission already exists (`existsByOrderId` true): the lookup is skipped and behaviour is unchanged.
-- `settle` called without a transaction: impossible today because of the class-level `@Transactional`. `currentTransactionStatus()` would throw `NoTransactionException`, which is acceptable as a fail-loud result.
+- Missed root -> that context fails at startup (`${JWT_SECRET}` unresolved): loud, caught by `./mvnw test` (AC-4).
+- `@ActiveProfiles` on a subclass would split the context cache: not added anywhere except the 3 roots.
+- Dev env `SPRING_PROFILES_ACTIVE=dev`: `@ActiveProfiles` replaces env-set profiles in TestContext, so tests are unaffected; `TestSzammamBackendApplication` would get dev+test (existing class of issue, spec Risks).
 
-## Test setup decision (does the request truly reach `settle`?)
-- Partner endpoints call `vendorService.getOwnForChange(me.id())` first (PartnersOrdersController.java:81, :92) -> `vendorRepository.findByUserId` (VendorService.java:82). With `deleted_at` set, the `@SQLRestriction` hides the vendor, and the request fails with `no_vendor` **before** `settle`. **So partner-panel HTTP tests cannot reach the bug.**
-- Admin endpoint `POST /api/admin/v1/orders/{id}/status` (AdminOrdersController.java:72-75) passes `vendorId = null`, so `load` uses `orderRepository.findById` (OrderService.java:349). `Order.vendorId` is a plain UUID column (order/domain/Order.java:43) with no restriction, and admin auth does not depend on the vendor. **This path reaches `settle`.** Use it for AC-1/AC-2 with a real soft-delete (`UPDATE vendors SET deleted_at = now() WHERE id = ?`, the same pattern as MobileAuthApiTest.java:278).
-- `scanPickupCode` has only a partner endpoint. For AC-3, call the service directly from the test: `@Autowired OrderService` in OrdersApiTest, `orderService.scanPickupCode(owner.owner().id(), owner.id(), id, PICKUP_CODE)`. The test class is not `@Transactional` (AbstractApiTest.java:40-43), so the call goes through the real transaction proxy and the `noRollbackFor` path is exercised for real. Assert `ApiException` status 404, code `not_found`, message `Vendor <id> not found`.
-- Rejected: `@MockitoSpyBean VendorRepository`. It forks the Spring context (slower suite) and fakes the cause instead of using a real soft-delete.
+## Test strategy per AC
+| AC | Verification |
+|----|--------------|
+| AC-1 | `git status`/Glob: `config/` gone, `application-test.yml` present; diff of yml shows only line 1 changed (`git diff -M --stat` rename similarity). |
+| AC-2 | New assertions in `SzammamBackendApplicationTests.contextLoads`; annotation on `IdentityRepositoryTest`. |
+| AC-3 | `./mvnw -Dtest=OpenApiDocsTest test` with no env vars. |
+| AC-4 | `./mvnw test` (includes spring-javaformat validate) with Docker, no env vars. |
+| AC-5 | Read README Tests section; `grep -r "config/application.yml" README.md docs src` -> 0 hits (currently 0 outside the file being moved). |
+| AC-6 | Code review of `TestSzammamBackendApplication.java:8` (`withAdditionalProfiles("test")`); optional manual start. No automated test (main-method runner). |
+| AC-7 | Read `application-test.yml:1`. |
 
-## Test strategy per AC (all in src/test/java/com/szammam/api/OrdersApiTest.java)
-- AC-1: admin `COMPLETED` on `deliveryOrder(owner, "out_for_delivery")` after the soft-delete -> `status().isNotFound()`, `$.code == not_found`, `$.detail == "Vendor <id> not found"`.
-- AC-2: same test. Afterwards `orders.status = out_for_delivery`, `completed_at IS NULL`, `deliveries.status` equals the value read before the call, `commissions` count 0, `payments` count 0, and `order_status_history` count unchanged (the spec's `order_status_changes` = table `order_status_history`, see OrdersApiTest.java:53).
-- AC-3: service-level scan on `pickupOrder(owner, "ready")` after the soft-delete -> 404 ApiException. Afterwards `orders.status = ready`, `payment_status = unpaid`, `payments` 0, `commissions` 0, `order_status_history` count unchanged, `pickup_codes.used_at IS NULL AND scanned_by IS NULL`. This test is red before the fix (status COMPLETED with a commission at 0 is committed) and stays red with a plain `orElseThrow`, so it proves the rollback.
-- AC-4: existing assertions OrdersApiTest.java:183-186 and :306-307 stay green, with no new test.
-
-Skipped: no unit test for `settle` in isolation (the API tests cover it); no doc or openapi change.
+Skipped: STRIDE/ADR/diagrams (no new boundary or hard-to-reverse choice); automated test for AC-6 (would need launching the runner; review is enough).

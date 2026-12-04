@@ -1,0 +1,68 @@
+{
+  "ticket": "GH-23",
+  "created": 1796040949.1843266,
+  "stages": {
+    "requirements": {
+      "status": "done",
+      "artifacts": [
+        ".factory/artifacts/spec.md"
+      ],
+      "finished": 1796040975.555788
+    },
+    "design": {
+      "status": "done",
+      "artifacts": [
+        ".factory/artifacts/design.md"
+      ],
+      "started": 1796040975.7513833,
+      "finished": 1796041100.1441925
+    },
+    "tdd": {
+      "status": "done",
+      "artifacts": [
+        ".factory/artifacts/test_result.json"
+      ],
+      "started": 1796041100.3417974,
+      "finished": 1796041705.6136384
+    },
+    "review": {
+      "status": "done",
+      "artifacts": [
+        ".factory/artifacts/review.json"
+      ],
+      "started": 1796041705.8009045,
+      "finished": 1796041766.1771288
+    },
+    "qa_plan": {
+      "status": "done",
+      "artifacts": [
+        ".factory/artifacts/qa_plan.md"
+      ],
+      "started": 1796041766.418737,
+      "finished": 1796041823.6392815
+    },
+    "automation": {
+      "status": "done",
+      "artifacts": [
+        ".factory/artifacts/automation_result.json"
+      ],
+      "started": 1796041823.8618016,
+      "finished": 1796041991.1746464
+    },
+    "report": {
+      "status": "done",
+      "artifacts": [
+        ".factory/artifacts/report.md"
+      ],
+      "started": 1796041991.374904,
+      "finished": 1796042026.1361332
+    },
+    "release": {
+      "status": "done",
+      "artifacts": [
+        ".factory/artifacts/release_notes.md"
+      ],
+      "finished": 1796412744.5112138
+    }
+  }
+}

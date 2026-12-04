@@ -1,17 +1,15 @@
-Source: https://github.com/Szammam/szammam-backend/issues/23
+Source: https://github.com/Bloupartners/szammam-backend/issues/50
 
-# GH-23: Commission silently becomes 0 when the vendor row is missing
+# GH-50: Align Testcontainers test config with Jira SZAM-406
 
-Labels: bug · Severity: minor · Lens: correctness · Split from #11.
+Labels: documentation
 
 ## Description
-Location: `src/main/java/com/szammam/order/service/OrderService.java:250`
+Problem: Jira SZAM-406 says to create `backend/src/test/resources/application-test.yml`. The project uses `src/test/resources/config/application.yml` with the same purpose, and the Testcontainers setup already works.
 
-Problem: `vendorRepository.findById(...).map(getCommissionRate).orElse(BigDecimal.ZERO)` records a zero-rate commission without error if the vendor is not found (e.g. hidden by soft-delete filters).
+Fix: Either update the Jira ticket to match the repo, or rename the file if the team prefers the Jira layout.
 
-Fix (verbatim hint): Use `orElseThrow(() -> ApiException.notFound("Vendor", order.getVendorId()))` so completing the order rolls back instead of losing revenue.
-
-Source: whole-project factory review, branch `api-review` @ bb1fbfd (line numbers may differ on main).
+Acceptance (verbatim): Ticket and repository describe the same file.
 
 ## Comments
 None. Attachments: none.
