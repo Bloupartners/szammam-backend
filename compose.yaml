@@ -9,7 +9,7 @@
 # Settings come from a .env file next to this one (git-ignored). JWT_SECRET is required; the rest are optional:
 #   JWT_SECRET=...                           # openssl rand -base64 48
 #   SZAMMAM_OWNER_PHONE_NUMBER=+48500000101   # first OWNER, created on startup while none exists
-#   SZAMMAM_OWNER_PASSWORD=owner-password-1
+#   SZAMMAM_OWNER_PASSWORD=<generate 20+ chars>   # e.g. openssl rand -base64 24
 #   DB_PASSWORD=...                          # szammam-db's SZAMMAM_APP_PASSWORD, if not the dev default
 name: szammam-backend
 
