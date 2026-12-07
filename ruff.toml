@@ -1,0 +1,8 @@
+# Lint for the Python factory scripts (the Java side uses spring-javaformat + Checkstyle).
+# Run: ruff check scripts   (pip install ruff)
+include = ["scripts/**/*.py"]
+line-length = 120
+target-version = "py39"
+
+[lint]
+select = ["E", "F", "W", "I"]   # pycodestyle, pyflakes, warnings, import sorting (E401: one import per line)
