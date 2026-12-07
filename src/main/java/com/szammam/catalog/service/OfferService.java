@@ -56,10 +56,15 @@ public class OfferService {
 	@Transactional(readOnly = true)
 	public List<Offer> list(UUID vendorId, OfferStatus status) {
 		Instant now = clock.instant();
-		return offerRepository.findAllByVendorIdOrderByStartsAtDescIdAsc(vendorId)
-			.stream()
-			.filter(offer -> status == null || offer.effectiveStatus(now) == status)
-			.toList();
+		if (status == null) {
+			return offerRepository.findAllByVendorIdOrderByStartsAtDescIdAsc(vendorId);
+		}
+		return switch (status) {
+			case ACTIVE -> offerRepository.findLive(vendorId, OfferStatus.ACTIVE, now);
+			case EXPIRED -> offerRepository.findExpired(vendorId, OfferStatus.EXPIRED, OfferStatus.ACTIVE, now);
+			case SOLD_OUT -> offerRepository.findSoldOut(vendorId, OfferStatus.SOLD_OUT, OfferStatus.ACTIVE, now);
+			default -> offerRepository.findAllByVendorIdAndStatusOrderByStartsAtDescIdAsc(vendorId, status);
+		};
 	}
 
 	@Transactional(readOnly = true)
