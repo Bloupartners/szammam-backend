@@ -152,6 +152,7 @@ Limits (in [application.yml](src/main/resources/application.yml)):
 - Test overrides live in `src/test/resources/application-test.yml`; every Spring test runs with profile `test` (`@ActiveProfiles("test")` on `AbstractApiTest`, or on the class itself if it does not extend it).
 - Most tests are API tests through the full security stack (`AbstractApiTest`), with a controllable clock for expiry and limits. Every access-matrix cell has a test.
 - JaCoCo writes `target/site/jacoco/index.html`. `mvn verify` fails below **95 % line** or **90 % branch** coverage.
+- CI (`.github/workflows/ci.yml`) runs `./mvnw verify` against szammam-db's `main` and builds the Docker image on every pull request and push to `main`.
 
 ## Code style
 
