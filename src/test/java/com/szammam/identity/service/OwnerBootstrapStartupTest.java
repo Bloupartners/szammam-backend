@@ -61,7 +61,7 @@ class OwnerBootstrapStartupTest extends AbstractApiTest {
 	void promotesAnExistingUserAtStartup() {
 		TestUser existing = user().roles("ADMIN").status("pending").create();
 
-		startUp(new OwnerProperties(existing.phone(), PASSWORD, null, null));
+		startUp(new OwnerProperties(existing.phone(), PASSWORD, null, null, true));
 
 		assertThat(rolesOf(existing.phone())).isEqualTo("ADMIN,OWNER");
 		assertThat(passwordEncoder.matches(PASSWORD, passwordHashOf(existing.phone()))).isTrue();
@@ -73,7 +73,7 @@ class OwnerBootstrapStartupTest extends AbstractApiTest {
 	void createsANewOwnerAtStartup() {
 		String phone = TestData.phone();
 
-		startUp(new OwnerProperties(phone, PASSWORD, "Olga Owner", null));
+		startUp(new OwnerProperties(phone, PASSWORD, "Olga Owner", null, false));
 
 		assertThat(rolesOf(phone)).isEqualTo("OWNER");
 		assertThat(passwordEncoder.matches(PASSWORD, passwordHashOf(phone))).isTrue();
