@@ -2,12 +2,18 @@ package com.szammam.api;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import com.szammam.AbstractApiTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -110,6 +116,34 @@ class StockApiTest extends AbstractApiTest {
 				{"menuItemId": "%s", "date": "2026-12-04", "quantityTotal": 3}""".formatted(pierogi)), "$.id");
 		mvc.perform(bearer(delete(vendor.path("/stock/" + unused)), vendor.token())).andExpect(status().isNoContent());
 		mvc.perform(bearer(delete(vendor.path("/stock/" + unused)), vendor.token())).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void parallelFirstTimeSetsAllSucceedAndKeepOneRowAndReservations() throws Exception {
+		Panel vendor = vendorPanel(vendor().create());
+		String pierogi = item(vendor);
+		String body = """
+				{"menuItemId": "%s", "date": "2026-12-05", "quantityTotal": 30}""".formatted(pierogi);
+		ExecutorService pool = Executors.newFixedThreadPool(8);
+		try {
+			List<Future<Integer>> calls = new ArrayList<>();
+			for (int i = 0; i < 8; i++) {
+				calls.add(pool.submit(() -> setStock(vendor, body).andReturn().getResponse().getStatus()));
+			}
+			for (Future<Integer> call : calls) {
+				assertThat(call.get()).isEqualTo(200);
+			}
+		}
+		finally {
+			pool.shutdown();
+		}
+		assertThat(
+				jdbc.queryForObject("SELECT count(*) FROM stock_levels WHERE stock_date = '2026-12-05'", Integer.class))
+			.isEqualTo(1);
+
+		jdbc.update("UPDATE stock_levels SET quantity_reserved = 4, quantity_sold = 6 WHERE stock_date = '2026-12-05'");
+		setStock(vendor, body).andExpect(jsonPath("$.quantityReserved").value(4))
+			.andExpect(jsonPath("$.quantitySold").value(6));
 	}
 
 	@Test

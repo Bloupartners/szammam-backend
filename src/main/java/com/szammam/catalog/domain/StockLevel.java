@@ -13,6 +13,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.SourceType;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
@@ -22,6 +23,7 @@ import org.hibernate.annotations.UuidGenerator;
  * location. Orders change reserved and sold; reserved + sold never exceeds total.
  */
 @Entity
+@DynamicUpdate
 @Table(name = "stock_levels")
 @Getter
 @Setter
