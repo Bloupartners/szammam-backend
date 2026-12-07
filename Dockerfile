@@ -10,6 +10,7 @@ COPY mvnw pom.xml lombok.config ./
 COPY .mvn .mvn
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -q -B dependency:go-offline
 
+COPY config config
 COPY src src
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -q -B package -DskipTests -Djacoco.skip=true \
     && java -Djarmode=tools -jar target/szammam-backend-*.jar extract --layers --launcher --destination /app
