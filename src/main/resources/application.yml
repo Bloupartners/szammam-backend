@@ -23,8 +23,8 @@ spring:
     properties:
       hibernate:
         default_schema: app
-        jdbc:
-          time_zone: UTC
+        # No hibernate.jdbc.time_zone: Instants are stored as UTC timestamptz anyway, and the setting would shift
+        # LocalTime (Warsaw wall-clock schedule times) by the JVM's offset unless the JVM runs in UTC.
         default_batch_fetch_size: 50
 
   data:

@@ -21,6 +21,8 @@
 		<!-- Build fails below these covered ratios (mvn verify). -->
 		<coverage.line.minimum>0.95</coverage.line.minimum>
 		<coverage.branch.minimum>0.90</coverage.branch.minimum>
+		<!-- Filled by JaCoCo's prepare-agent; empty when JaCoCo is skipped. -->
+		<argLine></argLine>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -118,6 +120,14 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+			<plugin>
+				<!-- Tests run in Warsaw time, not UTC like production, so code that depends on the JVM's zone fails here. -->
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<argLine>@{argLine} -Duser.timezone=Europe/Warsaw</argLine>
+				</configuration>
 			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>

@@ -4,6 +4,7 @@ import com.szammam.AbstractApiTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -213,6 +214,27 @@ class VendorSchedulesApiTest extends AbstractApiTest {
 		mvc.perform(bearer(delete(vendor.path("/schedules/" + id)), vendor.token())).andExpect(status().isConflict());
 		mvc.perform(bearer(delete(admin.path("/schedules/" + id)), admin.token())).andExpect(status().isNoContent());
 		mvc.perform(bearer(delete(admin.path("/schedules/" + id)), admin.token())).andExpect(status().isNotFound());
+	}
+
+	/**
+	 * Times are Warsaw wall-clock times: stored and read as written, whatever the JVM's
+	 * zone.
+	 */
+	@Test
+	void timesAreStoredAndReadAsWrittenInAnyJvmZone() throws Exception {
+		Panel vendor = vendorPanel(vendor().status("active").create());
+		String location = location(vendor);
+		String id = read(create(vendor, entry(location, null, 1, "11:00", "15:00")).andExpect(status().isCreated()),
+				"$.id");
+		assertThat(jdbc.queryForObject(
+				"SELECT start_time::text || '-' || end_time::text FROM vendor_schedules WHERE id = ?::uuid",
+				String.class, id))
+			.isEqualTo("11:00:00-15:00:00");
+
+		jdbc.update("UPDATE vendor_schedules SET start_time = '09:30', end_time = '12:45' WHERE id = ?::uuid", id);
+		mvc.perform(bearer(get(vendor.path("/schedules/" + id)), vendor.token()))
+			.andExpect(jsonPath("$.startTime").value("09:30"))
+			.andExpect(jsonPath("$.endTime").value("12:45"));
 	}
 
 }
