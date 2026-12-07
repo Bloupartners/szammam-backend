@@ -1,0 +1,45 @@
+# Applies szammam-db's migrations and dev seed (the API never changes the schema), like
+# "docker compose run --rm flyway migrate" there. ConfigMaps szammam-db-migrations / szammam-db-seed come from
+# k8s/up.sh. Flyway skips what is already applied, so re-running is safe.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: flyway-migrate
+  namespace: szammam-dev
+spec:
+  backoffLimit: 4
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: flyway
+          image: flyway/flyway:12   # same as szammam-db
+          # A ConfigMap volume holds hidden ..data folders that Flyway would scan as well (duplicate versions),
+          # so copy the plain .sql files out first.
+          command: ["sh", "-c", "mkdir -p /tmp/sql/migration /tmp/sql/seed && cp /cm/migration/*.sql /tmp/sql/migration/ && cp /cm/seed/*.sql /tmp/sql/seed/ && exec flyway migrate"]
+          env:
+            - name: FLYWAY_URL
+              value: jdbc:postgresql://postgres:5432/szammam
+            - name: FLYWAY_USER
+              value: szammam_owner
+            - name: FLYWAY_PASSWORD
+              valueFrom: { secretKeyRef: { name: szammam-db, key: SZAMMAM_OWNER_PASSWORD } }
+            - name: FLYWAY_SCHEMAS
+              value: app
+            - name: FLYWAY_DEFAULT_SCHEMA
+              value: app
+            - name: FLYWAY_LOCATIONS
+              value: filesystem:/tmp/sql/migration,filesystem:/tmp/sql/seed
+            - name: FLYWAY_CLEAN_DISABLED
+              value: "true"
+          volumeMounts:
+            - name: migrations
+              mountPath: /cm/migration
+            - name: seed
+              mountPath: /cm/seed
+      volumes:
+        - name: migrations
+          configMap: { name: szammam-db-migrations }
+        - name: seed
+          configMap: { name: szammam-db-seed }

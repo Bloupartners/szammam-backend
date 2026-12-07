@@ -59,6 +59,18 @@ The `dev` profile:
 
 `GET /actuator/health` is public; everything outside the three APIs and the API docs is denied.
 
+### Run in local Kubernetes (kind)
+
+Runs szammam-db's PostgreSQL, its migrations and the API in a local [kind](https://kind.sigs.k8s.io/) cluster, as a rehearsal for a real cluster ([ADR 0001](docs/adr/0001-kubernetes-locally.md)). Needs Docker running, `kind`, `kubectl`, this repo's `.env` (with `JWT_SECRET`) and szammam-db with its `.env` at `../szammam-db` (or set `SZAMMAM_DB_DIR`). On Windows run the scripts in Git Bash or WSL.
+
+```bash
+k8s/up.sh                                               # cluster, image, database, migrations, API
+kubectl -n szammam-dev port-forward svc/api 8080:8080   # in another terminal: http://localhost:8080
+k8s/down.sh                                             # delete the cluster and its data
+```
+
+`up.sh` is safe to re-run: it rebuilds and reloads the image, applies new migrations and restarts the API. Secrets and szammam-db's files are created from disk (`kubectl create ... --dry-run=client | kubectl apply`), never committed. The API runs with the `dev` profile like `compose.yaml`; the `postgres` Service stands in for szammam-db's `db`. Troubleshooting: `kubectl -n szammam-dev get pods`, `kubectl -n szammam-dev logs deployment/api` (add `--previous` after a crash), `kubectl -n szammam-dev logs job/flyway-migrate`.
+
 ## API docs and Postman
 
 One OpenAPI 3.1 spec per surface, generated from the code. Each has summaries, request constraints, error codes per status and the auth scheme.
