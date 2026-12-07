@@ -110,6 +110,7 @@ Limits apply in Postman too:
 | `LANDING_ORIGINS` | `https://szammam.pl,https://www.szammam.pl` | CORS origins of the landing page |
 | `PARTNERS_URL` / `LANDING_URL` | `https://partners.szammam.pl` / `https://szammam.pl` | redirect target of `/partners`; base of e-mail confirmation links |
 | `SZAMMAM_OWNER_PHONE_NUMBER`, `SZAMMAM_OWNER_PASSWORD`, `SZAMMAM_OWNER_FULL_NAME`, `SZAMMAM_OWNER_EMAIL` | – | first OWNER, created on startup while no OWNER exists; leave unset afterwards |
+| `SZAMMAM_OWNER_PROMOTE_EXISTING` | `false` | `szammam.owner.promote-existing`: allow promoting an existing user with `SZAMMAM_OWNER_PHONE_NUMBER` to OWNER and overwriting their password; otherwise the startup refuses with a warning. Remove `SZAMMAM_OWNER_PASSWORD` (and the other `SZAMMAM_OWNER_*`) after the first run |
 | `szammam.notifications.log-only` | `false` | `true` only for local development. Off, the app **refuses to start** until real `OtpSender` (SMS) and `EmailSender` beans exist |
 | `szammam.security.refresh-cookie.secure` | `true` | `false` in the `dev` profile (plain http); keep `true` everywhere else |
 | `OPENAPI_ENABLED` | `false` | serve `/v3/api-docs/*` and Swagger UI (always on in the `dev` profile) |
