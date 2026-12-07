@@ -8,8 +8,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -177,7 +179,9 @@ class AnalyticsApiTest extends AbstractApiTest {
 			.andExpect(jsonPath("$.orders").value(0))
 			.andExpect(jsonPath("$.revenue").value(0.0))
 			.andExpect(jsonPath("$.averageOrderValue").value(0.0))
-			.andExpect(jsonPath("$.cancellationRate").value(0.0));
+			.andExpect(jsonPath("$.cancellationRate").value(0.0))
+			// same scale as a non-empty period (0.2500), not a bare 0
+			.andExpect(content().string(containsString("\"cancellationRate\":0.0000")));
 		as(tokens, get(PARTNERS + "/vendor/analytics/sales")).andExpect(jsonPath("$", hasSize(30)));
 	}
 

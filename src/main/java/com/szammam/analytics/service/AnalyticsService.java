@@ -123,7 +123,7 @@ public class AnalyticsService {
 		return new Summary(period, orders, byStatus, completed, money(revenue[0]), completed == 0
 				? money(BigDecimal.ZERO) : revenue[0].divide(BigDecimal.valueOf(completed), 2, RoundingMode.HALF_UP),
 				money(commission),
-				orders == 0 ? BigDecimal.ZERO
+				orders == 0 ? BigDecimal.ZERO.setScale(4)
 						: BigDecimal.valueOf(lost).divide(BigDecimal.valueOf(orders), 4, RoundingMode.HALF_UP),
 				activeVendors[0]);
 	}
