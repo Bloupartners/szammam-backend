@@ -31,6 +31,7 @@ import com.szammam.vendor.repository.CourierRepository;
 import com.szammam.vendor.repository.VehicleRepository;
 import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -78,7 +79,8 @@ public class CourierService {
 
 	@Transactional(readOnly = true)
 	public List<CourierWithAccount> list(UUID vendorId) {
-		return withAccounts(courierRepository.findAllByVendorIdOrderByCreatedAtAscIdAsc(vendorId));
+		return withAccounts(courierRepository.findAllByVendorIdOrderByCreatedAtAscIdAsc(vendorId,
+				Limit.of(VendorSetupService.MAX_LIST_SIZE)));
 	}
 
 	@Transactional(readOnly = true)

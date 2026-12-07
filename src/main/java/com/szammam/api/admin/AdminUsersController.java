@@ -8,6 +8,7 @@ import java.util.UUID;
 import com.szammam.api.common.AccountDtos;
 import com.szammam.api.common.AccountDtos.AdminDeviceView;
 import com.szammam.api.common.AccountDtos.SessionView;
+import com.szammam.api.common.Patterns;
 import com.szammam.api.common.UserViews.AdminUserView;
 import com.szammam.api.docs.ApiErrors;
 import com.szammam.common.web.ApiException;
@@ -79,7 +80,7 @@ class AdminUsersController {
 	}
 
 	record UpdateUserRequest(
-			@Size(max = 120) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String fullName,
+			@Size(max = 120) @Pattern(regexp = Patterns.NOT_BLANK, message = "must not be blank") String fullName,
 			@Size(max = 30) String phoneNumber, @Email @Size(max = 255) String email,
 			@Pattern(regexp = AccountDtos.LOCALE, message = "must look like pl or en-GB") String locale,
 			UserStatus status) {

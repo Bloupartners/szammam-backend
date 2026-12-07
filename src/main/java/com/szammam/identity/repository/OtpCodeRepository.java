@@ -20,6 +20,10 @@ public interface OtpCodeRepository extends JpaRepository<OtpCode, UUID> {
 	Optional<OtpCode> findFirstByPhoneNumberAndPurposeAndUsedAtIsNullOrderByCreatedAtDescIdDesc(String phoneNumber,
 			OtpPurpose purpose);
 
+	/** The most recent code, used or not; the resend cooldown counts from it. */
+	Optional<OtpCode> findFirstByPhoneNumberAndPurposeOrderByCreatedAtDescIdDesc(String phoneNumber,
+			OtpPurpose purpose);
+
 	/**
 	 * Same as above, locked ({@code FOR UPDATE}) until the transaction ends, so parallel
 	 * guesses are checked one after another and every attempt is counted.

@@ -4,6 +4,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import com.szammam.AbstractApiTest;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -32,8 +33,15 @@ class OpenApiDocsTest extends AbstractApiTest {
 
 	private static final JsonMapper JSON = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
 
+	private String adminToken;
+
+	@BeforeEach
+	void signInAsAdmin() throws Exception {
+		adminToken = panelUser("ADMIN").access();
+	}
+
 	private ResultActions spec(String group) throws Exception {
-		return mvc.perform(get("/v3/api-docs/" + group)).andExpect(status().isOk());
+		return mvc.perform(bearer(get("/v3/api-docs/" + group), adminToken)).andExpect(status().isOk());
 	}
 
 	@ParameterizedTest
@@ -112,10 +120,24 @@ class OpenApiDocsTest extends AbstractApiTest {
 
 	@Test
 	void swaggerUiIsServed() throws Exception {
-		mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
-		mvc.perform(get("/v3/api-docs/swagger-config"))
+		mvc.perform(bearer(get("/swagger-ui/index.html"), adminToken)).andExpect(status().isOk());
+		mvc.perform(bearer(get("/v3/api-docs/swagger-config"), adminToken))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.urls[*].name", containsInAnyOrder("mobile", "partners", "admin", "landing")));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "/v3/api-docs/admin", "/v3/api-docs/swagger-config", "/swagger-ui/index.html",
+			"/swagger-ui.html", "/actuator/info" })
+	void docsAndInfoRequireAuthentication(String path) throws Exception {
+		mvc.perform(get(path)).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void docsAreNotForNonAdminTokensAndHealthStaysPublic() throws Exception {
+		mvc.perform(bearer(get("/v3/api-docs/admin"), mobileSignIn("+36301110000").access()))
+			.andExpect(status().isUnauthorized());
+		mvc.perform(get("/actuator/health")).andExpect(status().isOk());
 	}
 
 	/** The files Postman imports must match the running API. */

@@ -99,6 +99,16 @@ class MobileAuthApiTest extends AbstractApiTest {
 		requestLoginOtp(MOBILE, phone);
 	}
 
+	@Test
+	void cooldownAlsoAppliesAfterTheCodeWasUsed() throws Exception {
+		String phone = TestData.phone();
+		verifyOtp(phone, requestLoginOtp(MOBILE, phone), "Jan Kowalski").andExpect(status().isOk());
+		mvc.perform(json(post(MOBILE + "/auth/otp/request"), """
+				{"phoneNumber": "%s"}""".formatted(phone)))
+			.andExpect(status().isTooManyRequests())
+			.andExpect(jsonPath("$.code").value("otp_cooldown"));
+	}
+
 	// ------------------------------------------------------------------ verifying a code
 
 	@Test

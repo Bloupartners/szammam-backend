@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,10 +56,15 @@ public class OfferService {
 	@Transactional(readOnly = true)
 	public List<Offer> list(UUID vendorId, OfferStatus status) {
 		Instant now = clock.instant();
-		return offerRepository.findAllByVendorIdOrderByStartsAtDescIdAsc(vendorId)
-			.stream()
-			.filter(offer -> status == null || offer.effectiveStatus(now) == status)
-			.toList();
+		if (status == null) {
+			return offerRepository.findAllByVendorIdOrderByStartsAtDescIdAsc(vendorId);
+		}
+		return switch (status) {
+			case ACTIVE -> offerRepository.findLive(vendorId, OfferStatus.ACTIVE, now);
+			case EXPIRED -> offerRepository.findExpired(vendorId, OfferStatus.EXPIRED, OfferStatus.ACTIVE, now);
+			case SOLD_OUT -> offerRepository.findSoldOut(vendorId, OfferStatus.SOLD_OUT, OfferStatus.ACTIVE, now);
+			default -> offerRepository.findAllByVendorIdAndStatusOrderByStartsAtDescIdAsc(vendorId, status);
+		};
 	}
 
 	@Transactional(readOnly = true)
@@ -168,6 +174,9 @@ public class OfferService {
 	}
 
 	private static void requirePeriod(Offer offer) {
+		// The database keeps microseconds (and rounds), so check what it will store.
+		offer.setStartsAt(offer.getStartsAt().truncatedTo(ChronoUnit.MICROS));
+		offer.setEndsAt(offer.getEndsAt().truncatedTo(ChronoUnit.MICROS));
 		if (!offer.getEndsAt().isAfter(offer.getStartsAt())) {
 			throw ApiException.badRequest("invalid_period", "endsAt must be after startsAt");
 		}

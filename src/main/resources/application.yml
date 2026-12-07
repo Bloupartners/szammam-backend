@@ -39,6 +39,9 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  # Client IP from X-Forwarded-For, trusted only from internal/private proxy addresses (Tomcat RemoteIpValve),
+  # so the rate limit and audit see the client, and a direct caller cannot spoof the header.
+  forward-headers-strategy: native
 
 # OpenAPI specs (/v3/api-docs/{mobile,partners,admin,landing}) and Swagger UI (/swagger-ui.html).
 # Off unless OPENAPI_ENABLED=true; the dev profile turns them on.
@@ -91,8 +94,13 @@ szammam:
     ttl: 30d       # mobile
     web-ttl: 7d    # partners panel, admin panel and landing (cookie)
     reuse-grace: 10s
+  rate-limit:           # per window; per client IP, plus a global limit on code requests
+    window: 1m
+    otp-per-ip: 10
+    login-per-ip: 20
+    otp-global: 200
   login:
-    max-failures: 5       # wrong passwords per account before panel login is locked
+    max-failures: 5      # wrong passwords per account before panel login is locked
     lock-window: 15m
   partners-url: ${PARTNERS_URL:https://partners.szammam.pl}
   openapi:
