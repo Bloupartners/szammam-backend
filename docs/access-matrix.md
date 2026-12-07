@@ -164,7 +164,7 @@ Rules:
 
 ## Menu, stock and offers (`menu_categories`, `menu_items`, `menu_item_allergens`, `stock_levels`, `offers`)
 
-The vendor manages their own in the partners panel (`/vendor/menu/...`, `/vendor/stock`, `/vendor/offers`); an `ADMIN` manages any vendor's in the admin panel (`/vendors/{id}/...`), e.g. to hide an item. Both panels have the same rights on these tables; admins also see `updatedAt`. A `CLOSED` vendor reads but changes nothing (`409 vendor_closed`). Every change is in the audit log. Customers see the menu on mobile in the next round.
+The vendor manages their own in the partners panel (`/vendor/menu/...`, `/vendor/stock`, `/vendor/offers`); an `ADMIN` manages any vendor's in the admin panel (`/vendors/{id}/...`), e.g. to hide an item. Both panels have the same rights on these tables; admins also see `updatedAt`. A `CLOSED` vendor reads but changes nothing (`409 vendor_closed`). Every change is in the audit log. Customers see them read-only on mobile ("Customer catalog" below).
 
 **Menu categories**: `name`, `sortOrder`, `active` — RW. Delete only while no live item is in it (`409 category_in_use`); otherwise move the items or deactivate the category.
 
@@ -217,6 +217,20 @@ Stock is set with one call per item, location and day (`PUT /vendor/stock`): it 
 Offer rules:
 - An `ACTIVE` offer whose `endsAt` has passed is shown and treated as `EXPIRED`; one that reached its `quantityLimit` as `SOLD_OUT` (orders, phase E).
 - `SOLD_OUT`, `EXPIRED` and `CANCELLED` offers are read-only (`409 offer_closed`); a change not allowed in the current status is `409 offer_locked`.
+
+## Customer catalog (mobile, read-only)
+
+`GET /api/mobile/v1/vendors/...`, open without signing in. Only `ACTIVE` vendors are visible; any other is `404`.
+
+| Shown | Never shown |
+|---|---|
+| vendor: `name`, `description`, `logoUrl`, food type codes, `offersPickup`, `offersDelivery`, `acceptsCash`, `deliveryFee`, `minOrderAmount`, `deliveryRadiusKm` | `legalName`, `taxId`, contact phone and e-mail, `commissionRate`, `bankAccount`, `status`, approval, timestamps |
+| active locations: name, kind, address, coordinates | inactive locations, vehicles, couriers |
+| weekly schedule at active locations, not past `validTo` | vehicle of an entry |
+| active categories; available, not deleted items in them or in none: name, description, gross price, currency, food type, allergens, image | `vatRate`, unavailable items, items of inactive categories |
+| `ACTIVE` offers not ended or sold out, on visible items: title, description, regular and offer price, quantity left, start, end | drafts, cancelled, expired, sold out, `quantitySold` |
+
+Search is by vendor name only, and the list is always by name (a client `sort` is ignored), so nothing hidden can be inferred from the order. Daily stock is not shown yet.
 
 ## Orders (`orders`, `order_items`, `order_status_history`, `pickup_codes`, `deliveries`, `payments`, `commissions`)
 

@@ -13,6 +13,9 @@
     "description" : "Own app installs and push tokens",
     "name" : "Devices"
   }, {
+    "description" : "Vendors, menus and offers; no sign-in needed",
+    "name" : "Catalog"
+  }, {
     "description" : "Own active sessions on every surface",
     "name" : "Sessions"
   }, {
@@ -1010,6 +1013,198 @@
         "summary" : "End one session",
         "tags" : [ "Sessions" ]
       }
+    },
+    "/api/mobile/v1/vendors" : {
+      "get" : {
+        "description" : "By name; q matches part of the name. Any sort parameter is ignored; size at most 100.",
+        "operationId" : "vendors",
+        "parameters" : [ {
+          "description" : "Part of the vendor name",
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Food type code",
+          "in" : "query",
+          "name" : "foodType",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseCustomerVendorView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Active vendors",
+        "tags" : [ "Catalog" ]
+      }
+    },
+    "/api/mobile/v1/vendors/{id}" : {
+      "get" : {
+        "description" : "With its active locations and the weekly schedule in force.",
+        "operationId" : "vendor",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerVendorDetailsView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Not Found. `code`: `not_found`"
+          }
+        },
+        "security" : [ ],
+        "summary" : "One vendor",
+        "tags" : [ "Catalog" ]
+      }
+    },
+    "/api/mobile/v1/vendors/{id}/menu" : {
+      "get" : {
+        "description" : "Active categories in menu order and available items by name; an item with categoryId null has no category.",
+        "operationId" : "menu",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerMenuView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Not Found. `code`: `not_found`"
+          }
+        },
+        "security" : [ ],
+        "summary" : "A vendor's menu",
+        "tags" : [ "Catalog" ]
+      }
+    },
+    "/api/mobile/v1/vendors/{id}/offers" : {
+      "get" : {
+        "description" : "Published offers not yet ended or sold out, newest start first; startsAt in the future means announced.",
+        "operationId" : "offers",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CustomerOfferView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Not Found. `code`: `not_found`"
+          }
+        },
+        "security" : [ ],
+        "summary" : "A vendor's offers",
+        "tags" : [ "Catalog" ]
+      }
     }
   },
   "components" : {
@@ -1063,6 +1258,175 @@
           }
         }
       },
+      "CustomerCategoryView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CustomerLocationView" : {
+        "type" : "object",
+        "properties" : {
+          "addressLine" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "FIXED_POINT", "ROUTE_STOP" ]
+          },
+          "latitude" : {
+            "type" : "number"
+          },
+          "longitude" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "postalCode" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CustomerMenuItemView" : {
+        "type" : "object",
+        "properties" : {
+          "allergens" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "foodType" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "imageUrl" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "price" : {
+            "type" : "number"
+          }
+        }
+      },
+      "CustomerMenuView" : {
+        "type" : "object",
+        "properties" : {
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CustomerCategoryView"
+            }
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CustomerMenuItemView"
+            }
+          }
+        }
+      },
+      "CustomerOfferView" : {
+        "type" : "object",
+        "properties" : {
+          "currency" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "endsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "menuItemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "offerPrice" : {
+            "type" : "number"
+          },
+          "quantityLeft" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "regularPrice" : {
+            "type" : "number"
+          },
+          "startsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CustomerScheduleView" : {
+        "type" : "object",
+        "properties" : {
+          "endTime" : {
+            "type" : "string",
+            "example" : "15:00"
+          },
+          "locationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "startTime" : {
+            "type" : "string",
+            "example" : "11:00"
+          },
+          "validFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "validTo" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "weekday" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "CustomerUserView" : {
         "type" : "object",
         "properties" : {
@@ -1094,6 +1458,68 @@
             "items" : {
               "type" : "string"
             }
+          }
+        }
+      },
+      "CustomerVendorDetailsView" : {
+        "type" : "object",
+        "properties" : {
+          "locations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CustomerLocationView"
+            }
+          },
+          "schedule" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CustomerScheduleView"
+            }
+          },
+          "vendor" : {
+            "$ref" : "#/components/schemas/CustomerVendorView"
+          }
+        }
+      },
+      "CustomerVendorView" : {
+        "type" : "object",
+        "properties" : {
+          "acceptsCash" : {
+            "type" : "boolean"
+          },
+          "deliveryFee" : {
+            "type" : "number"
+          },
+          "deliveryRadiusKm" : {
+            "type" : "number"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "foodTypes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "logoUrl" : {
+            "type" : "string"
+          },
+          "minOrderAmount" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "offersDelivery" : {
+            "type" : "boolean"
+          },
+          "offersPickup" : {
+            "type" : "boolean"
           }
         }
       },
@@ -1194,6 +1620,33 @@
           },
           "pushToken" : {
             "type" : "string"
+          }
+        }
+      },
+      "PageResponseCustomerVendorView" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CustomerVendorView"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

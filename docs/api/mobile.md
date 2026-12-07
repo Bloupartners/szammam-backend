@@ -21,6 +21,10 @@ Any **active** user can use the app with the same account, whatever their roles:
 | PATCH / DELETE | `/devices/{id}` | Bearer | 200 / 204 | Heartbeat and push-token update; remove |
 | GET | `/sessions` | Bearer | 200 | Own active sessions (all surfaces) |
 | DELETE | `/sessions/{id}` | Bearer | 204 | End one session (e.g. "sign out the other phone") |
+| GET | `/vendors` | – | 200 | Active vendors (search, food type, pages) |
+| GET | `/vendors/{id}` | – | 200 | One vendor with its locations and weekly schedule |
+| GET | `/vendors/{id}/menu` | – | 200 | The vendor's menu |
+| GET | `/vendors/{id}/offers` | – | 200 | The vendor's live and announced offers |
 
 ## Types
 
@@ -78,6 +82,17 @@ Limits: see [SMS codes](README.md#sms-codes) (`otp_cooldown`, `otp_limit`, `otp_
 - Call `POST /auth/refresh` `{ "refreshToken" }` shortly before `expiresIn` runs out, or on a `401`. Store **both** new tokens; the old refresh token stops working.
 - Never run two refreshes at once. A replaced token used again later counts as stolen and signs the user out everywhere.
 - `POST /auth/logout` `{ "refreshToken" }` ends this session and its access token. Unknown tokens are ignored (`204`).
+
+## Catalog
+
+Open without signing in (a token, if sent, changes nothing). Only `ACTIVE` vendors exist here: any other vendor, and its menu and offers, is `404 not_found`. Never shown: commission, bank account, NIP, legal name, contact data, status, audit fields.
+
+- `GET /vendors?q=&foodType=&page=&size=` → `Page<CustomerVendor>`, by name. `q`: part of the name; `foodType`: a food type code. `sort` is ignored.
+- `GET /vendors/{id}` → `{ vendor, locations, schedule }`: active locations by name; weekly entries (`weekday` 1 = Monday, Warsaw `HH:mm`) at active locations, not yet past `validTo`.
+- `GET /vendors/{id}/menu` → `{ categories, items }`: active categories in menu order; available items by name, with `categoryId` (`null` = no category), gross `price` and `currency`, `foodType`, `allergens` (codes, label order). Items in an inactive category are hidden.
+- `GET /vendors/{id}/offers` → `CustomerOffer[]`, newest start first: published offers not yet ended or sold out, for items on the menu. `startsAt` in the future = announced, not yet on sale; `regularPrice` vs `offerPrice`; `quantityLeft` (`null` = no limit).
+
+Ordering (cart, checkout) is the next round.
 
 ## Own account
 
