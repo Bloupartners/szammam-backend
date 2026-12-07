@@ -6,18 +6,23 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import com.szammam.AbstractApiTest;
+import com.szammam.common.persistence.TransactionLocks;
 import com.szammam.common.web.ApiException;
 import com.szammam.order.service.OrderService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -36,6 +41,12 @@ class OrdersApiTest extends AbstractApiTest {
 
 	@Autowired
 	private OrderService orderService;
+
+	@Autowired
+	private TransactionLocks locks;
+
+	@Autowired
+	private PlatformTransactionManager transactionManager;
 
 	/**
 	 * An order as the customer app will place it (next round): inserted straight into the
@@ -490,6 +501,42 @@ class OrdersApiTest extends AbstractApiTest {
 		assertThat(
 				jdbc.queryForObject("SELECT used_at IS NULL FROM pickup_codes WHERE order_id = ?", Boolean.class, id))
 			.isTrue();
+	}
+
+	@Test
+	void aScanWaitingForThePickupLockSeesTheOrderCancelledMeanwhileAndCountsNoFailure() throws Exception {
+		TestVendor owner = vendor().create();
+		UUID id = pickupOrder(owner, "ready");
+		TransactionTemplate tx = new TransactionTemplate(transactionManager);
+		CompletableFuture<Object> scan = new CompletableFuture<>();
+		tx.executeWithoutResult(status -> {
+			locks.lock("pickup:" + id);
+			ExecutorService executor = Executors.newSingleThreadExecutor();
+			scan.completeAsync(() -> {
+				try {
+					orderService.scanPickupCode(owner.owner().id(), owner.id(), id, "000000");
+					return null;
+				}
+				catch (ApiException e) {
+					return e;
+				}
+			}, executor);
+			executor.shutdown();
+			try {
+				Thread.sleep(500); // let the scan reach the lock
+			}
+			catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+			jdbc.update("UPDATE orders SET status = 'cancelled', cancelled_at = now() WHERE id = ?", id);
+		});
+
+		assertThat(scan.get(10, TimeUnit.SECONDS)).isInstanceOfSatisfying(ApiException.class,
+				e -> assertThat(e.getCode()).isEqualTo("invalid_status_transition"));
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM audit_logs WHERE action = 'pickup_code_failed' AND entity_id = ?", Integer.class,
+				id.toString()))
+			.isZero();
 	}
 
 	@Test

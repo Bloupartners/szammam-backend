@@ -273,6 +273,9 @@ public class OrderService {
 	 */
 	@Transactional(noRollbackFor = ApiException.class)
 	public OrderDetails scanPickupCode(UUID actorId, UUID vendorId, UUID id, String code) {
+		// lock before loading: a status read taken earlier may be stale once the lock is
+		// won
+		locks.lock("pickup:" + id);
 		Order order = loadLocked(vendorId, id);
 		if (order.getFulfillmentType() != FulfillmentType.PICKUP) {
 			throw ApiException.conflict("not_a_pickup", "Delivery orders have no pickup code");
@@ -280,7 +283,6 @@ public class OrderService {
 		if (order.getStatus() != OrderStatus.READY) {
 			throw invalidTransition(order.getStatus(), OrderStatus.COMPLETED);
 		}
-		locks.lock("pickup:" + id);
 		Instant now = clock.instant();
 		List<AuditLog> failures = auditService.recent(PICKUP_CODE_FAILED, ENTITY, id, now.minus(CODE_LOCK_WINDOW));
 		if (failures.size() >= MAX_CODE_FAILURES) {
