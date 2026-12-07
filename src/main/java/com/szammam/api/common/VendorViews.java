@@ -155,9 +155,10 @@ public final class VendorViews {
 			Set<@NotBlank String> foodTypes) {
 
 		public VendorService.VendorChanges toChanges() {
-			return new VendorService.VendorChanges(name, legalName, taxId, description, logoUrl, contactPhone,
+			return new AdminUpdateVendorRequest(name, contactPhone, null, legalName, taxId, description, logoUrl,
 					contactEmail, offersPickup, offersDelivery, acceptsCash, deliveryFee, minOrderAmount,
-					deliveryRadiusKm, null, bankAccount, foodTypes);
+					deliveryRadiusKm, bankAccount, foodTypes)
+				.toChanges();
 		}
 	}
 
