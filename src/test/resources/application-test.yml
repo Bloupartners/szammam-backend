@@ -4,6 +4,12 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+spring:
+  datasource:
+    hikari:
+      # every cached test context keeps its own pool open to the one shared container
+      maximum-pool-size: 3
+      minimum-idle: 0
 szammam:
   notifications:
     log-only: true   # API tests replace the senders with mocks; the context test uses the logging ones
