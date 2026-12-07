@@ -8,7 +8,7 @@
 # The app joins szammam-db's Docker network and reaches the database as db:5432.
 # Optional settings come from a .env file next to this one (git-ignored), for example:
 #   SZAMMAM_OWNER_PHONE_NUMBER=+48500000101   # first OWNER, created on startup while none exists
-#   SZAMMAM_OWNER_PASSWORD=owner-password-1
+#   SZAMMAM_OWNER_PASSWORD=<generate 20+ chars>   # e.g. openssl rand -base64 24
 #   DB_PASSWORD=...                          # szammam-db's SZAMMAM_APP_PASSWORD, if not the dev default
 name: szammam-backend
 
