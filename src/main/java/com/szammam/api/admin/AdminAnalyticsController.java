@@ -4,9 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import com.szammam.analytics.domain.Payout;
 import com.szammam.analytics.domain.PayoutStatus;
-import com.szammam.analytics.repository.PayoutRepository;
 import com.szammam.analytics.service.AnalyticsService;
 import com.szammam.api.common.AnalyticsViews.AdminPayoutView;
 import com.szammam.api.common.AnalyticsViews.AdminSalesView;
@@ -22,7 +20,6 @@ import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -37,8 +34,6 @@ import org.springframework.web.bind.annotation.RestController;
 class AdminAnalyticsController {
 
 	private final AnalyticsService analyticsService;
-
-	private final PayoutRepository payoutRepository;
 
 	@Operation(summary = "Platform summary",
 			description = "Orders placed in the period (Warsaw days, inclusive; default the last 30 days, at most 366); GMV and commission from completed orders. vendorId: one vendor only.")
@@ -96,14 +91,7 @@ class AdminAnalyticsController {
 	PageResponse<AdminPayoutView> payouts(@RequestParam(required = false) UUID vendorId,
 			@RequestParam(required = false) PayoutStatus status, @ParameterObject @PageableDefault(size = 20,
 					sort = "periodStart", direction = Sort.Direction.DESC) Pageable pageable) {
-		Specification<Payout> spec = Specification.unrestricted();
-		if (vendorId != null) {
-			spec = spec.and((root, query, cb) -> cb.equal(root.get("vendorId"), vendorId));
-		}
-		if (status != null) {
-			spec = spec.and((root, query, cb) -> cb.equal(root.get("status"), status));
-		}
-		return PageResponse.of(payoutRepository.findAll(spec, pageable), AdminPayoutView::from);
+		return PageResponse.of(analyticsService.payouts(vendorId, status, pageable), AdminPayoutView::from);
 	}
 
 }

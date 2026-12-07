@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import com.szammam.analytics.repository.PayoutRepository;
 import com.szammam.analytics.service.AnalyticsService;
 import com.szammam.api.common.AnalyticsViews.PayoutView;
 import com.szammam.api.common.AnalyticsViews.TopItemView;
@@ -17,6 +16,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,8 +34,6 @@ class PartnersAnalyticsController {
 	private final VendorService vendorService;
 
 	private final AnalyticsService analyticsService;
-
-	private final PayoutRepository payoutRepository;
 
 	private UUID own(AuthUser me) {
 		return vendorService.getOwn(me.id()).getId();
@@ -81,7 +80,8 @@ class PartnersAnalyticsController {
 	@ApiErrors({ "no_vendor" })
 	@GetMapping("/payouts")
 	List<PayoutView> payouts(@AuthenticationPrincipal AuthUser me) {
-		return payoutRepository.findAllByVendorIdOrderByPeriodStartDescIdAsc(own(me))
+		return analyticsService
+			.payouts(own(me), null, Pageable.unpaged(Sort.by(Sort.Order.desc("periodStart"), Sort.Order.asc("id"))))
 			.stream()
 			.map(PayoutView::from)
 			.toList();
