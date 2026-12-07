@@ -39,10 +39,15 @@ public class AnalyticsService {
 	static final int DEFAULT_LIMIT = 10;
 	static final int MAX_LIMIT = 50;
 
-	/** Placed in the period (Warsaw days), optionally one vendor's. */
-	private static final String IN_PERIOD = """
-			(o.placed_at AT TIME ZONE 'Europe/Warsaw')::date BETWEEN :from AND :to
-			AND (CAST(:vendorId AS uuid) IS NULL OR o.vendor_id = CAST(:vendorId AS uuid))""";
+	/**
+	 * Sargable: raw placed_at against [:start, :end); vendor predicate only when
+	 * filtering.
+	 */
+	private static String inPeriod(UUID vendorId) {
+		// leading space: text blocks strip the trailing space of "AND "
+		return " o.placed_at >= :start AND o.placed_at < :end"
+				+ (vendorId == null ? "" : " AND o.vendor_id = :vendorId");
+	}
 
 	private final NamedParameterJdbcTemplate jdbc;
 
@@ -97,7 +102,7 @@ public class AnalyticsService {
 		BigDecimal[] revenue = { BigDecimal.ZERO };
 		jdbc.query(
 				"SELECT o.status::text AS status, count(*) AS n, coalesce(sum(o.total), 0) AS total FROM orders o WHERE "
-						+ IN_PERIOD + " GROUP BY o.status",
+						+ inPeriod(vendorId) + " GROUP BY o.status",
 				params, row -> {
 					OrderStatus status = OrderStatus.valueOf(row.getString("status").toUpperCase());
 					byStatus.put(status, row.getLong("n"));
@@ -109,10 +114,10 @@ public class AnalyticsService {
 		long completed = byStatus.get(OrderStatus.COMPLETED);
 		BigDecimal commission = jdbc.queryForObject("""
 				SELECT coalesce(sum(c.amount), 0) FROM commissions c JOIN orders o ON o.id = c.order_id
-				WHERE o.status = 'completed' AND """ + IN_PERIOD, params, BigDecimal.class);
-		long activeVendors = jdbc.queryForObject(
-				"SELECT count(DISTINCT o.vendor_id) FROM orders o WHERE o.status = 'completed' AND " + IN_PERIOD,
-				params, Long.class);
+				WHERE o.status = 'completed' AND """ + inPeriod(vendorId), params, BigDecimal.class);
+		long activeVendors = jdbc
+			.queryForObject("SELECT count(DISTINCT o.vendor_id) FROM orders o WHERE o.status = 'completed' AND "
+					+ inPeriod(vendorId), params, Long.class);
 		long lost = byStatus.get(OrderStatus.CANCELLED) + byStatus.get(OrderStatus.REJECTED)
 				+ byStatus.get(OrderStatus.NO_SHOW);
 		return new Summary(period, orders, byStatus, completed, money(revenue[0]), completed == 0
@@ -134,10 +139,11 @@ public class AnalyticsService {
 		jdbc.query("""
 				SELECT date_trunc(:unit, o.placed_at AT TIME ZONE 'Europe/Warsaw')::date AS period, count(*) AS n,
 				       sum(o.total) AS total
-				FROM orders o WHERE o.status = 'completed' AND """ + IN_PERIOD + " GROUP BY 1", params, row -> {
-			LocalDate day = row.getObject("period", LocalDate.class);
-			found.put(day, new SalesPoint(day, row.getLong("n"), money(row.getBigDecimal("total"))));
-		});
+				FROM orders o WHERE o.status = 'completed' AND """ + inPeriod(vendorId) + " GROUP BY 1", params,
+				row -> {
+					LocalDate day = row.getObject("period", LocalDate.class);
+					found.put(day, new SalesPoint(day, row.getLong("n"), money(row.getBigDecimal("total"))));
+				});
 		List<SalesPoint> series = new ArrayList<>();
 		LocalDate cursor = groupBy == GroupBy.WEEK
 				? period.from().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)) : period.from();
@@ -155,7 +161,7 @@ public class AnalyticsService {
 				SELECT oi.menu_item_id, (array_agg(oi.item_name ORDER BY o.placed_at DESC))[1] AS item_name,
 				       sum(oi.quantity) AS quantity, sum(oi.line_total) AS revenue
 				FROM order_items oi JOIN orders o ON o.id = oi.order_id
-				WHERE o.status = 'completed' AND """ + IN_PERIOD + """
+				WHERE o.status = 'completed' AND """ + inPeriod(vendorId) + """
 
 				GROUP BY oi.menu_item_id
 				ORDER BY sum(oi.quantity) DESC, sum(oi.line_total) DESC, oi.menu_item_id
@@ -165,11 +171,12 @@ public class AnalyticsService {
 
 	/** ADMIN: vendors by GMV of completed orders. */
 	public List<TopVendor> topVendors(Period period, Integer limit) {
-		MapSqlParameterSource params = params(null, period).addValue("limit", limit(limit));
+		UUID vendorId = null;
+		MapSqlParameterSource params = params(vendorId, period).addValue("limit", limit(limit));
 		return jdbc.query("""
 				SELECT o.vendor_id, v.name, count(*) AS n, sum(o.total) AS gmv, coalesce(sum(c.amount), 0) AS commission
 				FROM orders o JOIN vendors v ON v.id = o.vendor_id LEFT JOIN commissions c ON c.order_id = o.id
-				WHERE o.status = 'completed' AND """ + IN_PERIOD + """
+				WHERE o.status = 'completed' AND """ + inPeriod(vendorId) + """
 
 				GROUP BY o.vendor_id, v.name
 				ORDER BY sum(o.total) DESC, o.vendor_id
@@ -179,9 +186,10 @@ public class AnalyticsService {
 	}
 
 	private static MapSqlParameterSource params(UUID vendorId, Period period) {
-		return new MapSqlParameterSource().addValue("from", period.from())
-			.addValue("to", period.to())
-			.addValue("vendorId", vendorId == null ? null : vendorId.toString());
+		MapSqlParameterSource params = new MapSqlParameterSource()
+			.addValue("start", period.from().atStartOfDay(ZONE).toOffsetDateTime())
+			.addValue("end", period.to().plusDays(1).atStartOfDay(ZONE).toOffsetDateTime());
+		return vendorId == null ? params : params.addValue("vendorId", vendorId);
 	}
 
 	private static int limit(Integer limit) {
