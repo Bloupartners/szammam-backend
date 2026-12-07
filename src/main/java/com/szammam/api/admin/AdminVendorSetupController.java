@@ -64,15 +64,14 @@ class AdminVendorSetupController {
 	@Operation(summary = "A vendor's locations", description = "By name; inactive ones included.")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/locations")
-	List<AdminLocationView> locations(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId) {
+	List<AdminLocationView> locations(@PathVariable UUID vendorId) {
 		return setupService.locations(vendor(vendorId)).stream().map(AdminLocationView::from).toList();
 	}
 
 	@Operation(summary = "One location of a vendor")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/locations/{id}")
-	AdminLocationView location(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
-			@PathVariable UUID id) {
+	AdminLocationView location(@PathVariable UUID vendorId, @PathVariable UUID id) {
 		return AdminLocationView.from(setupService.location(vendor(vendorId), id));
 	}
 
@@ -113,14 +112,14 @@ class AdminVendorSetupController {
 	@Operation(summary = "A vendor's vehicles", description = "By name; inactive ones included.")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/vehicles")
-	List<AdminVehicleView> vehicles(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId) {
+	List<AdminVehicleView> vehicles(@PathVariable UUID vendorId) {
 		return setupService.vehicles(vendor(vendorId)).stream().map(AdminVehicleView::from).toList();
 	}
 
 	@Operation(summary = "One vehicle of a vendor")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/vehicles/{id}")
-	AdminVehicleView vehicle(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId, @PathVariable UUID id) {
+	AdminVehicleView vehicle(@PathVariable UUID vendorId, @PathVariable UUID id) {
 		return AdminVehicleView.from(setupService.vehicle(vendor(vendorId), id));
 	}
 
@@ -161,15 +160,14 @@ class AdminVendorSetupController {
 	@Operation(summary = "A vendor's weekly schedule", description = "By weekday (1 = Monday), then start time.")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/schedules")
-	List<AdminScheduleView> schedule(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId) {
+	List<AdminScheduleView> schedule(@PathVariable UUID vendorId) {
 		return setupService.schedule(vendor(vendorId)).stream().map(AdminScheduleView::from).toList();
 	}
 
 	@Operation(summary = "One schedule entry of a vendor")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/schedules/{id}")
-	AdminScheduleView scheduleEntry(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
-			@PathVariable UUID id) {
+	AdminScheduleView scheduleEntry(@PathVariable UUID vendorId, @PathVariable UUID id) {
 		return AdminScheduleView.from(setupService.scheduleEntry(vendor(vendorId), id));
 	}
 
