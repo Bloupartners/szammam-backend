@@ -24,8 +24,8 @@ import org.testcontainers.utility.MountableFile;
  *
  * <p>
  * Where szammam-db is found, first match wins: {@code -Dszammam.db.dir}, env
- * {@code SZAMMAM_DB_DIR}, {@code ../szammam-db} (if it has {@code db/migration}),
- * {@code ~/Downloads/szammam-db/szammam-db}. Requires a running Docker daemon.
+ * {@code SZAMMAM_DB_DIR}, {@code ../szammam-db} (if it has {@code db/migration}).
+ * Requires a running Docker daemon.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
@@ -53,6 +53,11 @@ public class TestcontainersConfiguration {
 	 */
 	static synchronized PostgreSQLContainer sharedContainer() throws Exception {
 		if (sharedContainer != null) {
+			if (!sharedContainer.isRunning()) {
+				// Recreating it would orphan the databases of contexts already cached.
+				throw new IllegalStateException("The shared postgres:18 test container stopped mid-run. "
+						+ "Check Docker Desktop (Resource Saver off, enough memory) and run the tests again.");
+			}
 			return sharedContainer;
 		}
 		Path dbDir = locateSzammamDb();
@@ -99,8 +104,7 @@ public class TestcontainersConfiguration {
 
 	static Path locateSzammamDb() {
 		Stream<String> candidates = Stream.of(System.getProperty("szammam.db.dir"), System.getenv("SZAMMAM_DB_DIR"),
-				"../szammam-db",
-				Path.of(System.getProperty("user.home"), "Downloads", "szammam-db", "szammam-db").toString());
+				"../szammam-db");
 		return candidates.filter(candidate -> candidate != null && !candidate.isBlank())
 			.map(candidate -> Path.of(candidate).toAbsolutePath().normalize())
 			.filter(dir -> Files.isDirectory(dir.resolve("db/migration")))

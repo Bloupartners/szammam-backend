@@ -6,9 +6,10 @@
 #   docker compose up --build        (add -d to run in the background; docker compose logs -f app for the log)
 #
 # The app joins szammam-db's Docker network and reaches the database as db:5432.
-# Optional settings come from a .env file next to this one (git-ignored), for example:
+# Settings come from a .env file next to this one (git-ignored). JWT_SECRET is required; the rest are optional:
+#   JWT_SECRET=...                           # openssl rand -base64 48
 #   SZAMMAM_OWNER_PHONE_NUMBER=+48500000101   # first OWNER, created on startup while none exists
-#   SZAMMAM_OWNER_PASSWORD=owner-password-1
+#   SZAMMAM_OWNER_PASSWORD=<generate 20+ chars>   # e.g. openssl rand -base64 24
 #   DB_PASSWORD=...                          # szammam-db's SZAMMAM_APP_PASSWORD, if not the dev default
 name: szammam-backend
 
@@ -22,6 +23,8 @@ services:
         required: false
     environment:
       SPRING_PROFILES_ACTIVE: dev
+      # Never the dev profile's public default secret in a container: set JWT_SECRET in .env (openssl rand -base64 48).
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env, e.g. openssl rand -base64 48}
       DB_URL: jdbc:postgresql://db:5432/szammam
       TZ: UTC
     ports:

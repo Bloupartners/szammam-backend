@@ -11,12 +11,17 @@ import com.szammam.api.common.AnalyticsViews.TopItemView;
 import com.szammam.api.common.AnalyticsViews.VendorSalesView;
 import com.szammam.api.common.AnalyticsViews.VendorSummaryView;
 import com.szammam.api.docs.ApiErrors;
+import com.szammam.common.web.PageResponse;
 import com.szammam.security.AuthUser;
 import com.szammam.vendor.service.VendorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -74,14 +79,13 @@ class PartnersAnalyticsController {
 			.toList();
 	}
 
-	@Operation(summary = "Own payouts", description = "Newest period first. Created by settlement; read-only.")
-	@ApiErrors({ "no_vendor" })
+	@Operation(summary = "Own payouts",
+			description = "Newest period first by default. Created by settlement; read-only.")
+	@ApiErrors({ "no_vendor", "invalid_sort" })
 	@GetMapping("/payouts")
-	List<PayoutView> payouts(@AuthenticationPrincipal AuthUser me) {
-		return payoutRepository.findAllByVendorIdOrderByPeriodStartDescIdAsc(vendorService.ownId(me.id()))
-			.stream()
-			.map(PayoutView::from)
-			.toList();
+	PageResponse<PayoutView> payouts(@AuthenticationPrincipal AuthUser me, @ParameterObject @PageableDefault(size = 20,
+			sort = "periodStart", direction = Sort.Direction.DESC) Pageable pageable) {
+		return PageResponse.of(payoutRepository.findAllByVendorId(vendorService.ownId(me.id()), pageable), PayoutView::from);
 	}
 
 }

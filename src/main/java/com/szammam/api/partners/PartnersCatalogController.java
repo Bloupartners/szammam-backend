@@ -1,10 +1,10 @@
 package com.szammam.api.partners;
 
-import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import com.szammam.api.common.CatalogEndpoints;
 import com.szammam.api.common.CatalogViews.CategoryView;
 import com.szammam.api.common.CatalogViews.CreateCategoryRequest;
 import com.szammam.api.common.CatalogViews.CreateMenuItemRequest;
@@ -32,7 +32,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -55,18 +54,20 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Menu, stock and offers", description = "What the vendor sells")
 @RestController
 @RequestMapping("/api/partners/v1/vendor")
-@RequiredArgsConstructor
 class PartnersCatalogController {
 
 	private static final String BASE = "/api/partners/v1/vendor";
 
 	private final VendorService vendorService;
 
-	private final MenuService menuService;
+	private final CatalogEndpoints<CategoryView, MenuItemView, StockView, OfferView> catalog;
 
-	private final StockService stockService;
-
-	private final OfferService offerService;
+	PartnersCatalogController(VendorService vendorService, MenuService menuService, StockService stockService,
+			OfferService offerService) {
+		this.vendorService = vendorService;
+		this.catalog = new CatalogEndpoints<>(menuService, stockService, offerService, CategoryView::from,
+				MenuItemView::from, StockView::from, OfferView::from);
+	}
 
 	// ------------------------------------------------------------------ categories
 
@@ -74,14 +75,14 @@ class PartnersCatalogController {
 	@ApiErrors({ "no_vendor" })
 	@GetMapping("/menu/categories")
 	List<CategoryView> categories(@AuthenticationPrincipal AuthUser me) {
-		return menuService.categories(vendorService.ownId(me.id())).stream().map(CategoryView::from).toList();
+		return catalog.categories(vendorService.ownId(me.id()));
 	}
 
 	@Operation(summary = "One own menu category")
 	@ApiErrors({ "no_vendor", "not_found" })
 	@GetMapping("/menu/categories/{id}")
 	CategoryView category(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-		return CategoryView.from(menuService.category(vendorService.ownId(me.id()), id));
+		return catalog.category(vendorService.ownId(me.id()), id);
 	}
 
 	@Operation(summary = "Add a menu category")
@@ -92,9 +93,7 @@ class PartnersCatalogController {
 	@PostMapping("/menu/categories")
 	ResponseEntity<CategoryView> createCategory(@AuthenticationPrincipal AuthUser me,
 			@Valid @RequestBody CreateCategoryRequest request) {
-		var category = menuService.createCategory(me.id(), vendorService.ownIdForChange(me.id()), request.toChanges());
-		return ResponseEntity.created(URI.create(BASE + "/menu/categories/" + category.getId()))
-			.body(CategoryView.from(category));
+		return catalog.createCategory(me.id(), vendorService.ownIdForChange(me.id()), request, BASE);
 	}
 
 	@Operation(summary = "Change a menu category")
@@ -102,8 +101,7 @@ class PartnersCatalogController {
 	@PatchMapping("/menu/categories/{id}")
 	CategoryView updateCategory(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
 			@Valid @RequestBody UpdateCategoryRequest request) {
-		return CategoryView
-			.from(menuService.updateCategory(me.id(), vendorService.ownIdForChange(me.id()), id, request.toChanges()));
+		return catalog.updateCategory(me.id(), vendorService.ownIdForChange(me.id()), id, request);
 	}
 
 	@Operation(summary = "Delete an empty menu category",
@@ -112,7 +110,7 @@ class PartnersCatalogController {
 	@DeleteMapping("/menu/categories/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteCategory(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-		menuService.deleteCategory(me.id(), vendorService.ownIdForChange(me.id()), id);
+		catalog.deleteCategory(me.id(), vendorService.ownIdForChange(me.id()), id);
 	}
 
 	// ------------------------------------------------------------------ items
@@ -121,14 +119,14 @@ class PartnersCatalogController {
 	@ApiErrors({ "no_vendor" })
 	@GetMapping("/menu/items")
 	List<MenuItemView> items(@AuthenticationPrincipal AuthUser me, @RequestParam(required = false) UUID categoryId) {
-		return menuService.items(vendorService.ownId(me.id()), categoryId).stream().map(MenuItemView::from).toList();
+		return catalog.items(vendorService.ownId(me.id()), categoryId);
 	}
 
 	@Operation(summary = "One own menu item")
 	@ApiErrors({ "no_vendor", "not_found" })
 	@GetMapping("/menu/items/{id}")
 	MenuItemView item(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-		return MenuItemView.from(menuService.item(vendorService.ownId(me.id()), id));
+		return catalog.item(vendorService.ownId(me.id()), id);
 	}
 
 	@Operation(summary = "Add a menu item",
@@ -140,8 +138,7 @@ class PartnersCatalogController {
 	@PostMapping("/menu/items")
 	ResponseEntity<MenuItemView> createItem(@AuthenticationPrincipal AuthUser me,
 			@Valid @RequestBody CreateMenuItemRequest request) {
-		var item = menuService.createItem(me.id(), vendorService.ownIdForChange(me.id()), request.toChanges());
-		return ResponseEntity.created(URI.create(BASE + "/menu/items/" + item.getId())).body(MenuItemView.from(item));
+		return catalog.createItem(me.id(), vendorService.ownIdForChange(me.id()), request, BASE);
 	}
 
 	@Operation(summary = "Change a menu item",
@@ -150,8 +147,7 @@ class PartnersCatalogController {
 	@PatchMapping("/menu/items/{id}")
 	MenuItemView updateItem(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
 			@Valid @RequestBody UpdateMenuItemRequest request) {
-		return MenuItemView
-			.from(menuService.updateItem(me.id(), vendorService.ownIdForChange(me.id()), id, request.toChanges()));
+		return catalog.updateItem(me.id(), vendorService.ownIdForChange(me.id()), id, request);
 	}
 
 	@Operation(summary = "Delete a menu item",
@@ -160,7 +156,7 @@ class PartnersCatalogController {
 	@DeleteMapping("/menu/items/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteItem(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-		menuService.deleteItem(me.id(), vendorService.ownIdForChange(me.id()), id);
+		catalog.deleteItem(me.id(), vendorService.ownIdForChange(me.id()), id);
 	}
 
 	// ------------------------------------------------------------------ stock
@@ -173,10 +169,7 @@ class PartnersCatalogController {
 			@Parameter(description = "yyyy-MM-dd; default today in Warsaw") @RequestParam(
 					required = false) LocalDate date,
 			@RequestParam(required = false) UUID menuItemId, @RequestParam(required = false) UUID locationId) {
-		return stockService.list(vendorService.ownId(me.id()), date, menuItemId, locationId)
-			.stream()
-			.map(StockView::from)
-			.toList();
+		return catalog.stock(vendorService.ownId(me.id()), date, menuItemId, locationId);
 	}
 
 	@Operation(summary = "Set the stock of an item for a day",
@@ -184,8 +177,7 @@ class PartnersCatalogController {
 	@ApiErrors({ "no_vendor", "vendor_closed", "not_found", "stock_below_committed" })
 	@PutMapping("/stock")
 	StockView setStock(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody SetStockRequest request) {
-		return StockView.from(stockService.set(me.id(), vendorService.ownIdForChange(me.id()), request.menuItemId(),
-				request.locationId(), request.date(), request.quantityTotal()));
+		return catalog.setStock(me.id(), vendorService.ownIdForChange(me.id()), request);
 	}
 
 	@Operation(summary = "Delete unused stock", description = "Only while nothing is reserved or sold.")
@@ -193,7 +185,7 @@ class PartnersCatalogController {
 	@DeleteMapping("/stock/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteStock(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-		stockService.delete(me.id(), vendorService.ownIdForChange(me.id()), id);
+		catalog.deleteStock(me.id(), vendorService.ownIdForChange(me.id()), id);
 	}
 
 	// ------------------------------------------------------------------ offers
@@ -203,18 +195,14 @@ class PartnersCatalogController {
 	@ApiErrors({ "no_vendor" })
 	@GetMapping("/offers")
 	List<OfferView> offers(@AuthenticationPrincipal AuthUser me, @RequestParam(required = false) OfferStatus status) {
-		var now = offerService.now();
-		return offerService.list(vendorService.ownId(me.id()), status)
-			.stream()
-			.map(offer -> OfferView.from(offer, now))
-			.toList();
+		return catalog.offers(vendorService.ownId(me.id()), status);
 	}
 
 	@Operation(summary = "One own offer")
 	@ApiErrors({ "no_vendor", "not_found" })
 	@GetMapping("/offers/{id}")
 	OfferView offer(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-		return OfferView.from(offerService.get(vendorService.ownId(me.id()), id), offerService.now());
+		return catalog.offer(vendorService.ownId(me.id()), id);
 	}
 
 	@Operation(summary = "Add an offer",
@@ -226,9 +214,7 @@ class PartnersCatalogController {
 	@PostMapping("/offers")
 	ResponseEntity<OfferView> createOffer(@AuthenticationPrincipal AuthUser me,
 			@Valid @RequestBody CreateOfferRequest request) {
-		var offer = offerService.create(me.id(), vendorService.ownIdForChange(me.id()), request.toChanges());
-		return ResponseEntity.created(URI.create(BASE + "/offers/" + offer.getId()))
-			.body(OfferView.from(offer, offerService.now()));
+		return catalog.createOffer(me.id(), vendorService.ownIdForChange(me.id()), request, BASE);
 	}
 
 	@Operation(summary = "Change an offer",
@@ -238,9 +224,7 @@ class PartnersCatalogController {
 	@PatchMapping("/offers/{id}")
 	OfferView updateOffer(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
 			@Valid @RequestBody UpdateOfferRequest request) {
-		return OfferView.from(
-				offerService.update(me.id(), vendorService.ownIdForChange(me.id()), id, request.toChanges()),
-				offerService.now());
+		return catalog.updateOffer(me.id(), vendorService.ownIdForChange(me.id()), id, request);
 	}
 
 	@Operation(summary = "Publish or cancel an offer",
@@ -249,9 +233,7 @@ class PartnersCatalogController {
 	@PostMapping("/offers/{id}/status")
 	OfferView changeOfferStatus(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
 			@Valid @RequestBody OfferStatusRequest request) {
-		return OfferView.from(
-				offerService.changeStatus(me.id(), vendorService.ownIdForChange(me.id()), id, request.status()),
-				offerService.now());
+		return catalog.changeOfferStatus(me.id(), vendorService.ownIdForChange(me.id()), id, request);
 	}
 
 	@Operation(summary = "Delete a draft offer", description = "Only DRAFT; cancel a published one instead.")
@@ -259,7 +241,7 @@ class PartnersCatalogController {
 	@DeleteMapping("/offers/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteOffer(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-		offerService.delete(me.id(), vendorService.ownIdForChange(me.id()), id);
+		catalog.deleteOffer(me.id(), vendorService.ownIdForChange(me.id()), id);
 	}
 
 }

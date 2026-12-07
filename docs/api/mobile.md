@@ -100,7 +100,7 @@ Not writable here (`400 malformed_request`): `phoneNumber` (use `/me/phone`), `s
 ## Devices
 
 - `POST /devices` → `201 Device`. Registers this install and **ties the current session to it**. A push token already known (e.g. reinstall, or another account on the same phone) moves that device to this user.
-- `PATCH /devices/{id}` → `200 Device`. Every call also updates `lastSeenAt` (heartbeat); an empty body `{}` is a pure heartbeat. `409 push_token_taken` if the token belongs to another device.
+- `PATCH /devices/{id}` → `200 Device`. Every call also updates `lastSeenAt` (heartbeat); an empty body `{}` is a pure heartbeat. A push token already held by another device is answered like a success but not stored (no oracle).
 - `DELETE /devices/{id}` → `204`. **Also ends the sessions tied to it**: deleting the device you are using signs this install out.
 - Another user's device is reported as `404`.
 

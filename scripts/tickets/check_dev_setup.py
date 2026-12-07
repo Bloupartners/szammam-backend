@@ -3,7 +3,7 @@
 Writes .factory/artifacts/automation_result.json; exit 1 on any failure. Run from anywhere."""
 import hashlib, json, os, pathlib, re, subprocess, sys
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 os.chdir(ROOT)
 ENV = "--env" in sys.argv
 MVN = [str(ROOT / ("mvnw.cmd" if os.name == "nt" else "mvnw")), "-q", "-B"]

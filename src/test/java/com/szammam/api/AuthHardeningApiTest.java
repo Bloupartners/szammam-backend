@@ -233,13 +233,23 @@ class AuthHardeningApiTest extends AbstractApiTest {
 				.andExpect(jsonPath("$.code").value("invalid_credentials"));
 		}
 
-		adminLoginRequest(admin.phone(), PASSWORD).andExpect(status().isTooManyRequests())
-			.andExpect(jsonPath("$.code").value("too_many_attempts"))
-			.andExpect(header().exists(HttpHeaders.RETRY_AFTER));
-		adminLoginRequest(admin.email(), "another-wrong-1").andExpect(status().isTooManyRequests());
+		// locked looks exactly like a wrong password, even with the right one
+		adminLoginRequest(admin.phone(), PASSWORD).andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.code").value("invalid_credentials"))
+			.andExpect(header().doesNotExist(HttpHeaders.RETRY_AFTER));
+		adminLoginRequest(admin.email(), "another-wrong-1").andExpect(status().isUnauthorized());
 
 		clock.advance(Duration.ofMinutes(16));
 		adminLoginRequest(admin.phone(), PASSWORD).andExpect(status().isOk());
+	}
+
+	@Test
+	void ownerIsNeverLockedOutByWrongGuesses() throws Exception {
+		TestUser owner = user().roles("OWNER").password(PASSWORD).create();
+		for (int i = 0; i < 6; i++) {
+			adminLoginRequest(owner.phone(), "wrong-password-" + i).andExpect(status().isUnauthorized());
+		}
+		adminLoginRequest(owner.phone(), PASSWORD).andExpect(status().isOk());
 	}
 
 	@Test

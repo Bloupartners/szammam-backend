@@ -19,9 +19,6 @@ public final class CourierViews {
 	private CourierViews() {
 	}
 
-	/** A UUID, or "" to remove the value. */
-	public static final String UUID_OR_EMPTY = "^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$";
-
 	/**
 	 * Partners panel: the vendor's own couriers; no account or vendor id, no updatedAt.
 	 */
@@ -66,8 +63,8 @@ public final class CourierViews {
 
 	/** "" for vehicleId removes the vehicle. */
 	public record UpdateCourierRequest(
-			@Pattern(regexp = UUID_OR_EMPTY, message = "must be a UUID or \"\"") String vehicleId, CourierStatus status,
-			Boolean available) {
+			@Pattern(regexp = Patterns.UUID_OR_EMPTY, message = "must be a UUID or \"\"") String vehicleId,
+			CourierStatus status, Boolean available) {
 
 		public CourierChanges toChanges() {
 			return new CourierChanges(vehicleId, status, available);

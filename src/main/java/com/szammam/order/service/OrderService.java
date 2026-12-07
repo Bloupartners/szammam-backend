@@ -165,7 +165,7 @@ public class OrderService {
 
 	/** One step of the workflow; REJECTED and CANCELLED need a reason. */
 	public OrderDetails changeStatus(UUID actorId, UUID vendorId, UUID id, OrderStatus target, String reason) {
-		Order order = load(vendorId, id);
+		Order order = loadLocked(vendorId, id);
 		if (!allowed(order.getStatus(), order.getFulfillmentType(), target)) {
 			throw invalidTransition(order.getStatus(), target);
 		}
@@ -273,7 +273,7 @@ public class OrderService {
 	 */
 	@Transactional(noRollbackFor = ApiException.class)
 	public OrderDetails scanPickupCode(UUID actorId, UUID vendorId, UUID id, String code) {
-		Order order = load(vendorId, id);
+		Order order = loadLocked(vendorId, id);
 		if (order.getFulfillmentType() != FulfillmentType.PICKUP) {
 			throw ApiException.conflict("not_a_pickup", "Delivery orders have no pickup code");
 		}
@@ -309,7 +309,7 @@ public class OrderService {
 	 * courier's) to a delivery.
 	 */
 	public OrderDetails assignCourier(UUID actorId, UUID vendorId, UUID id, UUID courierId, UUID vehicleId) {
-		Order order = load(vendorId, id);
+		Order order = loadLocked(vendorId, id);
 		if (order.getFulfillmentType() != FulfillmentType.DELIVERY) {
 			throw ApiException.conflict("not_a_delivery", "Pickup orders have no courier");
 		}
@@ -353,6 +353,13 @@ public class OrderService {
 
 	private Order load(UUID vendorId, UUID id) {
 		return (vendorId == null ? orderRepository.findById(id) : orderRepository.findByIdAndVendorId(id, vendorId))
+			.orElseThrow(() -> ApiException.notFound("Order", id));
+	}
+
+	/** Locks the row until commit, so settle() and the transition check run alone. */
+	private Order loadLocked(UUID vendorId, UUID id) {
+		return (vendorId == null ? orderRepository.findLockedById(id)
+				: orderRepository.findLockedByIdAndVendorId(id, vendorId))
 			.orElseThrow(() -> ApiException.notFound("Order", id));
 	}
 
