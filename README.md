@@ -153,6 +153,7 @@ Limits (in [application.yml](src/main/resources/application.yml)):
 - Most tests are API tests through the full security stack (`AbstractApiTest`), with a controllable clock for expiry and limits. Every access-matrix cell has a test.
 - JaCoCo writes `target/site/jacoco/index.html`. `mvn verify` fails below **95 % line** or **90 % branch** coverage.
 - CI (`.github/workflows/ci.yml`) runs `./mvnw verify` against szammam-db's `main` and builds the Docker image on every pull request and push to `main`.
+- After every merge to `main`, `.github/workflows/images.yml` publishes the image to GitHub Container Registry as `ghcr.io/<owner>/szammam-api`, tagged `main` and `sha-<commit>` (private package; `docker login ghcr.io` with a token that can read packages).
 
 ## Code style
 
