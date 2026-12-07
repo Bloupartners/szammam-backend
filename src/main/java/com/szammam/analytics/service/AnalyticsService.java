@@ -15,9 +15,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import com.szammam.analytics.domain.Payout;
+import com.szammam.analytics.domain.PayoutStatus;
+import com.szammam.analytics.repository.PayoutRepository;
 import com.szammam.common.web.ApiException;
 import com.szammam.order.domain.OrderStatus;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -52,6 +58,8 @@ public class AnalyticsService {
 	private final NamedParameterJdbcTemplate jdbc;
 
 	private final Clock clock;
+
+	private final PayoutRepository payoutRepository;
 
 	public enum GroupBy {
 
@@ -188,6 +196,21 @@ public class AnalyticsService {
 				LIMIT :limit""", params,
 				(row, n) -> new TopVendor(row.getObject("vendor_id", UUID.class), row.getString("name"),
 						row.getLong("n"), money(row.getBigDecimal("gmv")), money(row.getBigDecimal("commission"))));
+	}
+
+	/**
+	 * Payouts, optionally one vendor's and/or one status; ordering comes from the
+	 * pageable.
+	 */
+	public Page<Payout> payouts(UUID vendorId, PayoutStatus status, Pageable pageable) {
+		Specification<Payout> spec = Specification.unrestricted();
+		if (vendorId != null) {
+			spec = spec.and((root, query, cb) -> cb.equal(root.get("vendorId"), vendorId));
+		}
+		if (status != null) {
+			spec = spec.and((root, query, cb) -> cb.equal(root.get("status"), status));
+		}
+		return payoutRepository.findAll(spec, pageable);
 	}
 
 	private static MapSqlParameterSource params(UUID vendorId, Period period) {

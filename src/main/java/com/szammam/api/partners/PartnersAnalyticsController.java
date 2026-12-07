@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import com.szammam.analytics.repository.PayoutRepository;
 import com.szammam.analytics.service.AnalyticsService;
 import com.szammam.api.common.AnalyticsViews.PayoutView;
 import com.szammam.api.common.AnalyticsViews.TopItemView;
@@ -38,8 +37,6 @@ class PartnersAnalyticsController {
 	private final VendorService vendorService;
 
 	private final AnalyticsService analyticsService;
-
-	private final PayoutRepository payoutRepository;
 
 	private UUID own(AuthUser me) {
 		return vendorService.getOwn(me.id()).getId();
@@ -88,7 +85,7 @@ class PartnersAnalyticsController {
 	@GetMapping("/payouts")
 	PageResponse<PayoutView> payouts(@AuthenticationPrincipal AuthUser me, @ParameterObject @PageableDefault(size = 20,
 			sort = "periodStart", direction = Sort.Direction.DESC) Pageable pageable) {
-		return PageResponse.of(payoutRepository.findAllByVendorId(own(me), pageable), PayoutView::from);
+		return PageResponse.of(analyticsService.payouts(own(me), null, pageable), PayoutView::from);
 	}
 
 }
