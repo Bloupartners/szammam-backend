@@ -2,11 +2,15 @@ package com.szammam.api;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import com.szammam.AbstractApiTest;
@@ -412,6 +416,36 @@ class OrdersApiTest extends AbstractApiTest {
 
 	private int count(String table, UUID orderId) {
 		return jdbc.queryForObject("SELECT count(*) FROM " + table + " WHERE order_id = ?", Integer.class, orderId);
+	}
+
+	@Test
+	void parallelCompletionsYieldOneWinnerAndOneCommission() throws Exception {
+		TestVendor owner = vendor().create();
+		Panel vendor = vendorPanel(owner);
+		UUID id = pickupOrder(owner, "ready");
+		int n = 2;
+		ExecutorService pool = Executors.newFixedThreadPool(n);
+		CountDownLatch start = new CountDownLatch(1);
+		List<Integer> statuses = new ArrayList<>();
+		try {
+			List<Future<Integer>> futures = new ArrayList<>();
+			for (int i = 0; i < n; i++) {
+				futures.add(pool.submit(() -> {
+					start.await();
+					return vendorStatus(vendor, id, "COMPLETED").andReturn().getResponse().getStatus();
+				}));
+			}
+			start.countDown();
+			for (Future<Integer> future : futures) {
+				statuses.add(future.get());
+			}
+		}
+		finally {
+			pool.shutdownNow();
+		}
+
+		assertThat(statuses).containsExactlyInAnyOrder(200, 409);
+		assertThat(count("commissions", id)).isEqualTo(1);
 	}
 
 	@Test

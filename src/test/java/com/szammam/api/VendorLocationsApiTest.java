@@ -3,9 +3,13 @@ package com.szammam.api;
 import java.util.UUID;
 
 import com.szammam.AbstractApiTest;
+import com.szammam.vendor.repository.VendorLocationRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Limit;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -24,6 +28,9 @@ class VendorLocationsApiTest extends AbstractApiTest {
 	private static final String LOCATION = """
 			{"name": "Plac Centralny", "kind": "FIXED_POINT", "addressLine": "Plac Centralny 1", "city": "Kraków",
 			 "postalCode": "31-001", "latitude": 50.072, "longitude": 19.956}""";
+
+	@Autowired
+	VendorLocationRepository locations;
 
 	private ResultActions create(Panel panel, String body) throws Exception {
 		return mvc.perform(bearer(json(post(panel.path("/locations")), body), panel.token()));
@@ -63,6 +70,16 @@ class VendorLocationsApiTest extends AbstractApiTest {
 
 		mvc.perform(bearer(delete(vendor.path("/locations/" + id)), vendor.token())).andExpect(status().isNoContent());
 		mvc.perform(bearer(get(vendor.path("/locations/" + id)), vendor.token())).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void listQueryAppliesTheLimit() throws Exception {
+		TestVendor vendor = vendor().create();
+		Panel panel = vendorPanel(vendor);
+		for (int i = 0; i < 3; i++) {
+			createId(panel);
+		}
+		assertThat(locations.findAllByVendorIdOrderByNameAscIdAsc(vendor.id(), Limit.of(2))).hasSize(2);
 	}
 
 	@Test

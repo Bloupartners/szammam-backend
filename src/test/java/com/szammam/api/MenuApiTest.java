@@ -4,9 +4,13 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
 import com.szammam.AbstractApiTest;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -126,6 +130,40 @@ class MenuApiTest extends AbstractApiTest {
 		mvc.perform(bearer(get(vendor.path("/menu/items/" + id)), vendor.token())).andExpect(status().isOk());
 		patchJson(vendor, "/menu/items/" + id, "{\"currency\": \"EUR\"}").andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.code").value("malformed_request"));
+	}
+
+	@Autowired
+	private EntityManagerFactory entityManagerFactory;
+
+	@Test
+	void listingMenuItemsLoadsAllergensAndFoodTypesWithoutExtraStatements() throws Exception {
+		Panel vendor = vendorPanel(vendor().status("active").create());
+		var stats = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+		stats.setStatisticsEnabled(true);
+		try {
+			long empty = listStatements(vendor, stats);
+			addItems(vendor, 3);
+			// batch fetching keeps the count flat in N, so compare with an empty list: no
+			// extra loads
+			assertThat(listStatements(vendor, stats)).isEqualTo(empty);
+		}
+		finally {
+			stats.setStatisticsEnabled(false);
+		}
+	}
+
+	private void addItems(Panel vendor, int count) throws Exception {
+		for (int i = 0; i < count; i++) {
+			item(vendor, """
+					{"name": "Item", "price": 10, "vatRate": 8, "foodType": "%s", "allergens": ["gluten", "milk"]}"""
+				.formatted(foodType(true)));
+		}
+	}
+
+	private long listStatements(Panel vendor, org.hibernate.stat.Statistics stats) throws Exception {
+		stats.clear();
+		mvc.perform(bearer(get(vendor.path("/menu/items")), vendor.token())).andExpect(status().isOk());
+		return stats.getPrepareStatementCount();
 	}
 
 	@Test

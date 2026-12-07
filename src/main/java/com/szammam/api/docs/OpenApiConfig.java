@@ -88,8 +88,8 @@ class OpenApiConfig {
 			Map.entry("cannot_change_own_account", HttpStatus.FORBIDDEN),
 			Map.entry("csrf_header_required", HttpStatus.FORBIDDEN), Map.entry("not_found", HttpStatus.NOT_FOUND),
 			Map.entry("no_pending_change", HttpStatus.NOT_FOUND), Map.entry("phone_taken", HttpStatus.CONFLICT),
-			Map.entry("email_taken", HttpStatus.CONFLICT), Map.entry("push_token_taken", HttpStatus.CONFLICT),
-			Map.entry("data_conflict", HttpStatus.CONFLICT), Map.entry("otp_cooldown", HttpStatus.TOO_MANY_REQUESTS),
+			Map.entry("email_taken", HttpStatus.CONFLICT), Map.entry("data_conflict", HttpStatus.CONFLICT),
+			Map.entry("otp_cooldown", HttpStatus.TOO_MANY_REQUESTS),
 			Map.entry("otp_limit", HttpStatus.TOO_MANY_REQUESTS),
 			Map.entry("otp_attempts_exceeded", HttpStatus.TOO_MANY_REQUESTS),
 			Map.entry("too_many_attempts", HttpStatus.TOO_MANY_REQUESTS));

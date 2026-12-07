@@ -17,8 +17,6 @@ public final class AccountDtos {
 
 	public static final String LOCALE = "^[a-z]{2}(-[A-Z]{2})?$";
 
-	public static final String NOT_BLANK = "(?s).*\\S.*";
-
 	private AccountDtos() {
 	}
 

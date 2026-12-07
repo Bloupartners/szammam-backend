@@ -6,6 +6,7 @@ import java.util.List;
 import com.szammam.identity.domain.Role;
 import com.szammam.identity.repository.UserRepository;
 import com.szammam.identity.service.SessionService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
@@ -23,8 +24,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
  * One stateless filter chain per API surface, each accepting only access tokens with its
- * own audience, plus a last chain that denies everything else (only health/info are
- * public).
+ * own audience, plus a last chain that denies everything else (only health is public).
  *
  * <p>
  * Spring's CSRF tokens are off because no endpoint authenticates with an ambient
@@ -116,19 +116,38 @@ class SecurityConfig {
 		return http.build();
 	}
 
+	/**
+	 * API docs (exist only when springdoc is enabled): admin panel staff only, so a
+	 * production OPENAPI_ENABLED=true does not publish the schema.
+	 * {@code szammam.docs.public} (dev profile) opens them, because a browser cannot send
+	 * a Bearer header to Swagger UI.
+	 */
+	@Bean
+	@Order(5)
+	SecurityFilterChain docsChain(HttpSecurity http, @Value("${szammam.docs.public:false}") boolean docsPublic)
+			throws Exception {
+		common(http, Surface.ADMIN)
+			.securityMatcher("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**")
+			.authorizeHttpRequests(auth -> {
+				if (docsPublic) {
+					auth.anyRequest().permitAll();
+				}
+				else {
+					auth.anyRequest().hasAnyRole(ADMIN_ROLES);
+				}
+			});
+		return http.build();
+	}
+
 	/** Everything that is not one of the four APIs. */
 	@Bean
 	@Order(Ordered.LOWEST_PRECEDENCE)
 	SecurityFilterChain fallbackChain(HttpSecurity http) throws Exception {
-		stateless(http).authorizeHttpRequests(
-				auth -> auth.requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info", "/error")
-					.permitAll()
-					// API docs; they exist only when springdoc is enabled
-					// (OPENAPI_ENABLED / dev profile)
-					.requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**")
-					.permitAll()
-					.anyRequest()
-					.denyAll());
+		stateless(http)
+			.authorizeHttpRequests(auth -> auth.requestMatchers("/actuator/health", "/actuator/health/**", "/error")
+				.permitAll()
+				.anyRequest()
+				.denyAll());
 		return http.build();
 	}
 

@@ -95,32 +95,37 @@ public class AnalyticsService {
 			byStatus.put(status, 0L);
 		}
 		BigDecimal[] revenue = { BigDecimal.ZERO };
-		jdbc.query(
-				"SELECT o.status::text AS status, count(*) AS n, coalesce(sum(o.total), 0) AS total FROM orders o WHERE "
-						+ IN_PERIOD + " GROUP BY o.status",
-				params, row -> {
-					OrderStatus status = OrderStatus.valueOf(row.getString("status").toUpperCase());
-					byStatus.put(status, row.getLong("n"));
-					if (status == OrderStatus.COMPLETED) {
-						revenue[0] = row.getBigDecimal("total");
-					}
-				});
+		long[] activeVendors = { 0 };
+		// One scan: per-status rows plus the grand-total row (status null) carrying
+		// active vendors.
+		jdbc.query("""
+				SELECT o.status::text AS status, count(*) AS n, coalesce(sum(o.total), 0) AS total,
+				       count(DISTINCT o.vendor_id) FILTER (WHERE o.status = 'completed') AS vendors
+				FROM orders o WHERE """ + IN_PERIOD + " GROUP BY GROUPING SETS ((o.status), ())", params, row -> {
+			String s = row.getString("status");
+			if (s == null) {
+				activeVendors[0] = row.getLong("vendors");
+				return;
+			}
+			OrderStatus status = OrderStatus.valueOf(s.toUpperCase());
+			byStatus.put(status, row.getLong("n"));
+			if (status == OrderStatus.COMPLETED) {
+				revenue[0] = row.getBigDecimal("total");
+			}
+		});
 		long orders = byStatus.values().stream().mapToLong(Long::longValue).sum();
 		long completed = byStatus.get(OrderStatus.COMPLETED);
 		BigDecimal commission = jdbc.queryForObject("""
 				SELECT coalesce(sum(c.amount), 0) FROM commissions c JOIN orders o ON o.id = c.order_id
 				WHERE o.status = 'completed' AND """ + IN_PERIOD, params, BigDecimal.class);
-		long activeVendors = jdbc.queryForObject(
-				"SELECT count(DISTINCT o.vendor_id) FROM orders o WHERE o.status = 'completed' AND " + IN_PERIOD,
-				params, Long.class);
 		long lost = byStatus.get(OrderStatus.CANCELLED) + byStatus.get(OrderStatus.REJECTED)
 				+ byStatus.get(OrderStatus.NO_SHOW);
 		return new Summary(period, orders, byStatus, completed, money(revenue[0]), completed == 0
 				? money(BigDecimal.ZERO) : revenue[0].divide(BigDecimal.valueOf(completed), 2, RoundingMode.HALF_UP),
 				money(commission),
-				orders == 0 ? BigDecimal.ZERO
+				orders == 0 ? BigDecimal.ZERO.setScale(4)
 						: BigDecimal.valueOf(lost).divide(BigDecimal.valueOf(orders), 4, RoundingMode.HALF_UP),
-				activeVendors);
+				activeVendors[0]);
 	}
 
 	/**

@@ -9,6 +9,7 @@ import com.szammam.identity.domain.Device;
 import com.szammam.identity.domain.DevicePlatform;
 import com.szammam.identity.repository.DeviceRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Devices are always accessed through their owner: another user's device is reported as
  * not found.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -78,9 +80,13 @@ public class DeviceService {
 		Device device = getOwned(userId, id);
 		if (pushToken != null && !pushToken.equals(device.getPushToken())) {
 			if (deviceRepository.findByPushToken(pushToken).isPresent()) {
-				throw ApiException.conflict("push_token_taken", "Push token belongs to another device");
+				// Answer like a success so the response cannot reveal that the token is
+				// known.
+				log.info("Push token update ignored: token already registered to another device (device {})", id);
 			}
-			device.setPushToken(pushToken);
+			else {
+				device.setPushToken(pushToken);
+			}
 		}
 		if (appVersion != null) {
 			device.setAppVersion(appVersion);
