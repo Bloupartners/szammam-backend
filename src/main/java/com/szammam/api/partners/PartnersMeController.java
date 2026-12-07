@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.szammam.api.common.AccountDtos;
 import com.szammam.api.common.AccountDtos.EmailCodeRequest;
+import com.szammam.api.common.Patterns;
 import com.szammam.api.common.ProfileChangeController.ProfileChangeView;
 import com.szammam.api.common.UserViews.VendorUserView;
 import com.szammam.api.docs.ApiErrors;
@@ -53,7 +54,7 @@ class PartnersMeController {
 	 * /users/me/pending-changes).
 	 */
 	record UpdateMeRequest(
-			@Size(max = 120) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String fullName,
+			@Size(max = 120) @Pattern(regexp = Patterns.NOT_BLANK, message = "must not be blank") String fullName,
 			@Email @Size(max = 255) String email, ConfirmationType emailConfirmation,
 			@Size(max = 30) String phoneNumber,
 			@Pattern(regexp = AccountDtos.LOCALE, message = "must look like pl or en-GB") String locale) {

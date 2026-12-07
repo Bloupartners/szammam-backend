@@ -39,7 +39,7 @@ class OwnerBootstrapTest extends AbstractApiTest {
 	void createsTheOwnerWhenNoneExists() {
 		String phone = TestData.phone();
 		boolean created = ownerBootstrap
-			.bootstrap(new OwnerProperties(phone, PASSWORD, "Olga Owner", TestData.email()));
+			.bootstrap(new OwnerProperties(phone, PASSWORD, "Olga Owner", TestData.email(), false));
 
 		assertThat(created).isTrue();
 		UUID id = ownerId();
@@ -53,7 +53,7 @@ class OwnerBootstrapTest extends AbstractApiTest {
 				id.toString()))
 			.isEqualTo(1);
 
-		assertThat(ownerBootstrap.bootstrap(new OwnerProperties(TestData.phone(), PASSWORD, "Second", null)))
+		assertThat(ownerBootstrap.bootstrap(new OwnerProperties(TestData.phone(), PASSWORD, "Second", null, false)))
 			.as("runs only while there is no owner")
 			.isFalse();
 	}
@@ -61,7 +61,8 @@ class OwnerBootstrapTest extends AbstractApiTest {
 	@Test
 	void promotesAnExistingUserWithThatPhone() {
 		TestUser existing = user().roles("CUSTOMER").create();
-		assertThat(ownerBootstrap.bootstrap(new OwnerProperties(existing.phone(), PASSWORD, "Ignored", null))).isTrue();
+		assertThat(ownerBootstrap.bootstrap(new OwnerProperties(existing.phone(), PASSWORD, "Ignored", null, true)))
+			.isTrue();
 
 		assertThat(ownerId()).isEqualTo(existing.id());
 		String hash = jdbc.queryForObject("SELECT password_hash FROM users WHERE id = ?", String.class, existing.id());
@@ -69,17 +70,35 @@ class OwnerBootstrapTest extends AbstractApiTest {
 	}
 
 	@Test
+	void refusesToPromoteAnExistingUserWithoutOptIn() {
+		TestUser existing = user().roles("CUSTOMER").create();
+		String before = jdbc.queryForObject("SELECT password_hash FROM users WHERE id = ?", String.class,
+				existing.id());
+
+		assertThat(ownerBootstrap.bootstrap(new OwnerProperties(existing.phone(), PASSWORD, null, null, false)))
+			.isFalse();
+
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM user_roles ur JOIN roles r ON r.id = ur.role_id "
+				+ "WHERE r.code = 'OWNER' AND ur.user_id = ?", Integer.class, existing.id()))
+			.isZero();
+		assertThat(jdbc.queryForObject("SELECT password_hash FROM users WHERE id = ?", String.class, existing.id()))
+			.isEqualTo(before);
+	}
+
+	@Test
 	void doesNothingWhenNotConfigured() {
-		assertThat(ownerBootstrap.bootstrap(new OwnerProperties(null, null, null, null))).isFalse();
-		assertThat(ownerBootstrap.bootstrap(new OwnerProperties(" ", null, null, null))).isFalse();
+		assertThat(ownerBootstrap.bootstrap(new OwnerProperties(null, null, null, null, false))).isFalse();
+		assertThat(ownerBootstrap.bootstrap(new OwnerProperties(" ", null, null, null, false))).isFalse();
 	}
 
 	@Test
 	void refusesAWeakOrMissingPassword() {
-		assertThatThrownBy(() -> ownerBootstrap.bootstrap(new OwnerProperties(TestData.phone(), null, "O", null)))
+		assertThatThrownBy(
+				() -> ownerBootstrap.bootstrap(new OwnerProperties(TestData.phone(), null, "O", null, false)))
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessageContaining("szammam.owner.password");
-		assertThatThrownBy(() -> ownerBootstrap.bootstrap(new OwnerProperties(TestData.phone(), "short", "O", null)))
+		assertThatThrownBy(
+				() -> ownerBootstrap.bootstrap(new OwnerProperties(TestData.phone(), "short", "O", null, false)))
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessageContaining("szammam.owner.password");
 	}
@@ -87,7 +106,7 @@ class OwnerBootstrapTest extends AbstractApiTest {
 	@Test
 	void blankNameAndEmailFallBackToDefaults() {
 		String phone = TestData.phone();
-		assertThat(ownerBootstrap.bootstrap(new OwnerProperties(phone, PASSWORD, " ", " "))).isTrue();
+		assertThat(ownerBootstrap.bootstrap(new OwnerProperties(phone, PASSWORD, " ", " ", false))).isTrue();
 		assertThat(jdbc.queryForObject("SELECT full_name || ':' || coalesce(email, '-') FROM users WHERE id = ?",
 				String.class, ownerId()))
 			.isEqualTo("Owner:-");

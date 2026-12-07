@@ -59,8 +59,11 @@ public final class CatalogViews {
 			Instant updatedAt) {
 
 		public static AdminCategoryView from(MenuCategory c) {
-			return new AdminCategoryView(c.getId(), c.getName(), c.getSortOrder(), c.isActive(), c.getCreatedAt(),
-					c.getUpdatedAt());
+			return new AdminCategoryView(CategoryView.from(c), c.getUpdatedAt());
+		}
+
+		AdminCategoryView(CategoryView v, Instant updatedAt) {
+			this(v.id(), v.name(), v.sortOrder(), v.active(), v.createdAt(), updatedAt);
 		}
 	}
 
@@ -73,7 +76,7 @@ public final class CatalogViews {
 	}
 
 	public record UpdateCategoryRequest(
-			@Size(max = 80) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String name,
+			@Size(max = 80) @Pattern(regexp = Patterns.NOT_BLANK, message = "must not be blank") String name,
 			@Min(0) @Max(32767) Short sortOrder, Boolean active) {
 
 		public MenuService.CategoryChanges toChanges() {
@@ -99,9 +102,12 @@ public final class CatalogViews {
 			boolean available, Instant createdAt, Instant updatedAt) {
 
 		public static AdminMenuItemView from(MenuItem i) {
-			return new AdminMenuItemView(i.getId(), i.getCategoryId(), foodTypeCode(i), i.getName(), i.getDescription(),
-					i.getPrice(), i.getCurrency(), i.getVatRate(), i.getImageUrl(), allergenCodes(i), i.isAvailable(),
-					i.getCreatedAt(), i.getUpdatedAt());
+			return new AdminMenuItemView(MenuItemView.from(i), i.getUpdatedAt());
+		}
+
+		AdminMenuItemView(MenuItemView v, Instant updatedAt) {
+			this(v.id(), v.categoryId(), v.foodType(), v.name(), v.description(), v.price(), v.currency(), v.vatRate(),
+					v.imageUrl(), v.allergens(), v.available(), v.createdAt(), updatedAt);
 		}
 	}
 
@@ -119,12 +125,12 @@ public final class CatalogViews {
 	}
 
 	public record CreateMenuItemRequest(
-			@Pattern(regexp = CourierViews.UUID_OR_EMPTY, message = "must be a UUID or \"\"") String categoryId,
+			@Pattern(regexp = Patterns.UUID_OR_EMPTY, message = "must be a UUID or \"\"") String categoryId,
 			@Size(max = 30) String foodType, @NotBlank @Size(max = 120) String name,
 			@Size(max = 2000) String description,
 			@NotNull @DecimalMin("0") @Digits(integer = 8, fraction = 2) BigDecimal price,
 			@NotNull @DecimalMin("0") @DecimalMax("99.99") @Digits(integer = 2, fraction = 2) BigDecimal vatRate,
-			@Size(max = 500) @Pattern(regexp = VendorViews.WEB_URL, message = "must be an http(s) URL") String imageUrl,
+			@Size(max = 500) @Pattern(regexp = Patterns.WEB_URL, message = "must be an http(s) URL") String imageUrl,
 			Set<@NotBlank String> allergens, Boolean available) {
 
 		public MenuService.ItemChanges toChanges() {
@@ -138,12 +144,12 @@ public final class CatalogViews {
 	 * the list.
 	 */
 	public record UpdateMenuItemRequest(
-			@Pattern(regexp = CourierViews.UUID_OR_EMPTY, message = "must be a UUID or \"\"") String categoryId,
+			@Pattern(regexp = Patterns.UUID_OR_EMPTY, message = "must be a UUID or \"\"") String categoryId,
 			@Size(max = 30) String foodType,
-			@Size(max = 120) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String name,
+			@Size(max = 120) @Pattern(regexp = Patterns.NOT_BLANK, message = "must not be blank") String name,
 			@Size(max = 2000) String description, @DecimalMin("0") @Digits(integer = 8, fraction = 2) BigDecimal price,
 			@DecimalMin("0") @DecimalMax("99.99") @Digits(integer = 2, fraction = 2) BigDecimal vatRate,
-			@Size(max = 500) @Pattern(regexp = VendorViews.WEB_URL, message = "must be an http(s) URL") String imageUrl,
+			@Size(max = 500) @Pattern(regexp = Patterns.WEB_URL, message = "must be an http(s) URL") String imageUrl,
 			Set<@NotBlank String> allergens, Boolean available) {
 
 		public MenuService.ItemChanges toChanges() {
@@ -167,9 +173,12 @@ public final class CatalogViews {
 			int quantityReserved, int quantitySold, Instant createdAt, Instant updatedAt) {
 
 		public static AdminStockView from(StockLevel s) {
-			return new AdminStockView(s.getId(), s.getMenuItemId(), s.getLocationId(), s.getDate(),
-					s.getQuantityTotal(), s.getQuantityReserved(), s.getQuantitySold(), s.getCreatedAt(),
-					s.getUpdatedAt());
+			return new AdminStockView(StockView.from(s), s.getUpdatedAt());
+		}
+
+		AdminStockView(StockView v, Instant updatedAt) {
+			this(v.id(), v.menuItemId(), v.locationId(), v.date(), v.quantityTotal(), v.quantityReserved(),
+					v.quantitySold(), v.createdAt(), updatedAt);
 		}
 	}
 
@@ -199,9 +208,12 @@ public final class CatalogViews {
 			Instant createdAt, Instant updatedAt) {
 
 		public static AdminOfferView from(Offer o, Instant now) {
-			return new AdminOfferView(o.getId(), o.getMenuItemId(), o.getTitle(), o.getDescription(), o.getOfferPrice(),
-					o.getQuantityLimit(), o.getQuantitySold(), o.getStartsAt(), o.getEndsAt(), o.effectiveStatus(now),
-					o.getCreatedAt(), o.getUpdatedAt());
+			return new AdminOfferView(OfferView.from(o, now), o.getUpdatedAt());
+		}
+
+		AdminOfferView(OfferView v, Instant updatedAt) {
+			this(v.id(), v.menuItemId(), v.title(), v.description(), v.offerPrice(), v.quantityLimit(),
+					v.quantitySold(), v.startsAt(), v.endsAt(), v.status(), v.createdAt(), updatedAt);
 		}
 	}
 
@@ -218,7 +230,7 @@ public final class CatalogViews {
 
 	/** quantityLimit 0 removes the limit; "" for description removes it. */
 	public record UpdateOfferRequest(UUID menuItemId,
-			@Size(max = 120) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String title,
+			@Size(max = 120) @Pattern(regexp = Patterns.NOT_BLANK, message = "must not be blank") String title,
 			@Size(max = 2000) String description,
 			@DecimalMin("0") @Digits(integer = 8, fraction = 2) BigDecimal offerPrice, @Min(0) Integer quantityLimit,
 			Instant startsAt, Instant endsAt) {

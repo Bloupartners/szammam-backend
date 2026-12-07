@@ -48,7 +48,7 @@ docker compose up --build -d          # http://localhost:8080
 docker compose logs -f app            # the log, including [DEV] SMS codes and e-mails
 docker compose down                   # stop it (the database keeps running in szammam-db)
 ```
-[compose.yaml](compose.yaml) builds the [Dockerfile](Dockerfile) (tests are not run in the build; run `./mvnw verify` first) and starts the app with the `dev` profile. It joins szammam-db's Docker network `szammam_default` and reaches the database as `db:5432`, so szammam-db must be up. Settings such as `SZAMMAM_OWNER_PHONE_NUMBER`, `SZAMMAM_OWNER_PASSWORD` and `DB_PASSWORD` come from a git-ignored `.env` next to it (`KEY=value` lines). Port 8080 must be free, so stop an IntelliJ or `mvnw` run first.
+[compose.yaml](compose.yaml) builds the [Dockerfile](Dockerfile) (tests are not run in the build; run `./mvnw verify` first) and starts the app with the `dev` profile. It joins szammam-db's Docker network `szammam_default` and reaches the database as `db:5432`, so szammam-db must be up. `JWT_SECRET` is required (compose refuses to start without it, so the dev profile's public default secret never runs in a container). Settings such as `SZAMMAM_OWNER_PHONE_NUMBER`, `SZAMMAM_OWNER_PASSWORD` and `DB_PASSWORD` come from a git-ignored `.env` next to it (`KEY=value` lines). Port 8080 must be free, so stop an IntelliJ or `mvnw` run first.
 
 The `dev` profile:
 - connects to `jdbc:postgresql://localhost:5433/szammam` as `szammam_app` / `app-local`;
@@ -69,6 +69,8 @@ One OpenAPI 3.1 spec per surface, generated from the code. Each has summaries, r
 | Partners panel | `http://localhost:8080/v3/api-docs/partners` | [docs/openapi/partners.json](docs/openapi/partners.json) |
 | Admin panel | `http://localhost:8080/v3/api-docs/admin` | [docs/openapi/admin.json](docs/openapi/admin.json) |
 | Landing page | `http://localhost:8080/v3/api-docs/landing` | [docs/openapi/landing.json](docs/openapi/landing.json) |
+
+Outside the `dev` profile the docs and Swagger UI need an admin panel access token (ADMIN or OWNER) in the `Authorization: Bearer` header; anonymous requests get 401. In `dev` they are open (`szammam.docs.public: true`), because a browser cannot send that header to Swagger UI. `/actuator/info` is not public in any profile.
 
 **Swagger UI**: http://localhost:8080/swagger-ui.html. Pick the spec at the top right, sign in with a request, then use **Authorize** and paste the `accessToken`.
 
@@ -110,6 +112,7 @@ Limits apply in Postman too:
 | `LANDING_ORIGINS` | `https://szammam.pl,https://www.szammam.pl` | CORS origins of the landing page |
 | `PARTNERS_URL` / `LANDING_URL` | `https://partners.szammam.pl` / `https://szammam.pl` | redirect target of `/partners`; base of e-mail confirmation links |
 | `SZAMMAM_OWNER_PHONE_NUMBER`, `SZAMMAM_OWNER_PASSWORD`, `SZAMMAM_OWNER_FULL_NAME`, `SZAMMAM_OWNER_EMAIL` | – | first OWNER, created on startup while no OWNER exists; leave unset afterwards |
+| `SZAMMAM_OWNER_PROMOTE_EXISTING` | `false` | `szammam.owner.promote-existing`: allow promoting an existing user with `SZAMMAM_OWNER_PHONE_NUMBER` to OWNER and overwriting their password; otherwise the startup refuses with a warning. Remove `SZAMMAM_OWNER_PASSWORD` (and the other `SZAMMAM_OWNER_*`) after the first run |
 | `szammam.notifications.log-only` | `false` | `true` only for local development. Off, the app **refuses to start** until real `OtpSender` (SMS) and `EmailSender` beans exist |
 | `szammam.security.refresh-cookie.secure` | `true` | `false` in the `dev` profile (plain http); keep `true` everywhere else |
 | `OPENAPI_ENABLED` | `false` | serve `/v3/api-docs/*` and Swagger UI (always on in the `dev` profile) |
@@ -145,10 +148,11 @@ Limits (in [application.yml](src/main/resources/application.yml)):
 ```
 
 - Tests build their database the way every environment is built: szammam-db's `db/bootstrap/bootstrap.sql` as superuser, then its Flyway migrations as `szammam_owner` (no dev seed). They connect as `szammam_app`.
-- The szammam-db folder is found via, in order: `-Dszammam.db.dir`, env `SZAMMAM_DB_DIR`, `../szammam-db` (if it has `db/migration`), `~/Downloads/szammam-db/szammam-db`.
+- The szammam-db folder is found via, in order: `-Dszammam.db.dir`, env `SZAMMAM_DB_DIR`, `../szammam-db` (if it has `db/migration`). See Prerequisites.
 - Test overrides live in `src/test/resources/application-test.yml`; every Spring test runs with profile `test` (`@ActiveProfiles("test")` on `AbstractApiTest`, or on the class itself if it does not extend it).
 - Most tests are API tests through the full security stack (`AbstractApiTest`), with a controllable clock for expiry and limits. Every access-matrix cell has a test.
 - JaCoCo writes `target/site/jacoco/index.html`. `mvn verify` fails below **95 % line** or **90 % branch** coverage.
+- CI (`.github/workflows/ci.yml`) runs `./mvnw verify` against szammam-db's `main` and builds the Docker image on every pull request and push to `main`.
 
 ## Code style
 
@@ -182,8 +186,8 @@ com.szammam
 ## Not yet in place
 
 - **Notifications.** Real SMS and e-mail senders: implement `OtpSender` and `EmailSender` (e.g. https://textbee.dev/free-sms-api for SMS). Until then only the `dev` profile starts.
-- **IP-based rate limiting.** There is none for unknown logins and for code requests across many numbers; put it in front of the app (reverse proxy).
-- **Client IP behind a proxy.** Configure `server.forward-headers-strategy` so audit entries record the client and not the proxy.
+- **Shared IP-based rate limiting.** Code requests and panel logins are limited per client IP and code requests globally (`szammam.rate-limit.*`, 429 with `Retry-After`), but in memory per instance; use the gateway or a shared store when running several instances. CAPTCHA or device attestation on code requests is not in place.
+- **Client IP behind a proxy.** `server.forward-headers-strategy: native` takes the client IP from `X-Forwarded-For` only when the request comes from an internal/private address. A proxy on a public address needs `server.tomcat.remoteip.internal-proxies`; until then the rate limit and audit see the proxy, and all its clients share one limit.
 - **Customer ordering** (cart and checkout on mobile, pickup codes, stock reservation and offer counters) is the next round; online payments with it. The vendor business phases A–F of docs/access-matrix.md are in place.
 - **Settlement** (creating payouts from commissions and cash collected): payouts are only listed so far.
 - **Courier app.** Couriers can be added and managed, but they do not sign in to update deliveries yet.

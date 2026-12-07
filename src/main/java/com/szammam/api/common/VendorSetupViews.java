@@ -70,11 +70,11 @@ public final class VendorSetupViews {
 	}
 
 	public record UpdateLocationRequest(
-			@Size(max = 120) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String name,
+			@Size(max = 120) @Pattern(regexp = Patterns.NOT_BLANK, message = "must not be blank") String name,
 			LocationKind kind,
-			@Size(max = 255) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String addressLine,
-			@Size(max = 100) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String city,
-			@Size(max = 10) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String postalCode,
+			@Size(max = 255) @Pattern(regexp = Patterns.NOT_BLANK, message = "must not be blank") String addressLine,
+			@Size(max = 100) @Pattern(regexp = Patterns.NOT_BLANK, message = "must not be blank") String city,
+			@Size(max = 10) @Pattern(regexp = Patterns.NOT_BLANK, message = "must not be blank") String postalCode,
 			@DecimalMin("-90") @DecimalMax("90") @Digits(integer = 2, fraction = 6) BigDecimal latitude,
 			@DecimalMin("-180") @DecimalMax("180") @Digits(integer = 3, fraction = 6) BigDecimal longitude,
 			Boolean active) {
@@ -114,7 +114,7 @@ public final class VendorSetupViews {
 	}
 
 	public record UpdateVehicleRequest(VehicleType type,
-			@Size(max = 80) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String name,
+			@Size(max = 80) @Pattern(regexp = Patterns.NOT_BLANK, message = "must not be blank") String name,
 			@Size(max = 15) String registrationNo, Boolean active) {
 
 		public VendorSetupService.VehicleChanges toChanges() {

@@ -53,11 +53,16 @@ class MobileDeviceController {
 	/** Partial update; also a heartbeat. */
 	@Operation(summary = "Heartbeat and push-token update",
 			description = "Every call updates lastSeenAt; an empty body is a pure heartbeat.")
-	@ApiErrors({ "not_found", "push_token_taken" })
+	@ApiErrors({ "not_found" })
 	@PatchMapping("/{id}")
 	OwnDeviceView update(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
 			@Valid @RequestBody UpdateDeviceRequest request) {
-		return OwnDeviceView.from(deviceService.update(me.id(), id, request.pushToken(), request.appVersion()));
+		OwnDeviceView view = OwnDeviceView
+			.from(deviceService.update(me.id(), id, request.pushToken(), request.appVersion()));
+		// Echo the requested token even when it was not stored, so a taken token is
+		// indistinguishable.
+		return request.pushToken() == null ? view : new OwnDeviceView(view.id(), view.platform(), request.pushToken(),
+				view.appVersion(), view.lastSeenAt(), view.createdAt());
 	}
 
 	@Operation(summary = "Remove a device",

@@ -15,9 +15,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Creates the first OWNER on startup from {@code szammam.owner.*}, while no OWNER exists.
- * A user who already has that phone number is promoted (and gets the password). OWNER
- * then creates ADMINs in the partners panel; OWNER itself is never granted through the
- * API. {@link OwnerBootstrapRunner} calls it at startup.
+ * A user who already has that phone number is promoted (and gets the password) only when
+ * {@code szammam.owner.promote-existing} is true; otherwise it is refused with a warning.
+ * OWNER then creates ADMINs in the partners panel; OWNER itself is never granted through
+ * the API. {@link OwnerBootstrapRunner} calls it at startup.
  */
 @Slf4j
 @Component
@@ -46,12 +47,14 @@ public class OwnerBootstrap {
 					"szammam.owner.password (SZAMMAM_OWNER_PASSWORD) is missing or too weak: " + weak.getMessage());
 		}
 		String phone = PhoneNumbers.normalize(owner.phoneNumber());
-		User user = userRepository.findByPhoneNumber(phone).orElseGet(() -> {
-			String name = owner.fullName() == null || owner.fullName().isBlank() ? "Owner" : owner.fullName().trim();
-			User created = new User(name, phone);
-			created.setEmail(owner.email() == null || owner.email().isBlank() ? null : owner.email().trim());
-			return userRepository.saveAndFlush(created);
-		});
+		User found = userRepository.findByPhoneNumber(phone).orElse(null);
+		if (found != null && !owner.promoteExisting()) {
+			log.warn("Not promoting existing user {} to OWNER: set szammam.owner.promote-existing=true "
+					+ "(SZAMMAM_OWNER_PROMOTE_EXISTING) to allow it. Their password is left unchanged. "
+					+ "Check SZAMMAM_OWNER_PHONE_NUMBER and remove SZAMMAM_OWNER_PASSWORD.", found.getId());
+			return false;
+		}
+		User user = found != null ? found : createOwner(owner, phone);
 		user.setStatus(UserStatus.ACTIVE);
 		user.setPasswordHash(passwordEncoder.encode(owner.password()));
 		user.grantRole(roleService.getByCode(Role.OWNER), null);
@@ -60,6 +63,13 @@ public class OwnerBootstrap {
 				UserService.snapshot(user));
 		log.info("Created OWNER {} from szammam.owner configuration", user.getId());
 		return true;
+	}
+
+	private User createOwner(OwnerProperties owner, String phone) {
+		String name = owner.fullName() == null || owner.fullName().isBlank() ? "Owner" : owner.fullName().trim();
+		User created = new User(name, phone);
+		created.setEmail(owner.email() == null || owner.email().isBlank() ? null : owner.email().trim());
+		return userRepository.saveAndFlush(created);
 	}
 
 }
