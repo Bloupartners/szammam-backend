@@ -63,8 +63,7 @@ public class OtpService {
 		locks.lock("otp:" + purpose.dbValue() + ":" + phoneNumber);
 		Instant now = clock.instant();
 
-		otpCodeRepository
-			.findFirstByPhoneNumberAndPurposeAndUsedAtIsNullOrderByCreatedAtDescIdDesc(phoneNumber, purpose)
+		otpCodeRepository.findFirstByPhoneNumberAndPurposeOrderByCreatedAtDescIdDesc(phoneNumber, purpose)
 			.map(previous -> issuedAt(previous).plus(config.resendCooldown()))
 			.filter(nextAllowed -> now.isBefore(nextAllowed))
 			.ifPresent(nextAllowed -> {
