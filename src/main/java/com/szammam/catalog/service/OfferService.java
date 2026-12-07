@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -168,6 +169,9 @@ public class OfferService {
 	}
 
 	private static void requirePeriod(Offer offer) {
+		// The database keeps microseconds (and rounds), so check what it will store.
+		offer.setStartsAt(offer.getStartsAt().truncatedTo(ChronoUnit.MICROS));
+		offer.setEndsAt(offer.getEndsAt().truncatedTo(ChronoUnit.MICROS));
 		if (!offer.getEndsAt().isAfter(offer.getStartsAt())) {
 			throw ApiException.badRequest("invalid_period", "endsAt must be after startsAt");
 		}
