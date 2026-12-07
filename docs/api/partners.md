@@ -489,4 +489,4 @@ export interface Payout {
 - `GET /vendor/analytics/summary?from=&to=` → `VendorSummary`.
 - `GET /vendor/analytics/sales?from=&to=&groupBy=DAY|WEEK` → `SalesPoint[]`: per day, or per ISO week (`period` = its Monday; the first week starts on the Monday before `from`). Periods without orders are included with 0.
 - `GET /vendor/analytics/top-items?from=&to=&limit=10` → `TopItem[]`: by quantity in completed orders; `limit` 1–50 (`400 invalid_range` otherwise).
-- `GET /vendor/payouts` → `Payout[]`, newest period first. Payouts are made by settlement, outside this API.
+- `GET /vendor/payouts?page=0&size=20&sort=periodStart,desc` → `PageResponse<Payout>`, newest period first by default. Payouts are made by settlement, outside this API.
