@@ -53,6 +53,11 @@ public class TestcontainersConfiguration {
 	 */
 	static synchronized PostgreSQLContainer sharedContainer() throws Exception {
 		if (sharedContainer != null) {
+			if (!sharedContainer.isRunning()) {
+				// Recreating it would orphan the databases of contexts already cached.
+				throw new IllegalStateException("The shared postgres:18 test container stopped mid-run. "
+						+ "Check Docker Desktop (Resource Saver off, enough memory) and run the tests again.");
+			}
 			return sharedContainer;
 		}
 		Path dbDir = locateSzammamDb();
