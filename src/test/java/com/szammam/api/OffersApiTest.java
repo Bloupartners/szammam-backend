@@ -7,6 +7,7 @@ import com.szammam.AbstractApiTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -172,6 +173,46 @@ class OffersApiTest extends AbstractApiTest {
 			.andExpect(jsonPath("$[0].id").value(expiring));
 		mvc.perform(bearer(get(vendor.path("/offers")).param("status", "SOLD_OUT"), vendor.token()))
 			.andExpect(jsonPath("$[0].id").value(selling));
+	}
+
+	private void expectOnly(Panel panel, String status, String... ids) throws Exception {
+		var result = mvc.perform(bearer(get(panel.path("/offers")).param("status", status), panel.token()))
+			.andExpect(jsonPath("$", hasSize(ids.length)));
+		for (String id : ids) {
+			result.andExpect(jsonPath("$[*].id", hasItem(id)));
+		}
+	}
+
+	@Test
+	void statusFilterIsExactAtTheEndInstantAndAtTheQuantityLimit() throws Exception {
+		TestVendor owner = vendor().create();
+		Panel vendor = vendorPanel(owner);
+		String lunch = item(vendor);
+		String ending = read(create(vendor, lunch, now(), now().plus(Duration.ofMinutes(10))), "$.id");
+		String limited = read(create(vendor, lunch, now(), now().plus(Duration.ofDays(5))), "$.id");
+		String draft = read(create(vendor, lunch, now(), now().plus(Duration.ofDays(5))), "$.id");
+		String cancelled = read(create(vendor, lunch, now(), now().plus(Duration.ofDays(5))), "$.id");
+		setStatus(vendor, ending, "ACTIVE");
+		setStatus(vendor, limited, "ACTIVE");
+		setStatus(vendor, cancelled, "CANCELLED");
+		jdbc.update("UPDATE offers SET quantity_sold = quantity_limit - 1 WHERE id = ?::uuid", limited);
+
+		clock.advance(Duration.ofMinutes(10).minusSeconds(5)); // just before the end (the
+																// test clock keeps
+																// running)
+		vendor = vendorPanel(owner);
+		expectOnly(vendor, "ACTIVE", ending, limited);
+		expectOnly(vendor, "EXPIRED");
+		expectOnly(vendor, "SOLD_OUT");
+		expectOnly(vendor, "DRAFT", draft);
+		expectOnly(vendor, "CANCELLED", cancelled);
+
+		jdbc.update("UPDATE offers SET quantity_sold = quantity_limit WHERE id = ?::uuid", limited);
+		clock.advance(Duration.ofSeconds(10)); // just after the end
+		vendor = vendorPanel(owner);
+		expectOnly(vendor, "ACTIVE");
+		expectOnly(vendor, "EXPIRED", ending);
+		expectOnly(vendor, "SOLD_OUT", limited);
 	}
 
 	@Test
