@@ -263,12 +263,14 @@ class AnalyticsApiTest extends AbstractApiTest {
 
 		Tokens vendor = partnersLogin(a.owner());
 		as(vendor, get(PARTNERS + "/vendor/payouts")).andExpect(status().isOk())
-			.andExpect(jsonPath("$", hasSize(2)))
-			.andExpect(jsonPath("$[0].periodStart").value("2031-05-01")) // newest first
-			.andExpect(jsonPath("$[0].netAmount").value(139.5))
-			.andExpect(jsonPath("$[0].status").value("PENDING"))
-			.andExpect(jsonPath("$[1].bankReference").value("PL-REF-1"))
-			.andExpect(jsonPath("$[0].vendorId").doesNotExist());
+			.andExpect(jsonPath("$.content", hasSize(2)))
+			.andExpect(jsonPath("$.totalElements").value(2))
+			.andExpect(jsonPath("$.content[0].periodStart").value("2031-05-01")) // newest
+																					// first
+			.andExpect(jsonPath("$.content[0].netAmount").value(139.5))
+			.andExpect(jsonPath("$.content[0].status").value("PENDING"))
+			.andExpect(jsonPath("$.content[1].bankReference").value("PL-REF-1"))
+			.andExpect(jsonPath("$.content[0].vendorId").doesNotExist());
 
 		Tokens admin = panelUser("ADMIN");
 		as(admin, get(ADMIN + "/payouts").param("vendorId", a.id().toString()))
