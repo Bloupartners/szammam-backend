@@ -76,7 +76,7 @@ public final class CatalogViews {
 	}
 
 	public record UpdateCategoryRequest(
-			@Size(max = 80) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String name,
+			@Size(max = 80) @Pattern(regexp = Patterns.NOT_BLANK, message = "must not be blank") String name,
 			@Min(0) @Max(32767) Short sortOrder, Boolean active) {
 
 		public MenuService.CategoryChanges toChanges() {
@@ -125,12 +125,12 @@ public final class CatalogViews {
 	}
 
 	public record CreateMenuItemRequest(
-			@Pattern(regexp = CourierViews.UUID_OR_EMPTY, message = "must be a UUID or \"\"") String categoryId,
+			@Pattern(regexp = Patterns.UUID_OR_EMPTY, message = "must be a UUID or \"\"") String categoryId,
 			@Size(max = 30) String foodType, @NotBlank @Size(max = 120) String name,
 			@Size(max = 2000) String description,
 			@NotNull @DecimalMin("0") @Digits(integer = 8, fraction = 2) BigDecimal price,
 			@NotNull @DecimalMin("0") @DecimalMax("99.99") @Digits(integer = 2, fraction = 2) BigDecimal vatRate,
-			@Size(max = 500) @Pattern(regexp = VendorViews.WEB_URL, message = "must be an http(s) URL") String imageUrl,
+			@Size(max = 500) @Pattern(regexp = Patterns.WEB_URL, message = "must be an http(s) URL") String imageUrl,
 			Set<@NotBlank String> allergens, Boolean available) {
 
 		public MenuService.ItemChanges toChanges() {
@@ -144,12 +144,12 @@ public final class CatalogViews {
 	 * the list.
 	 */
 	public record UpdateMenuItemRequest(
-			@Pattern(regexp = CourierViews.UUID_OR_EMPTY, message = "must be a UUID or \"\"") String categoryId,
+			@Pattern(regexp = Patterns.UUID_OR_EMPTY, message = "must be a UUID or \"\"") String categoryId,
 			@Size(max = 30) String foodType,
-			@Size(max = 120) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String name,
+			@Size(max = 120) @Pattern(regexp = Patterns.NOT_BLANK, message = "must not be blank") String name,
 			@Size(max = 2000) String description, @DecimalMin("0") @Digits(integer = 8, fraction = 2) BigDecimal price,
 			@DecimalMin("0") @DecimalMax("99.99") @Digits(integer = 2, fraction = 2) BigDecimal vatRate,
-			@Size(max = 500) @Pattern(regexp = VendorViews.WEB_URL, message = "must be an http(s) URL") String imageUrl,
+			@Size(max = 500) @Pattern(regexp = Patterns.WEB_URL, message = "must be an http(s) URL") String imageUrl,
 			Set<@NotBlank String> allergens, Boolean available) {
 
 		public MenuService.ItemChanges toChanges() {
@@ -230,7 +230,7 @@ public final class CatalogViews {
 
 	/** quantityLimit 0 removes the limit; "" for description removes it. */
 	public record UpdateOfferRequest(UUID menuItemId,
-			@Size(max = 120) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String title,
+			@Size(max = 120) @Pattern(regexp = Patterns.NOT_BLANK, message = "must not be blank") String title,
 			@Size(max = 2000) String description,
 			@DecimalMin("0") @Digits(integer = 8, fraction = 2) BigDecimal offerPrice, @Min(0) Integer quantityLimit,
 			Instant startsAt, Instant endsAt) {

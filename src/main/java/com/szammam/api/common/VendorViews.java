@@ -29,13 +29,6 @@ public final class VendorViews {
 	private VendorViews() {
 	}
 
-	/** Text patterns that also accept "" (which removes the value). */
-	public static final String TAX_ID = "^$|^[0-9]{10}$";
-
-	public static final String IBAN = "^$|^[A-Z]{2}[0-9]{2}( ?[A-Z0-9]){11,30}$";
-
-	public static final String WEB_URL = "^$|^https?://\\S+$";
-
 	public static final String FOOD_TYPE_CODE = "^[a-z][a-z0-9_]*$";
 
 	// ------------------------------------------------------------------ vendor views
@@ -97,14 +90,15 @@ public final class VendorViews {
 			@NotBlank @Size(max = 120) String name, @NotBlank @Size(max = 30) String contactPhone,
 			@NotNull @DecimalMin("0") @DecimalMax("100") @Digits(integer = 3, fraction = 2) BigDecimal commissionRate,
 			@Size(max = 255) String legalName,
-			@Pattern(regexp = TAX_ID, message = "must be 10 digits (NIP)") String taxId,
+			@Pattern(regexp = Patterns.TAX_ID, message = "must be 10 digits (NIP)") String taxId,
 			@Size(max = 2000) String description,
-			@Size(max = 500) @Pattern(regexp = WEB_URL, message = "must be an http(s) URL") String logoUrl,
+			@Size(max = 500) @Pattern(regexp = Patterns.WEB_URL, message = "must be an http(s) URL") String logoUrl,
 			@Email @Size(max = 255) String contactEmail, Boolean offersPickup, Boolean offersDelivery,
 			Boolean acceptsCash, @DecimalMin("0") @Digits(integer = 8, fraction = 2) BigDecimal deliveryFee,
 			@DecimalMin("0") @Digits(integer = 8, fraction = 2) BigDecimal minOrderAmount,
 			@DecimalMin(value = "0", inclusive = false) @Digits(integer = 3, fraction = 1) BigDecimal deliveryRadiusKm,
-			@Pattern(regexp = IBAN, message = "must be an IBAN, e.g. PL61109010140000071219812874") String bankAccount,
+			@Pattern(regexp = Patterns.IBAN,
+					message = "must be an IBAN, e.g. PL61109010140000071219812874") String bankAccount,
 			Set<@NotBlank String> foodTypes) {
 
 		public VendorService.VendorChanges toChanges() {
@@ -116,18 +110,19 @@ public final class VendorViews {
 
 	/** Admin panel: change any profile field (status has its own endpoint). */
 	public record AdminUpdateVendorRequest(
-			@Size(max = 120) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String name,
+			@Size(max = 120) @Pattern(regexp = Patterns.NOT_BLANK, message = "must not be blank") String name,
 			@Size(max = 30) String contactPhone,
 			@DecimalMin("0") @DecimalMax("100") @Digits(integer = 3, fraction = 2) BigDecimal commissionRate,
 			@Size(max = 255) String legalName,
-			@Pattern(regexp = TAX_ID, message = "must be 10 digits (NIP)") String taxId,
+			@Pattern(regexp = Patterns.TAX_ID, message = "must be 10 digits (NIP)") String taxId,
 			@Size(max = 2000) String description,
-			@Size(max = 500) @Pattern(regexp = WEB_URL, message = "must be an http(s) URL") String logoUrl,
+			@Size(max = 500) @Pattern(regexp = Patterns.WEB_URL, message = "must be an http(s) URL") String logoUrl,
 			@Email @Size(max = 255) String contactEmail, Boolean offersPickup, Boolean offersDelivery,
 			Boolean acceptsCash, @DecimalMin("0") @Digits(integer = 8, fraction = 2) BigDecimal deliveryFee,
 			@DecimalMin("0") @Digits(integer = 8, fraction = 2) BigDecimal minOrderAmount,
 			@DecimalMin(value = "0", inclusive = false) @Digits(integer = 3, fraction = 1) BigDecimal deliveryRadiusKm,
-			@Pattern(regexp = IBAN, message = "must be an IBAN, e.g. PL61109010140000071219812874") String bankAccount,
+			@Pattern(regexp = Patterns.IBAN,
+					message = "must be an IBAN, e.g. PL61109010140000071219812874") String bankAccount,
 			Set<@NotBlank String> foodTypes) {
 
 		public VendorService.VendorChanges toChanges() {
@@ -142,16 +137,17 @@ public final class VendorViews {
 	 * while pending review.
 	 */
 	public record PartnerUpdateVendorRequest(
-			@Size(max = 120) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String name,
+			@Size(max = 120) @Pattern(regexp = Patterns.NOT_BLANK, message = "must not be blank") String name,
 			@Size(max = 30) String contactPhone, @Size(max = 255) String legalName,
-			@Pattern(regexp = TAX_ID, message = "must be 10 digits (NIP)") String taxId,
+			@Pattern(regexp = Patterns.TAX_ID, message = "must be 10 digits (NIP)") String taxId,
 			@Size(max = 2000) String description,
-			@Size(max = 500) @Pattern(regexp = WEB_URL, message = "must be an http(s) URL") String logoUrl,
+			@Size(max = 500) @Pattern(regexp = Patterns.WEB_URL, message = "must be an http(s) URL") String logoUrl,
 			@Email @Size(max = 255) String contactEmail, Boolean offersPickup, Boolean offersDelivery,
 			Boolean acceptsCash, @DecimalMin("0") @Digits(integer = 8, fraction = 2) BigDecimal deliveryFee,
 			@DecimalMin("0") @Digits(integer = 8, fraction = 2) BigDecimal minOrderAmount,
 			@DecimalMin(value = "0", inclusive = false) @Digits(integer = 3, fraction = 1) BigDecimal deliveryRadiusKm,
-			@Pattern(regexp = IBAN, message = "must be an IBAN, e.g. PL61109010140000071219812874") String bankAccount,
+			@Pattern(regexp = Patterns.IBAN,
+					message = "must be an IBAN, e.g. PL61109010140000071219812874") String bankAccount,
 			Set<@NotBlank String> foodTypes) {
 
 		public VendorService.VendorChanges toChanges() {
@@ -197,8 +193,8 @@ public final class VendorViews {
 
 	/** The code never changes: it is how code refers to the entry. */
 	public record UpdateFoodTypeRequest(
-			@Size(max = 60) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String nameEn,
-			@Size(max = 60) @Pattern(regexp = AccountDtos.NOT_BLANK, message = "must not be blank") String namePl,
+			@Size(max = 60) @Pattern(regexp = Patterns.NOT_BLANK, message = "must not be blank") String nameEn,
+			@Size(max = 60) @Pattern(regexp = Patterns.NOT_BLANK, message = "must not be blank") String namePl,
 			@Size(max = 60) String iconKey,
 			@jakarta.validation.constraints.Min(0) @jakarta.validation.constraints.Max(32767) Short sortOrder,
 			Boolean active) {
