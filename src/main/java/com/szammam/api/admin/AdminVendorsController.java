@@ -12,7 +12,9 @@ import com.szammam.common.web.PageResponse;
 import com.szammam.security.AuthUser;
 import com.szammam.vendor.domain.Vendor;
 import com.szammam.vendor.domain.VendorStatus;
+import com.szammam.vendor.service.VendorCreationService;
 import com.szammam.vendor.service.VendorService;
+import com.szammam.vendor.service.VendorStatusService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.headers.Header;
@@ -49,6 +51,10 @@ class AdminVendorsController {
 
 	private final VendorService vendorService;
 
+	private final VendorCreationService vendorCreationService;
+
+	private final VendorStatusService vendorStatusService;
+
 	@Operation(summary = "Search vendors",
 			description = "q matches part of the name, legal name, NIP, contact phone or e-mail. Default sort createdAt,desc; size at most 100.")
 	@ApiErrors({ "invalid_sort" })
@@ -82,7 +88,7 @@ class AdminVendorsController {
 	@PostMapping
 	ResponseEntity<AdminVendorView> create(@AuthenticationPrincipal AuthUser me,
 			@Valid @RequestBody CreateVendorRequest request) {
-		Vendor vendor = vendorService.create(me, request.userId(),
+		Vendor vendor = vendorCreationService.create(me, request.userId(),
 				request.owner() == null ? null : request.owner().toCommand(), request.toChanges());
 		return ResponseEntity.created(URI.create("/api/admin/v1/vendors/" + vendor.getId()))
 			.body(AdminVendorView.from(vendor));
@@ -103,7 +109,7 @@ class AdminVendorsController {
 	@PostMapping("/{id}/status")
 	AdminVendorView changeStatus(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
 			@Valid @RequestBody StatusRequest request) {
-		return AdminVendorView.from(vendorService.changeStatus(me, id, request.status()));
+		return AdminVendorView.from(vendorStatusService.changeStatus(me, id, request.status()));
 	}
 
 	@Operation(summary = "Delete a closed vendor (soft)",
@@ -112,7 +118,7 @@ class AdminVendorsController {
 	@DeleteMapping("/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void delete(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-		vendorService.delete(me, id);
+		vendorStatusService.delete(me, id);
 	}
 
 }
