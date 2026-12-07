@@ -95,6 +95,24 @@ public class VendorService {
 		return vendor;
 	}
 
+	/** The id of vendor {@code id}; 404 when it does not exist. */
+	@Transactional(readOnly = true)
+	public UUID requireId(UUID id) {
+		return get(id).getId();
+	}
+
+	/** The id of the account's own vendor; 404 {@code no_vendor} when there is none. */
+	@Transactional(readOnly = true)
+	public UUID ownId(UUID userId) {
+		return getOwn(userId).getId();
+	}
+
+	/** Like {@link #getOwnForChange}, returning the id only. */
+	@Transactional(readOnly = true)
+	public UUID ownIdForChange(UUID userId) {
+		return getOwnForChange(userId).getId();
+	}
+
 	static ApiException vendorClosed() {
 		return ApiException.conflict("vendor_closed", "This vendor is closed and can no longer be changed");
 	}

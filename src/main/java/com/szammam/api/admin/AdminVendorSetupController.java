@@ -54,18 +54,13 @@ class AdminVendorSetupController {
 
 	private final VendorSetupService setupService;
 
-	/** The vendor, if it exists (404 otherwise). */
-	private UUID vendor(UUID vendorId) {
-		return vendorService.get(vendorId).getId();
-	}
-
 	// ------------------------------------------------------------------ locations
 
 	@Operation(summary = "A vendor's locations", description = "By name; inactive ones included.")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/locations")
 	List<AdminLocationView> locations(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId) {
-		return setupService.locations(vendor(vendorId)).stream().map(AdminLocationView::from).toList();
+		return setupService.locations(vendorService.requireId(vendorId)).stream().map(AdminLocationView::from).toList();
 	}
 
 	@Operation(summary = "One location of a vendor")
@@ -73,7 +68,7 @@ class AdminVendorSetupController {
 	@GetMapping("/locations/{id}")
 	AdminLocationView location(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
 			@PathVariable UUID id) {
-		return AdminLocationView.from(setupService.location(vendor(vendorId), id));
+		return AdminLocationView.from(setupService.location(vendorService.requireId(vendorId), id));
 	}
 
 	@Operation(summary = "Add a location", description = "latitude and longitude together or not at all.")
@@ -85,7 +80,7 @@ class AdminVendorSetupController {
 	@PostMapping("/locations")
 	ResponseEntity<AdminLocationView> createLocation(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
 			@Valid @RequestBody CreateLocationRequest request) {
-		var location = setupService.createLocation(me.id(), vendor(vendorId), request.toChanges());
+		var location = setupService.createLocation(me.id(), vendorService.requireId(vendorId), request.toChanges());
 		return ResponseEntity.created(URI.create(BASE + vendorId + "/locations/" + location.getId()))
 			.body(AdminLocationView.from(location));
 	}
@@ -96,7 +91,8 @@ class AdminVendorSetupController {
 	@PatchMapping("/locations/{id}")
 	AdminLocationView updateLocation(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
 			@PathVariable UUID id, @Valid @RequestBody UpdateLocationRequest request) {
-		return AdminLocationView.from(setupService.updateLocation(me.id(), vendor(vendorId), id, request.toChanges()));
+		return AdminLocationView
+			.from(setupService.updateLocation(me.id(), vendorService.requireId(vendorId), id, request.toChanges()));
 	}
 
 	@Operation(summary = "Delete an unused location",
@@ -105,7 +101,7 @@ class AdminVendorSetupController {
 	@DeleteMapping("/locations/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteLocation(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId, @PathVariable UUID id) {
-		setupService.deleteLocation(me.id(), vendor(vendorId), id);
+		setupService.deleteLocation(me.id(), vendorService.requireId(vendorId), id);
 	}
 
 	// ------------------------------------------------------------------ vehicles
@@ -114,14 +110,14 @@ class AdminVendorSetupController {
 	@ApiErrors({ "not_found" })
 	@GetMapping("/vehicles")
 	List<AdminVehicleView> vehicles(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId) {
-		return setupService.vehicles(vendor(vendorId)).stream().map(AdminVehicleView::from).toList();
+		return setupService.vehicles(vendorService.requireId(vendorId)).stream().map(AdminVehicleView::from).toList();
 	}
 
 	@Operation(summary = "One vehicle of a vendor")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/vehicles/{id}")
 	AdminVehicleView vehicle(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId, @PathVariable UUID id) {
-		return AdminVehicleView.from(setupService.vehicle(vendor(vendorId), id));
+		return AdminVehicleView.from(setupService.vehicle(vendorService.requireId(vendorId), id));
 	}
 
 	@Operation(summary = "Add a vehicle")
@@ -133,7 +129,7 @@ class AdminVendorSetupController {
 	@PostMapping("/vehicles")
 	ResponseEntity<AdminVehicleView> createVehicle(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
 			@Valid @RequestBody CreateVehicleRequest request) {
-		var vehicle = setupService.createVehicle(me.id(), vendor(vendorId), request.toChanges());
+		var vehicle = setupService.createVehicle(me.id(), vendorService.requireId(vendorId), request.toChanges());
 		return ResponseEntity.created(URI.create(BASE + vendorId + "/vehicles/" + vehicle.getId()))
 			.body(AdminVehicleView.from(vehicle));
 	}
@@ -144,7 +140,8 @@ class AdminVendorSetupController {
 	@PatchMapping("/vehicles/{id}")
 	AdminVehicleView updateVehicle(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
 			@PathVariable UUID id, @Valid @RequestBody UpdateVehicleRequest request) {
-		return AdminVehicleView.from(setupService.updateVehicle(me.id(), vendor(vendorId), id, request.toChanges()));
+		return AdminVehicleView
+			.from(setupService.updateVehicle(me.id(), vendorService.requireId(vendorId), id, request.toChanges()));
 	}
 
 	@Operation(summary = "Delete an unused vehicle",
@@ -153,7 +150,7 @@ class AdminVendorSetupController {
 	@DeleteMapping("/vehicles/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteVehicle(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId, @PathVariable UUID id) {
-		setupService.deleteVehicle(me.id(), vendor(vendorId), id);
+		setupService.deleteVehicle(me.id(), vendorService.requireId(vendorId), id);
 	}
 
 	// ------------------------------------------------------------------ schedule
@@ -162,7 +159,7 @@ class AdminVendorSetupController {
 	@ApiErrors({ "not_found" })
 	@GetMapping("/schedules")
 	List<AdminScheduleView> schedule(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId) {
-		return setupService.schedule(vendor(vendorId)).stream().map(AdminScheduleView::from).toList();
+		return setupService.schedule(vendorService.requireId(vendorId)).stream().map(AdminScheduleView::from).toList();
 	}
 
 	@Operation(summary = "One schedule entry of a vendor")
@@ -170,7 +167,7 @@ class AdminVendorSetupController {
 	@GetMapping("/schedules/{id}")
 	AdminScheduleView scheduleEntry(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
 			@PathVariable UUID id) {
-		return AdminScheduleView.from(setupService.scheduleEntry(vendor(vendorId), id));
+		return AdminScheduleView.from(setupService.scheduleEntry(vendorService.requireId(vendorId), id));
 	}
 
 	@Operation(summary = "Add a schedule entry",
@@ -184,7 +181,7 @@ class AdminVendorSetupController {
 	@PostMapping("/schedules")
 	ResponseEntity<AdminScheduleView> createScheduleEntry(@AuthenticationPrincipal AuthUser me,
 			@PathVariable UUID vendorId, @Valid @RequestBody ScheduleRequest request) {
-		var entry = setupService.createScheduleEntry(me.id(), vendor(vendorId), request.toEntry());
+		var entry = setupService.createScheduleEntry(me.id(), vendorService.requireId(vendorId), request.toEntry());
 		return ResponseEntity.created(URI.create(BASE + vendorId + "/schedules/" + entry.getId()))
 			.body(AdminScheduleView.from(entry));
 	}
@@ -197,7 +194,7 @@ class AdminVendorSetupController {
 	AdminScheduleView replaceScheduleEntry(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
 			@PathVariable UUID id, @Valid @RequestBody ScheduleRequest request) {
 		return AdminScheduleView
-			.from(setupService.replaceScheduleEntry(me.id(), vendor(vendorId), id, request.toEntry()));
+			.from(setupService.replaceScheduleEntry(me.id(), vendorService.requireId(vendorId), id, request.toEntry()));
 	}
 
 	@Operation(summary = "Delete a schedule entry")
@@ -205,7 +202,7 @@ class AdminVendorSetupController {
 	@DeleteMapping("/schedules/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteScheduleEntry(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId, @PathVariable UUID id) {
-		setupService.deleteScheduleEntry(me.id(), vendor(vendorId), id);
+		setupService.deleteScheduleEntry(me.id(), vendorService.requireId(vendorId), id);
 	}
 
 }

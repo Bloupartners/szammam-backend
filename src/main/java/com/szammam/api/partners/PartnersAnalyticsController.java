@@ -36,10 +36,6 @@ class PartnersAnalyticsController {
 
 	private final PayoutRepository payoutRepository;
 
-	private UUID own(AuthUser me) {
-		return vendorService.getOwn(me.id()).getId();
-	}
-
 	@Operation(summary = "Sales summary",
 			description = "Orders placed in the period (Warsaw days, inclusive; default the last 30 days, at most 366); money from completed orders only.")
 	@ApiErrors({ "no_vendor", "invalid_range" })
@@ -47,7 +43,8 @@ class PartnersAnalyticsController {
 	VendorSummaryView summary(@AuthenticationPrincipal AuthUser me,
 			@Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate from,
 			@Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate to) {
-		return VendorSummaryView.from(analyticsService.summary(own(me), analyticsService.period(from, to)));
+		return VendorSummaryView
+			.from(analyticsService.summary(vendorService.ownId(me.id()), analyticsService.period(from, to)));
 	}
 
 	@Operation(summary = "Sales by day or week",
@@ -58,7 +55,7 @@ class PartnersAnalyticsController {
 			@Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate from,
 			@Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate to,
 			@RequestParam(defaultValue = "DAY") AnalyticsService.GroupBy groupBy) {
-		return analyticsService.sales(own(me), analyticsService.period(from, to), groupBy)
+		return analyticsService.sales(vendorService.ownId(me.id()), analyticsService.period(from, to), groupBy)
 			.stream()
 			.map(VendorSalesView::from)
 			.toList();
@@ -71,7 +68,7 @@ class PartnersAnalyticsController {
 			@Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate from,
 			@Parameter(description = "yyyy-MM-dd") @RequestParam(required = false) LocalDate to,
 			@RequestParam(required = false) Integer limit) {
-		return analyticsService.topItems(own(me), analyticsService.period(from, to), limit)
+		return analyticsService.topItems(vendorService.ownId(me.id()), analyticsService.period(from, to), limit)
 			.stream()
 			.map(TopItemView::from)
 			.toList();
@@ -81,7 +78,7 @@ class PartnersAnalyticsController {
 	@ApiErrors({ "no_vendor" })
 	@GetMapping("/payouts")
 	List<PayoutView> payouts(@AuthenticationPrincipal AuthUser me) {
-		return payoutRepository.findAllByVendorIdOrderByPeriodStartDescIdAsc(own(me))
+		return payoutRepository.findAllByVendorIdOrderByPeriodStartDescIdAsc(vendorService.ownId(me.id()))
 			.stream()
 			.map(PayoutView::from)
 			.toList();
