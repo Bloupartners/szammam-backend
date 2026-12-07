@@ -183,7 +183,7 @@ com.szammam
 
 - **Notifications.** Real SMS and e-mail senders: implement `OtpSender` and `EmailSender` (e.g. https://textbee.dev/free-sms-api for SMS). Until then only the `dev` profile starts.
 - **Shared IP-based rate limiting.** Code requests and panel logins are limited per client IP and code requests globally (`szammam.rate-limit.*`, 429 with `Retry-After`), but in memory per instance; use the gateway or a shared store when running several instances. CAPTCHA or device attestation on code requests is not in place.
-- **Client IP behind a proxy.** Configure `server.forward-headers-strategy` so audit entries and the rate limit see the client and not the proxy (the limit uses `getRemoteAddr()`, so behind a proxy all clients share one limit until then).
+- **Client IP behind a proxy.** `server.forward-headers-strategy: native` takes the client IP from `X-Forwarded-For` only when the request comes from an internal/private address. A proxy on a public address needs `server.tomcat.remoteip.internal-proxies`; until then the rate limit and audit see the proxy, and all its clients share one limit.
 - **Customer ordering** (cart and checkout on mobile, pickup codes, stock reservation and offer counters) is the next round; online payments with it. The vendor business phases A–F of docs/access-matrix.md are in place.
 - **Settlement** (creating payouts from commissions and cash collected): payouts are only listed so far.
 - **Courier app.** Couriers can be added and managed, but they do not sign in to update deliveries yet.
