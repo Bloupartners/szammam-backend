@@ -54,28 +54,20 @@ class PartnersVendorSetupController {
 
 	private final VendorSetupService setupService;
 
-	private UUID own(AuthUser me) {
-		return vendorService.getOwn(me.id()).getId();
-	}
-
-	private UUID ownForChange(AuthUser me) {
-		return vendorService.getOwnForChange(me.id()).getId();
-	}
-
 	// ------------------------------------------------------------------ locations
 
 	@Operation(summary = "Own locations", description = "By name; inactive ones included.")
 	@ApiErrors({ "no_vendor" })
 	@GetMapping("/locations")
 	List<LocationView> locations(@AuthenticationPrincipal AuthUser me) {
-		return setupService.locations(own(me)).stream().map(LocationView::from).toList();
+		return setupService.locations(vendorService.ownId(me.id())).stream().map(LocationView::from).toList();
 	}
 
 	@Operation(summary = "One own location")
 	@ApiErrors({ "no_vendor", "not_found" })
 	@GetMapping("/locations/{id}")
 	LocationView location(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-		return LocationView.from(setupService.location(own(me), id));
+		return LocationView.from(setupService.location(vendorService.ownId(me.id()), id));
 	}
 
 	@Operation(summary = "Add a location", description = "latitude and longitude together or not at all.")
@@ -86,7 +78,7 @@ class PartnersVendorSetupController {
 	@PostMapping("/locations")
 	ResponseEntity<LocationView> createLocation(@AuthenticationPrincipal AuthUser me,
 			@Valid @RequestBody CreateLocationRequest request) {
-		var location = setupService.createLocation(me.id(), ownForChange(me), request.toChanges());
+		var location = setupService.createLocation(me.id(), vendorService.ownIdForChange(me.id()), request.toChanges());
 		return ResponseEntity.created(URI.create(BASE + "/locations/" + location.getId()))
 			.body(LocationView.from(location));
 	}
@@ -97,7 +89,8 @@ class PartnersVendorSetupController {
 	@PatchMapping("/locations/{id}")
 	LocationView updateLocation(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
 			@Valid @RequestBody UpdateLocationRequest request) {
-		return LocationView.from(setupService.updateLocation(me.id(), ownForChange(me), id, request.toChanges()));
+		return LocationView
+			.from(setupService.updateLocation(me.id(), vendorService.ownIdForChange(me.id()), id, request.toChanges()));
 	}
 
 	@Operation(summary = "Delete an unused location",
@@ -106,7 +99,7 @@ class PartnersVendorSetupController {
 	@DeleteMapping("/locations/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteLocation(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-		setupService.deleteLocation(me.id(), ownForChange(me), id);
+		setupService.deleteLocation(me.id(), vendorService.ownIdForChange(me.id()), id);
 	}
 
 	// ------------------------------------------------------------------ vehicles
@@ -115,14 +108,14 @@ class PartnersVendorSetupController {
 	@ApiErrors({ "no_vendor" })
 	@GetMapping("/vehicles")
 	List<VehicleView> vehicles(@AuthenticationPrincipal AuthUser me) {
-		return setupService.vehicles(own(me)).stream().map(VehicleView::from).toList();
+		return setupService.vehicles(vendorService.ownId(me.id())).stream().map(VehicleView::from).toList();
 	}
 
 	@Operation(summary = "One own vehicle")
 	@ApiErrors({ "no_vendor", "not_found" })
 	@GetMapping("/vehicles/{id}")
 	VehicleView vehicle(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-		return VehicleView.from(setupService.vehicle(own(me), id));
+		return VehicleView.from(setupService.vehicle(vendorService.ownId(me.id()), id));
 	}
 
 	@Operation(summary = "Add a vehicle")
@@ -133,7 +126,7 @@ class PartnersVendorSetupController {
 	@PostMapping("/vehicles")
 	ResponseEntity<VehicleView> createVehicle(@AuthenticationPrincipal AuthUser me,
 			@Valid @RequestBody CreateVehicleRequest request) {
-		var vehicle = setupService.createVehicle(me.id(), ownForChange(me), request.toChanges());
+		var vehicle = setupService.createVehicle(me.id(), vendorService.ownIdForChange(me.id()), request.toChanges());
 		return ResponseEntity.created(URI.create(BASE + "/vehicles/" + vehicle.getId()))
 			.body(VehicleView.from(vehicle));
 	}
@@ -144,7 +137,8 @@ class PartnersVendorSetupController {
 	@PatchMapping("/vehicles/{id}")
 	VehicleView updateVehicle(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
 			@Valid @RequestBody UpdateVehicleRequest request) {
-		return VehicleView.from(setupService.updateVehicle(me.id(), ownForChange(me), id, request.toChanges()));
+		return VehicleView
+			.from(setupService.updateVehicle(me.id(), vendorService.ownIdForChange(me.id()), id, request.toChanges()));
 	}
 
 	@Operation(summary = "Delete an unused vehicle",
@@ -153,7 +147,7 @@ class PartnersVendorSetupController {
 	@DeleteMapping("/vehicles/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteVehicle(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-		setupService.deleteVehicle(me.id(), ownForChange(me), id);
+		setupService.deleteVehicle(me.id(), vendorService.ownIdForChange(me.id()), id);
 	}
 
 	// ------------------------------------------------------------------ schedule
@@ -162,14 +156,14 @@ class PartnersVendorSetupController {
 	@ApiErrors({ "no_vendor" })
 	@GetMapping("/schedules")
 	List<ScheduleView> schedule(@AuthenticationPrincipal AuthUser me) {
-		return setupService.schedule(own(me)).stream().map(ScheduleView::from).toList();
+		return setupService.schedule(vendorService.ownId(me.id())).stream().map(ScheduleView::from).toList();
 	}
 
 	@Operation(summary = "One own schedule entry")
 	@ApiErrors({ "no_vendor", "not_found" })
 	@GetMapping("/schedules/{id}")
 	ScheduleView scheduleEntry(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-		return ScheduleView.from(setupService.scheduleEntry(own(me), id));
+		return ScheduleView.from(setupService.scheduleEntry(vendorService.ownId(me.id()), id));
 	}
 
 	@Operation(summary = "Add a schedule entry",
@@ -182,7 +176,7 @@ class PartnersVendorSetupController {
 	@PostMapping("/schedules")
 	ResponseEntity<ScheduleView> createScheduleEntry(@AuthenticationPrincipal AuthUser me,
 			@Valid @RequestBody ScheduleRequest request) {
-		var entry = setupService.createScheduleEntry(me.id(), ownForChange(me), request.toEntry());
+		var entry = setupService.createScheduleEntry(me.id(), vendorService.ownIdForChange(me.id()), request.toEntry());
 		return ResponseEntity.created(URI.create(BASE + "/schedules/" + entry.getId())).body(ScheduleView.from(entry));
 	}
 
@@ -193,7 +187,8 @@ class PartnersVendorSetupController {
 	@PutMapping("/schedules/{id}")
 	ScheduleView replaceScheduleEntry(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
 			@Valid @RequestBody ScheduleRequest request) {
-		return ScheduleView.from(setupService.replaceScheduleEntry(me.id(), ownForChange(me), id, request.toEntry()));
+		return ScheduleView.from(setupService.replaceScheduleEntry(me.id(), vendorService.ownIdForChange(me.id()), id,
+				request.toEntry()));
 	}
 
 	@Operation(summary = "Delete a schedule entry")
@@ -201,7 +196,7 @@ class PartnersVendorSetupController {
 	@DeleteMapping("/schedules/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteScheduleEntry(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id) {
-		setupService.deleteScheduleEntry(me.id(), ownForChange(me), id);
+		setupService.deleteScheduleEntry(me.id(), vendorService.ownIdForChange(me.id()), id);
 	}
 
 }

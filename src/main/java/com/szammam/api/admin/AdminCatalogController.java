@@ -69,25 +69,20 @@ class AdminCatalogController {
 				AdminMenuItemView::from, AdminStockView::from, AdminOfferView::from);
 	}
 
-	/** The vendor, if it exists (404 otherwise). */
-	private UUID vendor(UUID vendorId) {
-		return vendorService.get(vendorId).getId();
-	}
-
 	// ------------------------------------------------------------------ categories
 
 	@Operation(summary = "A vendor's menu categories", description = "By sortOrder, then name.")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/menu/categories")
 	List<AdminCategoryView> categories(@PathVariable UUID vendorId) {
-		return catalog.categories(vendor(vendorId));
+		return catalog.categories(vendorService.requireId(vendorId));
 	}
 
 	@Operation(summary = "One menu category")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/menu/categories/{id}")
 	AdminCategoryView category(@PathVariable UUID vendorId, @PathVariable UUID id) {
-		return catalog.category(vendor(vendorId), id);
+		return catalog.category(vendorService.requireId(vendorId), id);
 	}
 
 	@Operation(summary = "Add a menu category")
@@ -99,7 +94,7 @@ class AdminCatalogController {
 	@PostMapping("/menu/categories")
 	ResponseEntity<AdminCategoryView> createCategory(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
 			@Valid @RequestBody CreateCategoryRequest request) {
-		return catalog.createCategory(me.id(), vendor(vendorId), request, BASE + vendorId);
+		return catalog.createCategory(me.id(), vendorService.requireId(vendorId), request, BASE + vendorId);
 	}
 
 	@Operation(summary = "Change a menu category")
@@ -107,7 +102,7 @@ class AdminCatalogController {
 	@PatchMapping("/menu/categories/{id}")
 	AdminCategoryView updateCategory(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
 			@PathVariable UUID id, @Valid @RequestBody UpdateCategoryRequest request) {
-		return catalog.updateCategory(me.id(), vendor(vendorId), id, request);
+		return catalog.updateCategory(me.id(), vendorService.requireId(vendorId), id, request);
 	}
 
 	@Operation(summary = "Delete an empty menu category",
@@ -116,7 +111,7 @@ class AdminCatalogController {
 	@DeleteMapping("/menu/categories/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteCategory(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId, @PathVariable UUID id) {
-		catalog.deleteCategory(me.id(), vendor(vendorId), id);
+		catalog.deleteCategory(me.id(), vendorService.requireId(vendorId), id);
 	}
 
 	// ------------------------------------------------------------------ items
@@ -125,14 +120,14 @@ class AdminCatalogController {
 	@ApiErrors({ "not_found" })
 	@GetMapping("/menu/items")
 	List<AdminMenuItemView> items(@PathVariable UUID vendorId, @RequestParam(required = false) UUID categoryId) {
-		return catalog.items(vendor(vendorId), categoryId);
+		return catalog.items(vendorService.requireId(vendorId), categoryId);
 	}
 
 	@Operation(summary = "One menu item")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/menu/items/{id}")
 	AdminMenuItemView item(@PathVariable UUID vendorId, @PathVariable UUID id) {
-		return catalog.item(vendor(vendorId), id);
+		return catalog.item(vendorService.requireId(vendorId), id);
 	}
 
 	@Operation(summary = "Add a menu item",
@@ -145,7 +140,7 @@ class AdminCatalogController {
 	@PostMapping("/menu/items")
 	ResponseEntity<AdminMenuItemView> createItem(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
 			@Valid @RequestBody CreateMenuItemRequest request) {
-		return catalog.createItem(me.id(), vendor(vendorId), request, BASE + vendorId);
+		return catalog.createItem(me.id(), vendorService.requireId(vendorId), request, BASE + vendorId);
 	}
 
 	@Operation(summary = "Change a menu item",
@@ -154,7 +149,7 @@ class AdminCatalogController {
 	@PatchMapping("/menu/items/{id}")
 	AdminMenuItemView updateItem(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
 			@PathVariable UUID id, @Valid @RequestBody UpdateMenuItemRequest request) {
-		return catalog.updateItem(me.id(), vendor(vendorId), id, request);
+		return catalog.updateItem(me.id(), vendorService.requireId(vendorId), id, request);
 	}
 
 	@Operation(summary = "Delete a menu item",
@@ -163,7 +158,7 @@ class AdminCatalogController {
 	@DeleteMapping("/menu/items/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteItem(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId, @PathVariable UUID id) {
-		catalog.deleteItem(me.id(), vendor(vendorId), id);
+		catalog.deleteItem(me.id(), vendorService.requireId(vendorId), id);
 	}
 
 	// ------------------------------------------------------------------ stock
@@ -176,7 +171,7 @@ class AdminCatalogController {
 			@Parameter(description = "yyyy-MM-dd; default today in Warsaw") @RequestParam(
 					required = false) LocalDate date,
 			@RequestParam(required = false) UUID menuItemId, @RequestParam(required = false) UUID locationId) {
-		return catalog.stock(vendor(vendorId), date, menuItemId, locationId);
+		return catalog.stock(vendorService.requireId(vendorId), date, menuItemId, locationId);
 	}
 
 	@Operation(summary = "Set the stock of an item for a day",
@@ -185,7 +180,7 @@ class AdminCatalogController {
 	@PutMapping("/stock")
 	AdminStockView setStock(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
 			@Valid @RequestBody SetStockRequest request) {
-		return catalog.setStock(me.id(), vendor(vendorId), request);
+		return catalog.setStock(me.id(), vendorService.requireId(vendorId), request);
 	}
 
 	@Operation(summary = "Delete unused stock", description = "Only while nothing is reserved or sold.")
@@ -193,7 +188,7 @@ class AdminCatalogController {
 	@DeleteMapping("/stock/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteStock(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId, @PathVariable UUID id) {
-		catalog.deleteStock(me.id(), vendor(vendorId), id);
+		catalog.deleteStock(me.id(), vendorService.requireId(vendorId), id);
 	}
 
 	// ------------------------------------------------------------------ offers
@@ -203,14 +198,14 @@ class AdminCatalogController {
 	@ApiErrors({ "not_found" })
 	@GetMapping("/offers")
 	List<AdminOfferView> offers(@PathVariable UUID vendorId, @RequestParam(required = false) OfferStatus status) {
-		return catalog.offers(vendor(vendorId), status);
+		return catalog.offers(vendorService.requireId(vendorId), status);
 	}
 
 	@Operation(summary = "One offer")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/offers/{id}")
 	AdminOfferView offer(@PathVariable UUID vendorId, @PathVariable UUID id) {
-		return catalog.offer(vendor(vendorId), id);
+		return catalog.offer(vendorService.requireId(vendorId), id);
 	}
 
 	@Operation(summary = "Add an offer",
@@ -222,7 +217,7 @@ class AdminCatalogController {
 	@PostMapping("/offers")
 	ResponseEntity<AdminOfferView> createOffer(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
 			@Valid @RequestBody CreateOfferRequest request) {
-		return catalog.createOffer(me.id(), vendor(vendorId), request, BASE + vendorId);
+		return catalog.createOffer(me.id(), vendorService.requireId(vendorId), request, BASE + vendorId);
 	}
 
 	@Operation(summary = "Change an offer",
@@ -231,7 +226,7 @@ class AdminCatalogController {
 	@PatchMapping("/offers/{id}")
 	AdminOfferView updateOffer(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId, @PathVariable UUID id,
 			@Valid @RequestBody UpdateOfferRequest request) {
-		return catalog.updateOffer(me.id(), vendor(vendorId), id, request);
+		return catalog.updateOffer(me.id(), vendorService.requireId(vendorId), id, request);
 	}
 
 	@Operation(summary = "Publish or cancel an offer",
@@ -240,7 +235,7 @@ class AdminCatalogController {
 	@PostMapping("/offers/{id}/status")
 	AdminOfferView changeOfferStatus(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
 			@PathVariable UUID id, @Valid @RequestBody OfferStatusRequest request) {
-		return catalog.changeOfferStatus(me.id(), vendor(vendorId), id, request);
+		return catalog.changeOfferStatus(me.id(), vendorService.requireId(vendorId), id, request);
 	}
 
 	@Operation(summary = "Delete a draft offer", description = "Only DRAFT; cancel a published one instead.")
@@ -248,7 +243,7 @@ class AdminCatalogController {
 	@DeleteMapping("/offers/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteOffer(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId, @PathVariable UUID id) {
-		catalog.deleteOffer(me.id(), vendor(vendorId), id);
+		catalog.deleteOffer(me.id(), vendorService.requireId(vendorId), id);
 	}
 
 }

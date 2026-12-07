@@ -114,18 +114,19 @@ public class AnalyticsService {
 		jdbc.query("""
 				SELECT o.status::text AS status, count(*) AS n, coalesce(sum(o.total), 0) AS total,
 				       count(DISTINCT o.vendor_id) FILTER (WHERE o.status = 'completed') AS vendors
-				FROM orders o WHERE """ + inPeriod(vendorId) + " GROUP BY GROUPING SETS ((o.status), ())", params, row -> {
-			String s = row.getString("status");
-			if (s == null) {
-				activeVendors[0] = row.getLong("vendors");
-				return;
-			}
-			OrderStatus status = OrderStatus.valueOf(s.toUpperCase());
-			byStatus.put(status, row.getLong("n"));
-			if (status == OrderStatus.COMPLETED) {
-				revenue[0] = row.getBigDecimal("total");
-			}
-		});
+				FROM orders o WHERE """ + inPeriod(vendorId) + " GROUP BY GROUPING SETS ((o.status), ())", params,
+				row -> {
+					String s = row.getString("status");
+					if (s == null) {
+						activeVendors[0] = row.getLong("vendors");
+						return;
+					}
+					OrderStatus status = OrderStatus.valueOf(s.toUpperCase());
+					byStatus.put(status, row.getLong("n"));
+					if (status == OrderStatus.COMPLETED) {
+						revenue[0] = row.getBigDecimal("total");
+					}
+				});
 		long orders = byStatus.values().stream().mapToLong(Long::longValue).sum();
 		long completed = byStatus.get(OrderStatus.COMPLETED);
 		BigDecimal commission = jdbc.queryForObject("""

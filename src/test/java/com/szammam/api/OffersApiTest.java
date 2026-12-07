@@ -101,7 +101,8 @@ class OffersApiTest extends AbstractApiTest {
 		String lunch = item(vendor);
 		create(vendor, lunch, now(), now()).andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.code").value("invalid_period"));
-		// The database stores microseconds: an end within the same microsecond is no period.
+		// The database stores microseconds: an end within the same microsecond is no
+		// period.
 		Instant start = now().truncatedTo(ChronoUnit.MICROS);
 		create(vendor, lunch, start, start.plusNanos(500)).andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.code").value("invalid_period"));
