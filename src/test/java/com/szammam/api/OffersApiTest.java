@@ -2,6 +2,7 @@ package com.szammam.api;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 import com.szammam.AbstractApiTest;
 import org.junit.jupiter.api.Test;
@@ -98,6 +99,10 @@ class OffersApiTest extends AbstractApiTest {
 		Panel vendor = vendorPanel(vendor().create());
 		String lunch = item(vendor);
 		create(vendor, lunch, now(), now()).andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("invalid_period"));
+		// The database stores microseconds: an end within the same microsecond is no period.
+		Instant start = now().truncatedTo(ChronoUnit.MICROS);
+		create(vendor, lunch, start, start.plusNanos(500)).andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.code").value("invalid_period"));
 		mvc.perform(bearer(json(post(vendor.path("/offers")), """
 				{"menuItemId": "%s", "title": "", "offerPrice": -1, "quantityLimit": -2}""".formatted(lunch)),
