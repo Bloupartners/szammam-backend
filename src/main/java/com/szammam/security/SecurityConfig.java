@@ -95,6 +95,9 @@ class SecurityConfig {
 			.cors(AbstractHttpConfigurer::disable)
 			.authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.POST, base + "/auth/**")
 				.permitAll()
+				// the catalog can be browsed before signing in
+				.requestMatchers(HttpMethod.GET, base + "/vendors", base + "/vendors/**")
+				.permitAll()
 				.anyRequest()
 				.authenticated());
 		return http.build();

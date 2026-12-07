@@ -111,12 +111,12 @@ public final class CatalogViews {
 		}
 	}
 
-	private static String foodTypeCode(MenuItem item) {
+	static String foodTypeCode(MenuItem item) {
 		return item.getFoodType() == null ? null : item.getFoodType().getCode();
 	}
 
 	/** Codes in allergen order (sortOrder, as on a label). */
-	private static List<String> allergenCodes(MenuItem item) {
+	static List<String> allergenCodes(MenuItem item) {
 		return item.getAllergens()
 			.stream()
 			.sorted(Comparator.comparingInt(Allergen::getSortOrder).thenComparing(Allergen::getCode))
