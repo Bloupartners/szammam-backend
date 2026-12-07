@@ -281,16 +281,23 @@ class MobileAccountApiTest extends AbstractApiTest {
 	}
 
 	@Test
-	void pushTokenOfAnotherDeviceCannotBeTaken() throws Exception {
-		Tokens tokens = mobileSignIn(TestData.phone());
+	void pushTokenOfAnotherDeviceLooksAccepted() throws Exception {
+		Tokens alice = mobileSignIn(TestData.phone());
 		String taken = "push-" + TestData.email();
-		registerDevice(tokens.access(), taken);
-		String id = registerDevice(tokens.access(), "push-" + TestData.email());
+		String aliceDevice = registerDevice(alice.access(), taken);
+		Tokens bob = mobileSignIn(TestData.phone());
+		String id = registerDevice(bob.access(), "push-" + TestData.email());
 
 		mvc.perform(bearer(json(patch(MOBILE + "/devices/" + id), """
-				{"pushToken": "%s"}""".formatted(taken)), tokens.access()))
-			.andExpect(status().isConflict())
-			.andExpect(jsonPath("$.code").value("push_token_taken"));
+				{"pushToken": "%s"}""".formatted(taken)), bob.access()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.pushToken").value(taken));
+		// not attached to Bob, and Alice keeps hers
+		mvc.perform(bearer(get(MOBILE + "/devices"), bob.access()))
+			.andExpect(jsonPath("$[0].pushToken").value(org.hamcrest.Matchers.not(taken)));
+		mvc.perform(bearer(get(MOBILE + "/devices"), alice.access()))
+			.andExpect(jsonPath("$[0].id").value(aliceDevice))
+			.andExpect(jsonPath("$[0].pushToken").value(taken));
 	}
 
 	@Test
