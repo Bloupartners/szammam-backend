@@ -48,7 +48,7 @@ docker compose up --build -d          # http://localhost:8080
 docker compose logs -f app            # the log, including [DEV] SMS codes and e-mails
 docker compose down                   # stop it (the database keeps running in szammam-db)
 ```
-[compose.yaml](compose.yaml) builds the [Dockerfile](Dockerfile) (tests are not run in the build; run `./mvnw verify` first) and starts the app with the `dev` profile. It joins szammam-db's Docker network `szammam_default` and reaches the database as `db:5432`, so szammam-db must be up. Settings such as `SZAMMAM_OWNER_PHONE_NUMBER`, `SZAMMAM_OWNER_PASSWORD` and `DB_PASSWORD` come from a git-ignored `.env` next to it (`KEY=value` lines). Port 8080 must be free, so stop an IntelliJ or `mvnw` run first.
+[compose.yaml](compose.yaml) builds the [Dockerfile](Dockerfile) (tests are not run in the build; run `./mvnw verify` first) and starts the app with the `dev` profile. It joins szammam-db's Docker network `szammam_default` and reaches the database as `db:5432`, so szammam-db must be up. `JWT_SECRET` is required (compose refuses to start without it, so the dev profile's public default secret never runs in a container). Settings such as `SZAMMAM_OWNER_PHONE_NUMBER`, `SZAMMAM_OWNER_PASSWORD` and `DB_PASSWORD` come from a git-ignored `.env` next to it (`KEY=value` lines). Port 8080 must be free, so stop an IntelliJ or `mvnw` run first.
 
 The `dev` profile:
 - connects to `jdbc:postgresql://localhost:5433/szammam` as `szammam_app` / `app-local`;
