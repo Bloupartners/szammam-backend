@@ -1,0 +1,79 @@
+# PostgreSQL for local development only (production uses a managed database).
+# Roles and the database come from szammam-db's bootstrap, run once on an empty volume, like its docker compose:
+# ConfigMap szammam-db-bootstrap (bootstrap.sql + 00-bootstrap.sh) and Secret szammam-db (szammam-db's .env),
+# both created by k8s/up.sh, never committed.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: szammam-dev
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:18   # same as szammam-db's docker-compose.yml
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: szammam-db, key: POSTGRES_PASSWORD } }
+            - name: SZAMMAM_OWNER_PASSWORD
+              valueFrom: { secretKeyRef: { name: szammam-db, key: SZAMMAM_OWNER_PASSWORD } }
+            - name: SZAMMAM_APP_PASSWORD
+              valueFrom: { secretKeyRef: { name: szammam-db, key: SZAMMAM_APP_PASSWORD } }
+            - name: TZ
+              value: UTC
+          volumeMounts:
+            # PostgreSQL 18+ keeps its data under /var/lib/postgresql (no PGDATA needed)
+            - name: data
+              mountPath: /var/lib/postgresql
+            - name: bootstrap
+              mountPath: /bootstrap
+            - name: initdb
+              mountPath: /docker-entrypoint-initdb.d
+          readinessProbe:
+            # -h localhost: stays red during first-time init (unix socket only) until roles and database exist
+            exec:
+              command: ["pg_isready", "-h", "localhost", "-U", "szammam_owner", "-d", "szammam"]
+            periodSeconds: 3
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 512Mi }
+      volumes:
+        - name: bootstrap
+          configMap:
+            name: szammam-db-bootstrap
+            items: [{ key: bootstrap.sql, path: bootstrap.sql }]
+        - name: initdb
+          configMap:
+            name: szammam-db-bootstrap
+            items: [{ key: 00-bootstrap.sh, path: 00-bootstrap.sh }]
+            defaultMode: 0755
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: szammam-dev
+spec:
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
