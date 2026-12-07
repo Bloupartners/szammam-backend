@@ -70,7 +70,7 @@ One OpenAPI 3.1 spec per surface, generated from the code. Each has summaries, r
 | Admin panel | `http://localhost:8080/v3/api-docs/admin` | [docs/openapi/admin.json](docs/openapi/admin.json) |
 | Landing page | `http://localhost:8080/v3/api-docs/landing` | [docs/openapi/landing.json](docs/openapi/landing.json) |
 
-The docs and Swagger UI need an admin panel access token (ADMIN or OWNER) in the `Authorization: Bearer` header; anonymous requests get 401. `/actuator/info` is not public either.
+Outside the `dev` profile the docs and Swagger UI need an admin panel access token (ADMIN or OWNER) in the `Authorization: Bearer` header; anonymous requests get 401. In `dev` they are open (`szammam.docs.public: true`), because a browser cannot send that header to Swagger UI. `/actuator/info` is not public in any profile.
 
 **Swagger UI**: http://localhost:8080/swagger-ui.html. Pick the spec at the top right, sign in with a request, then use **Authorize** and paste the `accessToken`.
 

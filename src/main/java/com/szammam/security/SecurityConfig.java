@@ -6,6 +6,7 @@ import java.util.List;
 import com.szammam.identity.domain.Role;
 import com.szammam.identity.repository.UserRepository;
 import com.szammam.identity.service.SessionService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
@@ -118,13 +119,23 @@ class SecurityConfig {
 	/**
 	 * API docs (exist only when springdoc is enabled): admin panel staff only, so a
 	 * production OPENAPI_ENABLED=true does not publish the schema.
+	 * {@code szammam.docs.public} (dev profile) opens them, because a browser cannot send
+	 * a Bearer header to Swagger UI.
 	 */
 	@Bean
 	@Order(5)
-	SecurityFilterChain docsChain(HttpSecurity http) throws Exception {
+	SecurityFilterChain docsChain(HttpSecurity http, @Value("${szammam.docs.public:false}") boolean docsPublic)
+			throws Exception {
 		common(http, Surface.ADMIN)
 			.securityMatcher("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**")
-			.authorizeHttpRequests(auth -> auth.anyRequest().hasAnyRole(ADMIN_ROLES));
+			.authorizeHttpRequests(auth -> {
+				if (docsPublic) {
+					auth.anyRequest().permitAll();
+				}
+				else {
+					auth.anyRequest().hasAnyRole(ADMIN_ROLES);
+				}
+			});
 		return http.build();
 	}
 
