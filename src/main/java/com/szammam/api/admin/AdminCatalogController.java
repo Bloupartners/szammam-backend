@@ -78,15 +78,14 @@ class AdminCatalogController {
 	@Operation(summary = "A vendor's menu categories", description = "By sortOrder, then name.")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/menu/categories")
-	List<AdminCategoryView> categories(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId) {
+	List<AdminCategoryView> categories(@PathVariable UUID vendorId) {
 		return menuService.categories(vendor(vendorId)).stream().map(AdminCategoryView::from).toList();
 	}
 
 	@Operation(summary = "One menu category")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/menu/categories/{id}")
-	AdminCategoryView category(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
-			@PathVariable UUID id) {
+	AdminCategoryView category(@PathVariable UUID vendorId, @PathVariable UUID id) {
 		return AdminCategoryView.from(menuService.category(vendor(vendorId), id));
 	}
 
@@ -126,15 +125,14 @@ class AdminCatalogController {
 	@Operation(summary = "A vendor's menu items", description = "By name. categoryId: only that category's items.")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/menu/items")
-	List<AdminMenuItemView> items(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
-			@RequestParam(required = false) UUID categoryId) {
+	List<AdminMenuItemView> items(@PathVariable UUID vendorId, @RequestParam(required = false) UUID categoryId) {
 		return menuService.items(vendor(vendorId), categoryId).stream().map(AdminMenuItemView::from).toList();
 	}
 
 	@Operation(summary = "One menu item")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/menu/items/{id}")
-	AdminMenuItemView item(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId, @PathVariable UUID id) {
+	AdminMenuItemView item(@PathVariable UUID vendorId, @PathVariable UUID id) {
 		return AdminMenuItemView.from(menuService.item(vendor(vendorId), id));
 	}
 
@@ -177,7 +175,7 @@ class AdminCatalogController {
 			description = "date defaults to today (Europe/Warsaw). Optional filters by item and location.")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/stock")
-	List<AdminStockView> stock(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
+	List<AdminStockView> stock(@PathVariable UUID vendorId,
 			@Parameter(description = "yyyy-MM-dd; default today in Warsaw") @RequestParam(
 					required = false) LocalDate date,
 			@RequestParam(required = false) UUID menuItemId, @RequestParam(required = false) UUID locationId) {
@@ -211,8 +209,7 @@ class AdminCatalogController {
 			description = "Newest start first. status filters by the status customers see now (an ACTIVE offer past its end is EXPIRED).")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/offers")
-	List<AdminOfferView> offers(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
-			@RequestParam(required = false) OfferStatus status) {
+	List<AdminOfferView> offers(@PathVariable UUID vendorId, @RequestParam(required = false) OfferStatus status) {
 		var now = offerService.now();
 		return offerService.list(vendor(vendorId), status)
 			.stream()
@@ -223,7 +220,7 @@ class AdminCatalogController {
 	@Operation(summary = "One offer")
 	@ApiErrors({ "not_found" })
 	@GetMapping("/offers/{id}")
-	AdminOfferView offer(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId, @PathVariable UUID id) {
+	AdminOfferView offer(@PathVariable UUID vendorId, @PathVariable UUID id) {
 		return AdminOfferView.from(offerService.get(vendor(vendorId), id), offerService.now());
 	}
 
