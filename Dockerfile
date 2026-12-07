@@ -27,4 +27,8 @@ COPY --from=build /app/application/ ./
 
 USER app
 EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --retries=3 \
+    CMD ["bash", "-c", "exec 3<>/dev/tcp/localhost/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+# (The JRE image has no curl/wget, so bash's /dev/tcp sends the request, as in compose.yaml.)
+# Extra JVM options (heap, GC, debug agent): set JAVA_TOOL_OPTIONS, e.g. -e JAVA_TOOL_OPTIONS="-Xss512k".
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "org.springframework.boot.loader.launch.JarLauncher"]
