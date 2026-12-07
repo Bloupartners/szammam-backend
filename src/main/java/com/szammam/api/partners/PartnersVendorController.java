@@ -10,6 +10,7 @@ import com.szammam.api.docs.ApiErrors;
 import com.szammam.dictionary.service.FoodTypeService;
 import com.szammam.security.AuthUser;
 import com.szammam.vendor.service.VendorService;
+import com.szammam.vendor.service.VendorStatusService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -33,6 +34,8 @@ import org.springframework.web.bind.annotation.RestController;
 class PartnersVendorController {
 
 	private final VendorService vendorService;
+
+	private final VendorStatusService vendorStatusService;
 
 	private final FoodTypeService foodTypeService;
 
@@ -58,7 +61,7 @@ class PartnersVendorController {
 	@ApiErrors({ "no_vendor", "invalid_status_transition" })
 	@PostMapping("/vendor/status")
 	PartnerVendorView changeStatus(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody StatusRequest request) {
-		return PartnerVendorView.from(vendorService.changeOwnStatus(me, request.status()));
+		return PartnerVendorView.from(vendorStatusService.changeOwnStatus(me, request.status()));
 	}
 
 	@Operation(summary = "Food types to choose from", description = "Active entries, by sortOrder then code.")

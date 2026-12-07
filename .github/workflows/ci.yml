@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # Tests build their database from szammam-db's bootstrap + Flyway migrations.
+      - uses: actions/checkout@v4
+        with:
+          repository: Bloupartners/szammam-db
+          path: szammam-db
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+
+      # Testcontainers uses the runner's Docker daemon.
+      - name: Verify (format, Checkstyle, tests, coverage)
+        run: ./mvnw -B verify
+        env:
+          SZAMMAM_DB_DIR: ${{ github.workspace }}/szammam-db
+
+      - name: Build the Docker image
+        run: docker build -t szammam-backend:ci .

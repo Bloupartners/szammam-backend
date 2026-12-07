@@ -8,6 +8,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.szammam.identity.domain.OtpPurpose;
 import com.szammam.identity.service.EmailSender;
 import com.szammam.identity.service.OtpSender;
+import com.szammam.security.IpRateLimitFilter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.mockito.ArgumentCaptor;
@@ -74,8 +75,15 @@ public abstract class AbstractApiTest {
 	@MockitoBean
 	protected EmailSender emailSender;
 
+	/**
+	 * All tests call from the same MockMvc IP; start each with empty rate-limit counters.
+	 */
+	@Autowired
+	private IpRateLimitFilter ipRateLimit;
+
 	@BeforeEach
 	void resetSenders() {
+		ipRateLimit.reset();
 		clearInvocations(otpSender, emailSender);
 	}
 

@@ -64,13 +64,12 @@ public class StockService {
 			locationRepository.findByIdAndVendorId(locationId, vendorId)
 				.orElseThrow(() -> ApiException.notFound("Location", locationId));
 		}
-		StockLevel stock = stockRepository.findByMenuItemIdAndLocationIdAndDate(menuItemId, locationId, date)
-			.orElse(null);
-		Map<String, Object> before = stock == null ? null : snapshot(stock);
-		if (stock == null) {
-			stock = new StockLevel(menuItemId, locationId, date);
-		}
-		else if (total < stock.committed()) {
+		// Insert-if-absent settles the first-time race; the row lock then keeps reserved
+		// and sold current.
+		boolean created = stockRepository.insertIfAbsent(menuItemId, locationId, date) == 1;
+		StockLevel stock = stockRepository.findLockedByKey(menuItemId, locationId, date).orElseThrow();
+		Map<String, Object> before = created ? null : snapshot(stock);
+		if (total < stock.committed()) {
 			throw ApiException.conflict("stock_below_committed",
 					"Orders already hold " + stock.committed() + " of this item for that day");
 		}

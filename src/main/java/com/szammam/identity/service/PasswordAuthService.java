@@ -1,18 +1,16 @@
 package com.szammam.identity.service;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import com.szammam.audit.domain.AuditLog;
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.persistence.TransactionLocks;
 import com.szammam.common.web.ApiException;
 import com.szammam.identity.config.LoginProperties;
+import com.szammam.identity.domain.Role;
 import com.szammam.identity.domain.User;
 import com.szammam.identity.domain.UserStatus;
 import com.szammam.identity.repository.UserRepository;
@@ -32,7 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Guessing: every wrong password for an existing account is audited as
  * {@code login_failed}; after {@code szammam.login.max-failures} of them within
  * {@code lock-window} (since the last successful login) the account's login is refused
- * with 429 until the window passes. Checks for one account run one at a time.
+ * with the same 401 as a wrong password until the window passes (OWNER is never locked).
+ * Checks for one account run one at a time.
  */
 @Service
 public class PasswordAuthService {
@@ -80,12 +79,14 @@ public class PasswordAuthService {
 		User user = findByLogin(login).orElse(null);
 		if (user != null) {
 			locks.lock("login:" + user.getId());
-			requireNotLocked(user);
 		}
 		String hash = user == null ? null : user.getPasswordHash();
 		boolean matches = passwordEncoder.matches(password, hash == null ? dummyHash : hash);
-		if (hash == null || !matches) {
-			if (user != null) {
+		// A locked account answers like a wrong password; OWNER is never locked, so
+		// guessing cannot shut it out.
+		boolean locked = user != null && !user.hasRole(Role.OWNER) && isLocked(user);
+		if (hash == null || !matches || locked) {
+			if (user != null && !locked) {
 				auditService.record(null, LOGIN_FAILED, UserService.ENTITY, user.getId(), null,
 						Map.of("surface", surface.audience()));
 			}
@@ -110,20 +111,13 @@ public class PasswordAuthService {
 		return new PanelSignIn(user.getId(), jwtService.issue(user.getId(), session.sessionId(), surface), session);
 	}
 
-	private void requireNotLocked(User user) {
-		Instant now = clock.instant();
-		Duration window = loginProperties.lockWindow();
-		Instant since = now.minus(window);
+	private boolean isLocked(User user) {
+		Instant since = clock.instant().minus(loginProperties.lockWindow());
 		if (user.getLastLoginAt() != null && user.getLastLoginAt().isAfter(since)) {
 			since = user.getLastLoginAt();
 		}
-		List<AuditLog> failures = auditService.recent(LOGIN_FAILED, UserService.ENTITY, user.getId(), since);
-		int max = loginProperties.maxFailures();
-		if (failures.size() >= max) {
-			Instant unlocksAt = failures.get(failures.size() - max).getCreatedAt().plus(window);
-			throw ApiException.tooManyRequests("too_many_attempts", "Too many failed logins, try again later",
-					Duration.between(now, unlocksAt));
-		}
+		return auditService.recent(LOGIN_FAILED, UserService.ENTITY, user.getId(), since).size() >= loginProperties
+			.maxFailures();
 	}
 
 	private Optional<User> findByLogin(String login) {

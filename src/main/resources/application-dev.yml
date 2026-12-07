@@ -14,6 +14,8 @@ spring:
     password: ${DB_PASSWORD:app-local}
 
 szammam:
+  docs:
+    public: true   # Swagger UI in a browser cannot send a Bearer header; production keeps the ADMIN/OWNER requirement
   notifications:
     log-only: true   # SMS codes and e-mails go to the log; nothing is sent
   security:

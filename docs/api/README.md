@@ -148,7 +148,6 @@ Validation errors add a field → message map:
 | `no_vendor` | 404 | partners panel: the account has no vendor yet (an admin creates it) |
 | `phone_taken` | 409 | phone already used by another account (admin create / update, phone change at confirmation) |
 | `email_taken` | 409 | e-mail already used (admin create / update, own change at confirmation) |
-| `push_token_taken` | 409 | device update with a push token of another device |
 | `vendor_exists` | 409 | the account already runs a live vendor |
 | `vendor_closed` | 409 | a vendor changing their `CLOSED` business |
 | `vendor_not_closed` | 409 | deleting a vendor that is not `CLOSED` |

@@ -19,6 +19,7 @@ import com.szammam.vendor.repository.VehicleRepository;
 import com.szammam.vendor.repository.VendorLocationRepository;
 import com.szammam.vendor.repository.VendorScheduleRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Limit;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +34,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Transactional
 public class VendorSetupService {
+
+	/** Hard cap on every list below; real pagination would break the plain-list API. */
+	public static final int MAX_LIST_SIZE = 500;
 
 	public static final String LOCATIONS = "vendor_locations";
 
@@ -70,7 +74,7 @@ public class VendorSetupService {
 
 	@Transactional(readOnly = true)
 	public List<VendorLocation> locations(UUID vendorId) {
-		return locationRepository.findAllByVendorIdOrderByNameAscIdAsc(vendorId);
+		return locationRepository.findAllByVendorIdOrderByNameAscIdAsc(vendorId, Limit.of(MAX_LIST_SIZE));
 	}
 
 	@Transactional(readOnly = true)
@@ -162,7 +166,7 @@ public class VendorSetupService {
 
 	@Transactional(readOnly = true)
 	public List<Vehicle> vehicles(UUID vendorId) {
-		return vehicleRepository.findAllByVendorIdOrderByNameAscIdAsc(vendorId);
+		return vehicleRepository.findAllByVendorIdOrderByNameAscIdAsc(vendorId, Limit.of(MAX_LIST_SIZE));
 	}
 
 	@Transactional(readOnly = true)
@@ -235,7 +239,7 @@ public class VendorSetupService {
 
 	@Transactional(readOnly = true)
 	public List<VendorSchedule> schedule(UUID vendorId) {
-		return scheduleRepository.findAllByVendorIdOrderByWeekdayAscStartTimeAsc(vendorId);
+		return scheduleRepository.findAllByVendorIdOrderByWeekdayAscStartTimeAsc(vendorId, Limit.of(MAX_LIST_SIZE));
 	}
 
 	@Transactional(readOnly = true)
