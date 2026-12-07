@@ -3,6 +3,7 @@ package com.szammam.common.web;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
@@ -19,6 +20,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /** Maps errors to RFC 9457 problem responses with a stable {@code code} property. */
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
@@ -40,6 +42,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	@ExceptionHandler(PropertyReferenceException.class)
 	ProblemDetail handleUnknownSortProperty(PropertyReferenceException ex) {
 		return problem(HttpStatus.BAD_REQUEST, "Unknown sort property: " + ex.getPropertyName(), "invalid_sort");
+	}
+
+	/** Anything not mapped above: log it, and never send its message or stack trace. */
+	@ExceptionHandler(Exception.class)
+	ProblemDetail handleUnexpected(Exception ex) {
+		log.error("Unexpected error", ex);
+		return problem(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred", "internal_error");
 	}
 
 	@Override
