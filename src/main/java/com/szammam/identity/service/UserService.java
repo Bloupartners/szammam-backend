@@ -16,6 +16,8 @@ import com.szammam.identity.domain.User;
 import com.szammam.identity.domain.UserStatus;
 import com.szammam.identity.repository.UserRepository;
 import com.szammam.security.AuthUser;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -87,8 +89,10 @@ public class UserService {
 		if (role != null && !role.isBlank()) {
 			String code = role.trim().toUpperCase(Locale.ROOT);
 			spec = spec.and((root, query, cb) -> {
-				query.distinct(true);
-				return cb.equal(root.join("roles").join("role").get("code"), code);
+				Subquery<Integer> sub = query.subquery(Integer.class);
+				Root<User> owner = sub.correlate(root);
+				sub.select(cb.literal(1)).where(cb.equal(owner.join("roles").join("role").get("code"), code));
+				return cb.exists(sub);
 			});
 		}
 		Page<User> page = userRepository.findAll(spec, pageable);

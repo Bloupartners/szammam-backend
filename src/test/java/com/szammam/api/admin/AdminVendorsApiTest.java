@@ -219,6 +219,18 @@ class AdminVendorsApiTest extends AbstractApiTest {
 	}
 
 	@Test
+	void vendorWithSeveralFoodTypesAppearsOnceInTheFoodTypeFilter() throws Exception {
+		Tokens admin = panelUser("ADMIN");
+		String food = foodType(true);
+		TestVendor both = vendor().foodTypes(food, foodType(true)).create();
+		vendor().foodTypes(food).create();
+
+		as(admin, get(ADMIN + "/vendors").param("foodType", food)).andExpect(jsonPath("$.totalElements").value(2))
+			.andExpect(jsonPath("$.content", hasSize(2)))
+			.andExpect(jsonPath("$.content[?(@.id == '%s')]".formatted(both.id()), hasSize(1)));
+	}
+
+	@Test
 	void adminReadsOneVendorAndUnknownIdsAreNotFound() throws Exception {
 		Tokens admin = panelUser("OWNER");
 		TestVendor vendor = vendor().name("Lody").create();

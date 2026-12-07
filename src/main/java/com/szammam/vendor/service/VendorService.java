@@ -22,6 +22,8 @@ import com.szammam.security.AuthUser;
 import com.szammam.vendor.domain.Vendor;
 import com.szammam.vendor.domain.VendorStatus;
 import com.szammam.vendor.repository.VendorRepository;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.Hibernate;
 import org.springframework.data.domain.Page;
@@ -121,8 +123,10 @@ public class VendorService {
 		if (foodType != null && !foodType.isBlank()) {
 			String code = foodType.trim();
 			spec = spec.and((root, query, cb) -> {
-				query.distinct(true);
-				return cb.equal(root.join("foodTypes").get("code"), code);
+				Subquery<Integer> sub = query.subquery(Integer.class);
+				Root<Vendor> owner = sub.correlate(root);
+				sub.select(cb.literal(1)).where(cb.equal(owner.join("foodTypes").get("code"), code));
+				return cb.exists(sub);
 			});
 		}
 		Page<Vendor> page = vendorRepository.findAll(spec, pageable);
