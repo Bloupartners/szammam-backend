@@ -1,4 +1,4 @@
-package com.szammam.security;
+package com.szammam.identity.auth;
 
 import java.util.Set;
 import java.util.UUID;

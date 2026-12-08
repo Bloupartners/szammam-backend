@@ -8,6 +8,9 @@ import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 
+import com.szammam.identity.auth.AccessTokenIssuer;
+import com.szammam.identity.auth.AuthUser;
+import com.szammam.identity.auth.Surface;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -42,7 +45,7 @@ class JwtServiceTest {
 		UUID user = UUID.randomUUID();
 		UUID session = UUID.randomUUID();
 
-		JwtService.AccessToken token = jwt.issue(user, session, Surface.MOBILE);
+		AccessTokenIssuer.AccessToken token = jwt.issue(user, session, Surface.MOBILE);
 		Jwt decoded = jwt.decoder(Surface.MOBILE).decode(token.value());
 
 		assertThat(token.expiresInSeconds()).isEqualTo(900);

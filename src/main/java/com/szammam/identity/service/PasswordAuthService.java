@@ -9,13 +9,13 @@ import java.util.UUID;
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.persistence.TransactionLocks;
 import com.szammam.common.web.ApiException;
+import com.szammam.identity.auth.AccessTokenIssuer;
+import com.szammam.identity.auth.Surface;
 import com.szammam.identity.config.LoginProperties;
 import com.szammam.identity.domain.Role;
 import com.szammam.identity.domain.User;
 import com.szammam.identity.domain.UserStatus;
 import com.szammam.identity.repository.UserRepository;
-import com.szammam.security.JwtService;
-import com.szammam.security.Surface;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,7 +42,7 @@ public class PasswordAuthService {
 
 	private final SessionService sessionService;
 
-	private final JwtService jwtService;
+	private final AccessTokenIssuer tokens;
 
 	private final PasswordEncoder passwordEncoder;
 
@@ -56,15 +56,16 @@ public class PasswordAuthService {
 
 	private final String dummyHash;
 
-	public record PanelSignIn(UUID userId, JwtService.AccessToken accessToken, SessionService.IssuedSession session) {
+	public record PanelSignIn(UUID userId, AccessTokenIssuer.AccessToken accessToken,
+			SessionService.IssuedSession session) {
 	}
 
-	public PasswordAuthService(UserRepository userRepository, SessionService sessionService, JwtService jwtService,
+	public PasswordAuthService(UserRepository userRepository, SessionService sessionService, AccessTokenIssuer tokens,
 			PasswordEncoder passwordEncoder, AuditService auditService, TransactionLocks locks,
 			LoginProperties loginProperties, Clock clock) {
 		this.userRepository = userRepository;
 		this.sessionService = sessionService;
-		this.jwtService = jwtService;
+		this.tokens = tokens;
 		this.passwordEncoder = passwordEncoder;
 		this.auditService = auditService;
 		this.locks = locks;
@@ -108,7 +109,7 @@ public class PasswordAuthService {
 		SessionService.IssuedSession session = sessionService.issue(user.getId(), null, surface.clientType());
 		auditService.record(user.getId(), "login", UserService.ENTITY, user.getId(), null,
 				Map.of("method", "password", "surface", surface.audience()));
-		return new PanelSignIn(user.getId(), jwtService.issue(user.getId(), session.sessionId(), surface), session);
+		return new PanelSignIn(user.getId(), tokens.issue(user.getId(), session.sessionId(), surface), session);
 	}
 
 	private boolean isLocked(User user) {

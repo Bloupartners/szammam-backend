@@ -3,6 +3,7 @@ package com.szammam.security;
 import java.time.Duration;
 import java.util.List;
 
+import com.szammam.identity.auth.Surface;
 import com.szammam.identity.domain.Role;
 import com.szammam.identity.repository.UserRepository;
 import com.szammam.identity.service.SessionService;

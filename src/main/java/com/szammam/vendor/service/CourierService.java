@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.web.ApiException;
+import com.szammam.identity.auth.AuthUser;
 import com.szammam.identity.domain.OtpCode;
 import com.szammam.identity.domain.OtpPurpose;
 import com.szammam.identity.domain.Role;
@@ -23,7 +24,6 @@ import com.szammam.identity.service.OtpService;
 import com.szammam.identity.service.PhoneNumbers;
 import com.szammam.identity.service.RoleService;
 import com.szammam.identity.service.UserService;
-import com.szammam.security.AuthUser;
 import com.szammam.vendor.domain.Courier;
 import com.szammam.vendor.domain.CourierStatus;
 import com.szammam.vendor.domain.Vehicle;

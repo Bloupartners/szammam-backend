@@ -11,7 +11,7 @@ import com.szammam.api.common.AnalyticsViews.VendorSalesView;
 import com.szammam.api.common.AnalyticsViews.VendorSummaryView;
 import com.szammam.api.docs.ApiErrors;
 import com.szammam.common.web.PageResponse;
-import com.szammam.security.AuthUser;
+import com.szammam.identity.auth.AuthUser;
 import com.szammam.vendor.service.VendorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

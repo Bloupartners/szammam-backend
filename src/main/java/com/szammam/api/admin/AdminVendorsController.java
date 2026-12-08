@@ -9,7 +9,7 @@ import com.szammam.api.common.VendorViews.CreateVendorRequest;
 import com.szammam.api.common.VendorViews.StatusRequest;
 import com.szammam.api.docs.ApiErrors;
 import com.szammam.common.web.PageResponse;
-import com.szammam.security.AuthUser;
+import com.szammam.identity.auth.AuthUser;
 import com.szammam.vendor.domain.Vendor;
 import com.szammam.vendor.domain.VendorStatus;
 import com.szammam.vendor.service.VendorCreationService;

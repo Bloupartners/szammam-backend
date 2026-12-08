@@ -11,11 +11,11 @@ import java.util.UUID;
 
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.web.ApiException;
+import com.szammam.identity.auth.AuthUser;
 import com.szammam.identity.domain.Role;
 import com.szammam.identity.domain.User;
 import com.szammam.identity.domain.UserStatus;
 import com.szammam.identity.repository.UserRepository;
-import com.szammam.security.AuthUser;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;

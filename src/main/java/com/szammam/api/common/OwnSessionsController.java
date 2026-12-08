@@ -5,8 +5,8 @@ import java.util.UUID;
 
 import com.szammam.api.common.AccountDtos.SessionView;
 import com.szammam.api.docs.ApiErrors;
+import com.szammam.identity.auth.AuthUser;
 import com.szammam.identity.service.SessionService;
-import com.szammam.security.AuthUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;

@@ -10,6 +10,8 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import com.szammam.identity.auth.AccessTokenIssuer;
+import com.szammam.identity.auth.Surface;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -34,7 +36,7 @@ import org.springframework.stereotype.Component;
  * blocked user takes effect immediately.
  */
 @Component
-public class JwtService {
+public class JwtService implements AccessTokenIssuer {
 
 	public static final String SESSION_CLAIM = "sid";
 
@@ -52,9 +54,6 @@ public class JwtService {
 
 	private final Clock clock;
 
-	public record AccessToken(String value, long expiresInSeconds) {
-	}
-
 	public JwtService(SecurityProperties properties, Clock clock) {
 		SecurityProperties.Jwt jwt = properties.jwt();
 		this.key = secretKey(jwt.secret());
@@ -64,6 +63,7 @@ public class JwtService {
 		this.clock = clock;
 	}
 
+	@Override
 	public AccessToken issue(UUID userId, UUID sessionId, Surface surface) {
 		Instant now = clock.instant();
 		JwtClaimsSet claims = JwtClaimsSet.builder()

@@ -2,9 +2,9 @@ package com.szammam.api.common;
 
 import java.time.Instant;
 
+import com.szammam.identity.auth.AccessTokenIssuer;
 import com.szammam.identity.service.CustomerAuthService;
 import com.szammam.identity.service.TokenRefreshService;
-import com.szammam.security.JwtService;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -44,7 +44,8 @@ public final class AuthDtos {
 			return of(refreshed.accessToken(), refreshed.session().refreshToken(), false);
 		}
 
-		private static MobileTokenResponse of(JwtService.AccessToken access, String refreshToken, boolean newUser) {
+		private static MobileTokenResponse of(AccessTokenIssuer.AccessToken access, String refreshToken,
+				boolean newUser) {
 			return new MobileTokenResponse(access.value(), "Bearer", access.expiresInSeconds(), refreshToken, newUser);
 		}
 	}
@@ -55,7 +56,7 @@ public final class AuthDtos {
 	 */
 	public record WebTokenResponse(String accessToken, String tokenType, long expiresIn, boolean newUser) {
 
-		public static WebTokenResponse of(JwtService.AccessToken access, boolean newUser) {
+		public static WebTokenResponse of(AccessTokenIssuer.AccessToken access, boolean newUser) {
 			return new WebTokenResponse(access.value(), "Bearer", access.expiresInSeconds(), newUser);
 		}
 	}
