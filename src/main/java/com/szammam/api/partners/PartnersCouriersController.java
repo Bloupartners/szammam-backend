@@ -11,6 +11,7 @@ import com.szammam.api.common.CourierViews.InviteCourierRequest;
 import com.szammam.api.common.CourierViews.UpdateCourierRequest;
 import com.szammam.api.docs.ApiErrors;
 import com.szammam.identity.auth.AuthUser;
+import com.szammam.vendor.service.CourierOnboardingService;
 import com.szammam.vendor.service.CourierService;
 import com.szammam.vendor.service.VendorService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -45,6 +46,8 @@ class PartnersCouriersController {
 
 	private final CourierService courierService;
 
+	private final CourierOnboardingService onboarding;
+
 	@Operation(summary = "Own couriers", description = "Oldest first.")
 	@ApiErrors({ "no_vendor" })
 	@GetMapping
@@ -70,7 +73,7 @@ class PartnersCouriersController {
 			@Valid @RequestBody InviteCourierRequest request) {
 		vendorService.getOwnForChange(me.id());
 		return ResponseEntity.status(HttpStatus.ACCEPTED)
-			.body(new OtpSentResponse(courierService.invite(me.id(), request.phoneNumber())));
+			.body(new OtpSentResponse(onboarding.invite(me.id(), request.phoneNumber())));
 	}
 
 	@Operation(summary = "Add the courier with their code",
@@ -84,8 +87,8 @@ class PartnersCouriersController {
 	ResponseEntity<CourierView> add(@AuthenticationPrincipal AuthUser me,
 			@Valid @RequestBody AddCourierRequest request) {
 		UUID vendorId = vendorService.getOwnForChange(me.id()).getId();
-		var courier = courierService.addWithCode(me, vendorId, request.phoneNumber(), request.code(),
-				request.fullName(), request.vehicleId());
+		var courier = onboarding.addWithCode(me, vendorId, request.phoneNumber(), request.code(), request.fullName(),
+				request.vehicleId());
 		return ResponseEntity.created(URI.create("/api/partners/v1/vendor/couriers/" + courier.courier().getId()))
 			.body(CourierView.from(courier));
 	}

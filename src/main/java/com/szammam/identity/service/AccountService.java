@@ -32,6 +32,8 @@ public class AccountService {
 
 	private final UserService userService;
 
+	private final UserFieldRules fields;
+
 	private final OtpService otpService;
 
 	private final SessionService sessionService;
@@ -103,11 +105,11 @@ public class AccountService {
 			}
 		}
 		if (phoneNumber != null) {
-			userService.changePhoneUnverified(user, phoneNumber);
+			fields.changePhoneUnverified(user, phoneNumber);
 		}
 		if (email != null) {
 			if (actor.isOwner()) {
-				userService.changeEmail(user, email);
+				fields.changeEmail(user, email);
 			}
 			else {
 				ConfirmationType confirmation = actor.isAdmin() ? ConfirmationType.OWNER_APPROVAL
@@ -145,9 +147,9 @@ public class AccountService {
 		// confirmed and does not reveal who is registered. With an SMS code the clash
 		// shows only after the code.
 		// Admins (OWNER approval) see every user anyway, so they are told at once.
-		boolean taken = userService.isEmailTaken(value);
+		boolean taken = fields.isEmailTaken(value);
 		if (taken && confirmation == ConfirmationType.OWNER_APPROVAL) {
-			userService.requireEmailFree(value);
+			fields.requireEmailFree(value);
 		}
 		profileChangeService.request(user, ProfileField.EMAIL, value, confirmation, surface, !taken);
 		return true;

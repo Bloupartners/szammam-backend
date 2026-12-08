@@ -25,6 +25,8 @@ public class ManagedUserService {
 
 	private final UserService userService;
 
+	private final UserFieldRules fields;
+
 	private final ProfileChangeService profileChangeService;
 
 	/** The user as it is now, and whether an e-mail change waits for the OWNER. */
@@ -47,7 +49,7 @@ public class ManagedUserService {
 		if (!needsOwner) {
 			return new Result(updated, false);
 		}
-		userService.requireEmailFree(email);
+		fields.requireEmailFree(email);
 		profileChangeService.request(updated, ProfileField.EMAIL, email, ConfirmationType.OWNER_APPROVAL, Surface.ADMIN,
 				true, actor.id());
 		return new Result(userService.get(id), true);

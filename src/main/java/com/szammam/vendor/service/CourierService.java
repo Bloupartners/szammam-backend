@@ -1,28 +1,19 @@
 package com.szammam.vendor.service;
 
 import java.time.Clock;
-import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.web.ApiException;
-import com.szammam.identity.auth.AuthUser;
-import com.szammam.identity.domain.OtpCode;
-import com.szammam.identity.domain.OtpPurpose;
 import com.szammam.identity.domain.Role;
 import com.szammam.identity.domain.User;
-import com.szammam.identity.domain.UserStatus;
 import com.szammam.identity.repository.UserRepository;
-import com.szammam.identity.service.OtpService;
-import com.szammam.identity.service.PhoneNumbers;
-import com.szammam.identity.service.RoleService;
 import com.szammam.identity.service.UserService;
 import com.szammam.vendor.domain.Courier;
 import com.szammam.vendor.domain.CourierStatus;
@@ -39,10 +30,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Couriers (docs/access-matrix.md, "Couriers"). A vendor adds one only with the code the
- * courier's phone received (consent, and no way to learn whether a number has an
- * account); an ADMIN links any user directly. Removing a courier takes the COURIER role
- * away. Callers pass a vendor they already resolved and may act on.
+ * Couriers once added (docs/access-matrix.md, "Couriers"): read, search, change and
+ * remove. Removing a courier takes the COURIER role away. Adding them is
+ * {@link CourierOnboardingService}. Callers pass a vendor they already resolved and may
+ * act on.
  */
 @Service
 @RequiredArgsConstructor
@@ -54,12 +45,6 @@ public class CourierService {
 	private final CourierRepository courierRepository;
 
 	private final UserRepository userRepository;
-
-	private final UserService userService;
-
-	private final RoleService roleService;
-
-	private final OtpService otpService;
 
 	private final VehicleRepository vehicleRepository;
 
@@ -126,90 +111,6 @@ public class CourierService {
 		return page.map(courier -> new CourierWithAccount(courier, accounts.get(courier.getUserId())));
 	}
 
-	// ------------------------------------------------------------------ vendor: invite
-	// and add
-
-	/**
-	 * Sends a code to the phone, bound to the inviting vendor's account. The answer never
-	 * depends on whether the number has an account. The usual SMS limits apply.
-	 */
-	public Instant invite(UUID inviterUserId, String phoneNumber) {
-		return otpService.send(PhoneNumbers.normalize(phoneNumber), OtpPurpose.PHONE_VERIFICATION, inviterUserId);
-	}
-
-	/**
-	 * Adds the courier whose phone got the code: links that account (it keeps its name)
-	 * or creates one with {@code fullName}. Every check runs before anything is written,
-	 * because failed code attempts are kept (the transaction does not roll back on
-	 * {@link ApiException}).
-	 */
-	@Transactional(noRollbackFor = ApiException.class)
-	public CourierWithAccount addWithCode(AuthUser actor, UUID vendorId, String phoneNumber, String code,
-			String fullName, UUID vehicleId) {
-		String phone = PhoneNumbers.normalize(phoneNumber);
-		OtpCode otp = otpService.check(phone, OtpPurpose.PHONE_VERIFICATION, code, actor.id());
-		User existing = userRepository.findWithRolesByPhoneNumber(phone).orElse(null);
-		if (existing != null) {
-			requireNotACourier(existing);
-			if (existing.getStatus() == UserStatus.BLOCKED) {
-				throw ApiException.forbidden("user_blocked", "Account is blocked");
-			}
-		}
-		else if (fullName == null || fullName.isBlank()) {
-			// the code stays valid: send it again with the name
-			throw ApiException.badRequest("full_name_required", "New account: fullName is required");
-		}
-		requireUsableVehicle(vendorId, vehicleId);
-
-		otpService.markUsed(otp);
-		Instant now = clock.instant();
-		User account = existing != null ? existing : newAccount(actor.id(), fullName.trim(), phone);
-		if (account.getPhoneVerifiedAt() == null) {
-			account.setPhoneVerifiedAt(now);
-		}
-		account.setStatus(UserStatus.ACTIVE);
-		grantCourier(actor.id(), account);
-		return save(actor.id(), new Courier(account.getId(), vendorId, vehicleId));
-	}
-
-	private User newAccount(UUID actorId, String fullName, String phone) {
-		User user = new User(fullName, phone);
-		userRepository.saveAndFlush(user);
-		auditService.record(actorId, "create", UserService.ENTITY, user.getId(), null, UserService.snapshot(user));
-		return user;
-	}
-
-	// ------------------------------------------------------------------ ADMIN: add
-
-	/**
-	 * ADMIN: an existing ACTIVE user ({@code userId}) or a new account, no code needed.
-	 */
-	public CourierWithAccount addDirectly(AuthUser actor, UUID vendorId, UUID userId, String fullName,
-			String phoneNumber, UUID vehicleId) {
-		boolean newAccount = phoneNumber != null;
-		if ((userId == null) == !newAccount) {
-			throw ApiException.badRequest("account_required",
-					"Send exactly one of userId (existing user) or account (new one)");
-		}
-		requireUsableVehicle(vendorId, vehicleId);
-		User account;
-		if (newAccount) {
-			account = userService.create(actor, new UserService.CreateUserCommand(fullName, phoneNumber, null, null,
-					null, UserStatus.ACTIVE, Set.of(Role.COURIER)));
-		}
-		else {
-			account = userService.get(userId);
-			requireNotACourier(account);
-			if (account.getStatus() != UserStatus.ACTIVE) {
-				throw ApiException.conflict("account_not_active", "Only an ACTIVE account can become a courier");
-			}
-			if (!account.hasRole(Role.COURIER)) {
-				account = userService.grantRole(actor, account.getId(), Role.COURIER);
-			}
-		}
-		return save(actor.id(), new Courier(account.getId(), vendorId, vehicleId));
-	}
-
 	// ------------------------------------------------------------------ change and
 	// remove
 
@@ -222,7 +123,7 @@ public class CourierService {
 		UUID vehicleId = changes.vehicleId() == null || changes.vehicleId().isBlank() ? null
 				: UUID.fromString(changes.vehicleId());
 		if (vehicleId != null && !vehicleId.equals(courier.getVehicleId())) {
-			requireUsableVehicle(courier.getVendorId(), vehicleId);
+			requireUsableVehicle(vehicleRepository, courier.getVendorId(), vehicleId);
 		}
 		Map<String, Object> before = snapshot(courier);
 		if (changes.vehicleId() != null) {
@@ -265,41 +166,21 @@ public class CourierService {
 	// ------------------------------------------------------------------ rules and
 	// helpers
 
-	private void requireNotACourier(User user) {
-		if (courierRepository.existsByUserId(user.getId())) {
-			throw ApiException.conflict("courier_exists", "This account is already a courier");
-		}
-	}
-
 	/**
-	 * The vendor's own active vehicle. Read straight from the repository: a transactional
-	 * service throwing here would mark {@link #addWithCode}'s transaction rollback-only,
-	 * which must commit the counted code attempt.
+	 * The vendor's own active vehicle. Static and read straight from the repository: a
+	 * call through a transactional bean that throws here would mark
+	 * {@link CourierOnboardingService#addWithCode}'s transaction rollback-only, and that
+	 * one must commit the counted code attempt.
 	 */
-	private void requireUsableVehicle(UUID vendorId, UUID vehicleId) {
+	static void requireUsableVehicle(VehicleRepository vehicles, UUID vendorId, UUID vehicleId) {
 		if (vehicleId == null) {
 			return;
 		}
-		Vehicle vehicle = vehicleRepository.findByIdAndVendorId(vehicleId, vendorId)
+		Vehicle vehicle = vehicles.findByIdAndVendorId(vehicleId, vendorId)
 			.orElseThrow(() -> ApiException.notFound("Vehicle", vehicleId));
 		if (!vehicle.isActive()) {
 			throw ApiException.badRequest("vehicle_inactive", "This vehicle is inactive");
 		}
-	}
-
-	private void grantCourier(UUID actorId, User user) {
-		if (!user.hasRole(Role.COURIER)) {
-			user.grantRole(roleService.getByCode(Role.COURIER), actorId);
-			userRepository.flush();
-			auditService.record(actorId, "grant_role", UserService.ENTITY, user.getId(), null,
-					Map.of("role", Role.COURIER));
-		}
-	}
-
-	private CourierWithAccount save(UUID actorId, Courier courier) {
-		courierRepository.saveAndFlush(courier);
-		auditService.record(actorId, "create", ENTITY, courier.getId(), null, snapshot(courier));
-		return withAccount(courier);
 	}
 
 	private CourierWithAccount withAccount(Courier courier) {
@@ -321,7 +202,7 @@ public class CourierService {
 		return ApiException.notFound("Courier", id);
 	}
 
-	private static Map<String, Object> snapshot(Courier courier) {
+	static Map<String, Object> snapshot(Courier courier) {
 		Map<String, Object> values = new java.util.LinkedHashMap<>();
 		values.put("userId", courier.getUserId());
 		values.put("vendorId", courier.getVendorId());

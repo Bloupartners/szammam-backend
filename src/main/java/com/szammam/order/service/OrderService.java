@@ -1,7 +1,5 @@
 package com.szammam.order.service;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -18,7 +16,6 @@ import com.szammam.common.persistence.TransactionLocks;
 import com.szammam.common.web.ApiException;
 import com.szammam.identity.domain.User;
 import com.szammam.identity.repository.UserRepository;
-import com.szammam.order.domain.Commission;
 import com.szammam.order.domain.Delivery;
 import com.szammam.order.domain.DeliveryStatus;
 import com.szammam.order.domain.FulfillmentType;
@@ -26,22 +23,17 @@ import com.szammam.order.domain.Order;
 import com.szammam.order.domain.OrderItem;
 import com.szammam.order.domain.OrderStatus;
 import com.szammam.order.domain.OrderStatusChange;
-import com.szammam.order.domain.Payment;
-import com.szammam.order.domain.PaymentStatus;
 import com.szammam.order.domain.PickupCode;
-import com.szammam.order.repository.CommissionRepository;
 import com.szammam.order.repository.DeliveryRepository;
 import com.szammam.order.repository.OrderItemRepository;
 import com.szammam.order.repository.OrderRepository;
 import com.szammam.order.repository.OrderStatusChangeRepository;
-import com.szammam.order.repository.PaymentRepository;
 import com.szammam.order.repository.PickupCodeRepository;
 import com.szammam.vendor.domain.Courier;
 import com.szammam.vendor.domain.CourierStatus;
 import com.szammam.vendor.domain.Vehicle;
 import com.szammam.vendor.repository.CourierRepository;
 import com.szammam.vendor.repository.VehicleRepository;
-import com.szammam.vendor.repository.VendorRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -49,12 +41,11 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 /**
  * The vendor side of orders (docs/access-matrix.md, "Orders"): the status workflow with
- * its history, pickup-code scanning, courier assignment, and what completing an order
- * records (payment on pickup, commission). Callers pass the vendor whose orders they may
+ * its history, pickup-code scanning and courier assignment; what completing an order
+ * records is {@link OrderSettlement}. Callers pass the vendor whose orders they may
  * handle, or null for an ADMIN (any order); another vendor's order is not found.
  */
 @Service
@@ -79,15 +70,11 @@ public class OrderService {
 
 	private final DeliveryRepository deliveryRepository;
 
-	private final PaymentRepository paymentRepository;
-
-	private final CommissionRepository commissionRepository;
+	private final OrderSettlement settlement;
 
 	private final CourierRepository courierRepository;
 
 	private final VehicleRepository vehicleRepository;
-
-	private final VendorRepository vendorRepository;
 
 	private final UserRepository userRepository;
 
@@ -218,7 +205,7 @@ public class OrderService {
 					delivery.setStatus(DeliveryStatus.DELIVERED);
 					delivery.setDeliveredAt(now);
 				}
-				settle(order, now);
+				settlement.settle(order, now);
 			}
 			case REJECTED -> order.setCancelReason(reason);
 			case CANCELLED -> {
@@ -235,31 +222,6 @@ public class OrderService {
 		}
 		orderRepository.flush();
 		historyRepository.saveAndFlush(new OrderStatusChange(order.getId(), from, target, actorId, reason, now));
-	}
-
-	/**
-	 * Payment on pickup is taken at hand-over; every completed order owes the platform
-	 * its commission.
-	 */
-	private void settle(Order order, Instant now) {
-		if (order.getPaymentMethod().isOnPickup() && order.getPaymentStatus() == PaymentStatus.UNPAID) {
-			paymentRepository
-				.save(new Payment(order.getId(), order.getPaymentMethod(), order.getTotal(), order.getCurrency(), now));
-			order.setPaymentStatus(PaymentStatus.PAID);
-		}
-		if (!commissionRepository.existsByOrderId(order.getId())) {
-			BigDecimal rate = vendorRepository.findById(order.getVendorId())
-				.map(vendor -> vendor.getCommissionRate())
-				.orElseThrow(() -> {
-					// scanPickupCode commits on ApiException (audit); a missing vendor
-					// must not commit anything
-					TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
-					return ApiException.notFound("Vendor", order.getVendorId());
-				});
-			BigDecimal base = order.getSubtotal().subtract(order.getDiscountTotal());
-			BigDecimal amount = base.multiply(rate).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-			commissionRepository.save(new Commission(order.getId(), order.getVendorId(), rate, base, amount));
-		}
 	}
 
 	// ------------------------------------------------------------------ pickup code
