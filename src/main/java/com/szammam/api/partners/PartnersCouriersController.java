@@ -10,7 +10,7 @@ import com.szammam.api.common.CourierViews.CourierView;
 import com.szammam.api.common.CourierViews.InviteCourierRequest;
 import com.szammam.api.common.CourierViews.UpdateCourierRequest;
 import com.szammam.api.docs.ApiErrors;
-import com.szammam.security.AuthUser;
+import com.szammam.identity.auth.AuthUser;
 import com.szammam.vendor.service.CourierService;
 import com.szammam.vendor.service.VendorService;
 import io.swagger.v3.oas.annotations.Operation;

@@ -8,14 +8,14 @@ import java.util.UUID;
 
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.web.ApiException;
+import com.szammam.identity.auth.AccessTokenIssuer;
+import com.szammam.identity.auth.Surface;
 import com.szammam.identity.domain.OtpCode;
 import com.szammam.identity.domain.OtpPurpose;
 import com.szammam.identity.domain.Role;
 import com.szammam.identity.domain.User;
 import com.szammam.identity.domain.UserStatus;
 import com.szammam.identity.repository.UserRepository;
-import com.szammam.security.JwtService;
-import com.szammam.security.Surface;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,7 +33,7 @@ public class CustomerAuthService {
 
 	private final SessionService sessionService;
 
-	private final JwtService jwtService;
+	private final AccessTokenIssuer tokens;
 
 	private final UserRepository userRepository;
 
@@ -43,7 +43,7 @@ public class CustomerAuthService {
 
 	private final Clock clock;
 
-	public record SignIn(UUID userId, JwtService.AccessToken accessToken, SessionService.IssuedSession session,
+	public record SignIn(UUID userId, AccessTokenIssuer.AccessToken accessToken, SessionService.IssuedSession session,
 			boolean newUser) {
 	}
 
@@ -83,7 +83,7 @@ public class CustomerAuthService {
 		SessionService.IssuedSession session = sessionService.issue(user.getId(), null, surface.clientType());
 		auditService.record(user.getId(), "login", UserService.ENTITY, user.getId(), null,
 				Map.of("method", "sms_otp", "surface", surface.audience()));
-		return new SignIn(user.getId(), jwtService.issue(user.getId(), session.sessionId(), surface), session,
+		return new SignIn(user.getId(), tokens.issue(user.getId(), session.sessionId(), surface), session,
 				existing.isEmpty());
 	}
 

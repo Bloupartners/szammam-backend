@@ -22,7 +22,7 @@ import com.szammam.catalog.domain.OfferStatus;
 import com.szammam.catalog.service.MenuService;
 import com.szammam.catalog.service.OfferService;
 import com.szammam.catalog.service.StockService;
-import com.szammam.security.AuthUser;
+import com.szammam.identity.auth.AuthUser;
 import com.szammam.vendor.service.VendorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

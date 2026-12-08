@@ -5,12 +5,12 @@ import java.util.List;
 import java.util.UUID;
 
 import com.szammam.api.docs.ApiErrors;
+import com.szammam.identity.auth.AuthUser;
 import com.szammam.identity.domain.ConfirmationType;
 import com.szammam.identity.domain.ProfileChange;
 import com.szammam.identity.domain.ProfileChangeStatus;
 import com.szammam.identity.domain.ProfileField;
 import com.szammam.identity.service.ProfileChangeService;
-import com.szammam.security.AuthUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;

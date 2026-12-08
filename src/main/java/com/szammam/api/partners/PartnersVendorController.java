@@ -8,7 +8,7 @@ import com.szammam.api.common.VendorViews.PartnerVendorView;
 import com.szammam.api.common.VendorViews.StatusRequest;
 import com.szammam.api.docs.ApiErrors;
 import com.szammam.dictionary.service.FoodTypeService;
-import com.szammam.security.AuthUser;
+import com.szammam.identity.auth.AuthUser;
 import com.szammam.vendor.service.VendorService;
 import com.szammam.vendor.service.VendorStatusService;
 import io.swagger.v3.oas.annotations.Operation;

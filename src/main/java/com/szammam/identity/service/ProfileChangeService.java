@@ -8,6 +8,8 @@ import java.util.UUID;
 
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.web.ApiException;
+import com.szammam.identity.auth.AuthUser;
+import com.szammam.identity.auth.Surface;
 import com.szammam.identity.config.ProfileChangeProperties;
 import com.szammam.identity.domain.ConfirmationType;
 import com.szammam.identity.domain.OtpCode;
@@ -18,8 +20,6 @@ import com.szammam.identity.domain.ProfileField;
 import com.szammam.identity.domain.User;
 import com.szammam.identity.repository.ProfileChangeRepository;
 import com.szammam.identity.repository.UserRepository;
-import com.szammam.security.AuthUser;
-import com.szammam.security.Surface;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

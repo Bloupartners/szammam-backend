@@ -13,7 +13,7 @@ import com.szammam.api.common.VendorSetupViews.UpdateLocationRequest;
 import com.szammam.api.common.VendorSetupViews.UpdateVehicleRequest;
 import com.szammam.api.common.VendorSetupViews.VehicleView;
 import com.szammam.api.docs.ApiErrors;
-import com.szammam.security.AuthUser;
+import com.szammam.identity.auth.AuthUser;
 import com.szammam.vendor.service.VendorService;
 import com.szammam.vendor.service.VendorSetupService;
 import io.swagger.v3.oas.annotations.Operation;

@@ -1,4 +1,4 @@
-package com.szammam.security;
+package com.szammam.identity.auth;
 
 import com.szammam.identity.domain.ClientType;
 

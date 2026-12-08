@@ -9,7 +9,7 @@ import com.szammam.api.common.CourierViews.AdminCourierView;
 import com.szammam.api.common.CourierViews.UpdateCourierRequest;
 import com.szammam.api.docs.ApiErrors;
 import com.szammam.common.web.PageResponse;
-import com.szammam.security.AuthUser;
+import com.szammam.identity.auth.AuthUser;
 import com.szammam.vendor.domain.CourierStatus;
 import com.szammam.vendor.service.CourierService;
 import com.szammam.vendor.service.VendorService;

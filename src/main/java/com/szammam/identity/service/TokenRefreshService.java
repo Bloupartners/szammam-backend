@@ -5,13 +5,13 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 import com.szammam.common.web.ApiException;
+import com.szammam.identity.auth.AccessTokenIssuer;
+import com.szammam.identity.auth.Surface;
 import com.szammam.identity.domain.RefreshToken;
 import com.szammam.identity.domain.Role;
 import com.szammam.identity.domain.User;
 import com.szammam.identity.domain.UserStatus;
 import com.szammam.identity.repository.UserRepository;
-import com.szammam.security.JwtService;
-import com.szammam.security.Surface;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,11 +28,12 @@ public class TokenRefreshService {
 
 	private final SessionService sessionService;
 
-	private final JwtService jwtService;
+	private final AccessTokenIssuer tokens;
 
 	private final UserRepository userRepository;
 
-	public record Refreshed(UUID userId, JwtService.AccessToken accessToken, SessionService.IssuedSession session) {
+	public record Refreshed(UUID userId, AccessTokenIssuer.AccessToken accessToken,
+			SessionService.IssuedSession session) {
 	}
 
 	/**
@@ -51,7 +52,7 @@ public class TokenRefreshService {
 			throw ApiException.unauthorized("invalid_refresh_token", "Refresh token is invalid, expired or revoked");
 		}
 		SessionService.IssuedSession next = sessionService.rotate(current);
-		return new Refreshed(user.getId(), jwtService.issue(user.getId(), next.sessionId(), surface), next);
+		return new Refreshed(user.getId(), tokens.issue(user.getId(), next.sessionId(), surface), next);
 	}
 
 	@Transactional

@@ -1,5 +1,6 @@
 package com.szammam.security;
 
+import com.szammam.identity.auth.AuthUser;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
 

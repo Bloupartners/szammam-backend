@@ -10,7 +10,7 @@ import com.szammam.api.docs.ApiErrors;
 import com.szammam.dictionary.domain.FoodType;
 import com.szammam.dictionary.service.FoodTypeService;
 import com.szammam.dictionary.service.FoodTypeService.FoodTypeChanges;
-import com.szammam.security.AuthUser;
+import com.szammam.identity.auth.AuthUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;

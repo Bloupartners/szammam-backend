@@ -6,7 +6,7 @@ import java.util.UUID;
 
 import com.szammam.audit.service.AuditService;
 import com.szammam.common.web.ApiException;
-import com.szammam.security.AuthUser;
+import com.szammam.identity.auth.AuthUser;
 import com.szammam.vendor.domain.Vendor;
 import com.szammam.vendor.domain.VendorStatus;
 import com.szammam.vendor.repository.VendorRepository;

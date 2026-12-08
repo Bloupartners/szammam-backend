@@ -3,8 +3,8 @@ package com.szammam.api.landing;
 import java.net.URI;
 
 import com.szammam.api.common.UserViews.CustomerUserView;
+import com.szammam.identity.auth.AuthUser;
 import com.szammam.identity.service.UserService;
-import com.szammam.security.AuthUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;

@@ -18,6 +18,7 @@
 		<jacoco.version>0.8.14</jacoco.version>
 		<springdoc.version>3.2.0</springdoc.version>
 		<spring-javaformat.version>0.0.48</spring-javaformat.version>
+		<archunit.version>1.5.1</archunit.version>
 		<!-- Build fails below these covered ratios (mvn verify). -->
 		<coverage.line.minimum>0.95</coverage.line.minimum>
 		<coverage.branch.minimum>0.90</coverage.branch.minimum>
@@ -111,6 +112,13 @@
 		<dependency>
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-database-postgresql</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- Architecture rules (ArchitectureTest): no cycles between top-level packages. -->
+		<dependency>
+			<groupId>com.tngtech.archunit</groupId>
+			<artifactId>archunit-junit5</artifactId>
+			<version>${archunit.version}</version>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
