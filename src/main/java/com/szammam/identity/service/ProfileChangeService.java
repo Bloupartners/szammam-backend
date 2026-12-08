@@ -43,6 +43,8 @@ public class ProfileChangeService {
 
 	private final UserService userService;
 
+	private final UserFieldRules fields;
+
 	private final OtpService otpService;
 
 	private final EmailSender emailSender;
@@ -132,7 +134,7 @@ public class ProfileChangeService {
 		// Checked here, after the code: the clash is reported only to whoever holds the
 		// code, and the used code is
 		// kept (raising it inside UserService would mark this transaction for rollback).
-		if (userService.isEmailTaken(change.getNewValue())) {
+		if (fields.isEmailTaken(change.getNewValue())) {
 			throw ApiException.conflict("email_taken", "E-mail is already registered");
 		}
 		apply(change, userId);
@@ -186,7 +188,7 @@ public class ProfileChangeService {
 		Map<String, Object> before = UserService.snapshot(user);
 		switch (change.getField()) {
 			case FULL_NAME -> user.setFullName(change.getNewValue());
-			case EMAIL -> userService.changeEmail(user, change.getNewValue());
+			case EMAIL -> fields.changeEmail(user, change.getNewValue());
 		}
 		change.decide(ProfileChangeStatus.CONFIRMED, decidedBy, clock.instant());
 		userRepository.flush();

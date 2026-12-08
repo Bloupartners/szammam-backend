@@ -11,6 +11,7 @@ import com.szammam.api.docs.ApiErrors;
 import com.szammam.common.web.PageResponse;
 import com.szammam.identity.auth.AuthUser;
 import com.szammam.vendor.domain.CourierStatus;
+import com.szammam.vendor.service.CourierOnboardingService;
 import com.szammam.vendor.service.CourierService;
 import com.szammam.vendor.service.VendorService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -50,6 +51,8 @@ class AdminCouriersController {
 	private final VendorService vendorService;
 
 	private final CourierService courierService;
+
+	private final CourierOnboardingService onboarding;
 
 	@Operation(summary = "Search couriers",
 			description = "q matches part of the courier's name or phone. Default sort createdAt,desc.")
@@ -106,7 +109,7 @@ class AdminCouriersController {
 	ResponseEntity<AdminCourierView> add(@AuthenticationPrincipal AuthUser me, @PathVariable UUID vendorId,
 			@Valid @RequestBody AdminAddCourierRequest request) {
 		UUID vendor = vendorService.get(vendorId).getId();
-		var courier = courierService.addDirectly(me, vendor, request.userId(),
+		var courier = onboarding.addDirectly(me, vendor, request.userId(),
 				request.account() == null ? null : request.account().fullName(),
 				request.account() == null ? null : request.account().phoneNumber(), request.vehicleId());
 		return ResponseEntity.created(URI.create("/api/admin/v1/couriers/" + courier.courier().getId()))

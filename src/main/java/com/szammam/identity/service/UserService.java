@@ -46,6 +46,8 @@ public class UserService {
 
 	private final UserRepository userRepository;
 
+	private final UserFieldRules fields;
+
 	private final RoleService roleService;
 
 	private final SessionService sessionService;
@@ -108,10 +110,10 @@ public class UserService {
 		List<Role> roles = roleCodes.stream().map(code -> grantableRole(actor, code)).toList();
 
 		String phone = PhoneNumbers.normalize(cmd.phoneNumber());
-		requirePhoneFree(phone);
+		fields.requirePhoneFree(phone);
 		String email = blankToNull(cmd.email());
 		if (email != null) {
-			requireEmailFree(email);
+			fields.requireEmailFree(email);
 		}
 		if (cmd.password() != null) {
 			Passwords.validate(cmd.password());
@@ -150,10 +152,10 @@ public class UserService {
 			user.setFullName(cmd.fullName().trim());
 		}
 		if (cmd.phoneNumber() != null) {
-			changePhoneUnverified(user, cmd.phoneNumber());
+			fields.changePhoneUnverified(user, cmd.phoneNumber());
 		}
 		if (cmd.email() != null) {
-			changeEmail(user, cmd.email());
+			fields.changeEmail(user, cmd.email());
 		}
 		if (cmd.locale() != null) {
 			user.setLocale(cmd.locale());
@@ -226,42 +228,6 @@ public class UserService {
 		userRepository.flush();
 		auditService.record(actor.id(), "revoke_role", ENTITY, user.getId(), Map.of("role", role.getCode()), null);
 		return get(user.getId());
-	}
-
-	// ------------------------------------------------------------------ shared field
-	// rules
-
-	void changePhoneUnverified(User user, String phoneNumber) {
-		String phone = PhoneNumbers.normalize(phoneNumber);
-		if (!phone.equals(user.getPhoneNumber())) {
-			requirePhoneFree(phone);
-			user.setPhoneNumber(phone);
-			user.setPhoneVerifiedAt(null);
-		}
-	}
-
-	void changeEmail(User user, String email) {
-		String value = blankToNull(email);
-		if (value != null && !value.equalsIgnoreCase(user.getEmail())) {
-			requireEmailFree(value);
-		}
-		user.setEmail(value);
-	}
-
-	void requirePhoneFree(String phone) {
-		if (userRepository.existsByPhoneNumber(phone)) {
-			throw ApiException.conflict("phone_taken", "Phone number is already registered");
-		}
-	}
-
-	boolean isEmailTaken(String email) {
-		return userRepository.existsByEmailIgnoreCase(email);
-	}
-
-	void requireEmailFree(String email) {
-		if (isEmailTaken(email)) {
-			throw ApiException.conflict("email_taken", "E-mail is already registered");
-		}
 	}
 
 	// ------------------------------------------------------------------ guards
