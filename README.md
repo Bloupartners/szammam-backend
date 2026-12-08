@@ -6,6 +6,8 @@ AI-assisted SDLC pipeline: see [docs/AI_FACTORY.md](docs/AI_FACTORY.md).
 
 Four API surfaces for four clients. Who may read or write which field: [docs/access-matrix.md](docs/access-matrix.md). Frontend reference: [docs/api/README.md](docs/api/README.md). OpenAPI specs (Postman, Swagger UI): [docs/openapi/](docs/openapi/), see [API docs and Postman](#api-docs-and-postman).
 
+Architecture decisions ([docs/adr/](docs/adr/)): [0001 Kubernetes locally with kind](docs/adr/0001-kubernetes-locally.md) · [0002 Environments and the way to Kubernetes](docs/adr/0002-environments.md) · [0003 The database schema lives in szammam-db](docs/adr/0003-database-schema-ownership.md).
+
 | Surface | Base path | Client | Sign-in |
 |---|---|---|---|
 | Mobile | `/api/mobile/v1` | Android / iOS app, any active user | SMS code → JWT access token + rotating refresh token in the body |
@@ -23,7 +25,7 @@ Four API surfaces for four clients. Who may read or write which field: [docs/acc
 
 ## Database
 
-The schema is **not** created here. It is owned by the szammam-db project (Flyway migrations in `db/migration`, all objects in schema `app`). The API connects as `szammam_app`, which reads and writes data but cannot change the schema; Hibernate only validates its mapping at startup (`ddl-auto: validate`, `default_schema: app`).
+The schema is **not** created here ([ADR 0003](docs/adr/0003-database-schema-ownership.md)). It is owned by the szammam-db project (Flyway migrations in `db/migration`, all objects in schema `app`). The API connects as `szammam_app`, which reads and writes data but cannot change the schema; Hibernate only validates its mapping at startup (`ddl-auto: validate`, `default_schema: app`).
 
 Enums are native PostgreSQL types with lowercase values (`user_status`, `otp_purpose`, `client_type`, ...); the API uses upper-case names (`ACTIVE`, `LOGIN`, `MOBILE`). The JDBC driver sends strings untyped (`stringtype=unspecified`) so PostgreSQL casts them to these types and to the `phone_e164` domain.
 
