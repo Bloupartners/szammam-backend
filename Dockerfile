@@ -2,7 +2,7 @@
 # Tests are not run here: they need Docker themselves (Testcontainers). Run ./mvnw verify before building.
 
 # ---- build ---------------------------------------------------------------------------------------------------------
-FROM eclipse-temurin:25-jdk@sha256:eb239215d8ac266fa3bee3a79b24274dcfb53ce7e762d24d2147685435b1aaec AS build
+FROM eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677 AS build
 WORKDIR /src
 
 # Dependencies first, so they stay cached while only the code changes.
@@ -16,7 +16,7 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -q -B package -DskipTests -Djacoc
     && java -Djarmode=tools -jar target/szammam-backend-*.jar extract --layers --launcher --destination /app
 
 # ---- run -----------------------------------------------------------------------------------------------------------
-FROM eclipse-temurin:25-jre@sha256:9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c
+FROM eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a
 RUN groupadd --system app && useradd --system --gid app --no-create-home app
 WORKDIR /app
 
